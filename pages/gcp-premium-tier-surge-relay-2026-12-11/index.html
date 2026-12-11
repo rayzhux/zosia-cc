@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Google Premium Tier as a Surge relay: faster route, $0.15 per GiB back to Dubai</title>
+<meta name="description" content="How Google Cloud Premium Tier routes traffic, how a Compute Engine VM on it differs from a regular VPS as a Surge proxy from Dubai, with live official prices against Hetzner and Netcup.">
+<meta name="x-category" content="architecture">
+<meta name="x-tags" content="google-cloud, network-tiers, surge, proxy, vps, hetzner, netcup, pricing">
+<meta name="x-created" content="2026-12-11">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='6' fill='%230d1520'/%3E%3Cpath d='M10 44h14M24 44V20M24 20h16M40 20v24M40 44h14' fill='none' stroke='%23ffb547' stroke-width='5' stroke-linecap='square'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* tokens: Blueprint register */
+  :root {
+    color-scheme: light dark;
+    --bg:#0d1520; --surface:#132031; --border:#22324a; --border-bright:#596b87;
+    --text:#e3ecf5; --text-dim:#92a6bb; --accent:#ffb547; --accent-dim:rgba(255,181,71,.14);
+    --ok:#6fd3a0; --warn:#e8d36a; --risk:#ff7b6b; --info:#7cc0f0;
+    --node-top:color-mix(in srgb, var(--text) 7%, var(--surface)); --lift:rgb(0 0 0 / .45); --halo:32%;
+    --font-body:'IBM Plex Sans','Segoe UI',sans-serif; --font-mono:'IBM Plex Mono',ui-monospace,monospace;
+    --t-label:.75rem; --t-small:.875rem; --t-body:1rem; --t-lead:1.25rem; --t-h2:1.625rem; --t-h1:clamp(2.25rem,5.2vw,3.6rem);
+    --s-1:.25rem; --s-2:.5rem; --s-3:.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem; --s-7:3rem; --s-8:4.5rem;
+    --r-1:4px; --ease:cubic-bezier(.16,1,.3,1); --fast:150ms; --med:300ms;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg:#f2f6fa; --surface:#ffffff; --border:#d6e0ea; --border-bright:#818f9e;
+      --text:#0f1a26; --text-dim:#4d6074; --accent:#a34700; --accent-dim:rgba(163,71,0,.12);
+      --ok:#1c7443; --warn:#776300; --risk:#b0341e; --info:#145f99;
+      --node-top:var(--surface); --lift:rgb(15 26 38 / .12); --halo:22%;
+    }
+  }
+  html { font-size:17px; scroll-behavior:smooth; }
+  * { box-sizing:border-box; margin:0; }
+  body { background-color:var(--bg); color:var(--text); font:400 var(--t-body)/1.6 var(--font-body); text-wrap:pretty; font-kerning:normal; font-synthesis:none; -webkit-font-smoothing:antialiased;
+    background-image:linear-gradient(color-mix(in srgb,var(--border) 55%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--border) 55%,transparent) 1px,transparent 1px); background-size:24px 24px; background-attachment:scroll; }
+  ::selection { background:var(--accent-dim); }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  a { color:var(--text); text-decoration-color:var(--text-dim); text-underline-offset:.2em; }
+  a:hover { text-decoration-color:var(--accent); }
+  code { font:.875em var(--font-mono); font-variant-ligatures:none; }
+
+  .layout { max-width:82rem; margin:0 auto; padding:var(--s-7) var(--s-5) var(--s-8); display:grid; grid-template-columns:11rem minmax(0,1fr); gap:var(--s-6); }
+  nav.toc { position:sticky; top:var(--s-6); align-self:start; font:500 var(--t-label) var(--font-mono); display:grid; gap:var(--s-2); }
+  nav.toc .toc-h { color:var(--text); letter-spacing:.08em; text-transform:uppercase; font-weight:600; margin-bottom:var(--s-2); }
+  nav.toc a { color:var(--text-dim); text-decoration:none; padding:var(--s-1) 0 var(--s-1) var(--s-3); border-left:2px solid var(--border); transition:color var(--fast) var(--ease),border-color var(--fast) var(--ease); }
+  nav.toc a:hover { color:var(--text); }
+  nav.toc a.on { color:var(--text); border-left-color:var(--accent); }
+  main { max-width:64rem; display:grid; grid-template-columns:minmax(0,1fr); gap:var(--s-8); min-width:0; }
+  section, figure, header { min-width:0; }
+  section { scroll-margin-top:var(--s-6); }
+  header { display:grid; gap:var(--s-4); }
+  h1,h2 { text-box:trim-both cap alphabetic; }
+  h1 { font-size:var(--t-h1); line-height:1.06; font-weight:600; letter-spacing:-.03em; text-wrap:balance; max-width:20ch; margin-bottom:var(--s-2); }
+  h1 .num { color:var(--accent); font-variant-numeric:tabular-nums; }
+  h2 { font-size:var(--t-h2); line-height:1.2; font-weight:600; letter-spacing:-.015em; text-wrap:balance; }
+  h3 { font-size:var(--t-body); line-height:1.3; font-weight:600; }
+  .eyebrow { display:flex; align-items:center; gap:var(--s-2); font:600 var(--t-label) var(--font-mono); letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .eyebrow::before { content:''; width:1.25rem; height:2px; background:currentColor; }
+  .ve-label { font:500 var(--t-label) var(--font-mono); color:var(--text-dim); }
+  .caps { text-transform:uppercase; letter-spacing:.08em; font-weight:600; color:var(--text); }
+  .lead { font-size:var(--t-lead); line-height:1.5; color:var(--text-dim); max-width:52ch; }
+  .lead b { color:var(--text); font-weight:600; }
+  .meta { font:500 var(--t-label) var(--font-mono); color:var(--text-dim); }
+  .sec-head { display:grid; gap:var(--s-3) var(--s-5); align-items:baseline; border-top:1px solid var(--border-bright); padding-top:var(--s-5); margin-bottom:var(--s-6); }
+  @media (min-width:52rem) { .sec-head { grid-template-columns:3fr 9fr; } }
+  p + p { margin-top:var(--s-3); }
+  .prose { max-width:65ch; display:grid; gap:var(--s-3); }
+  .prose ul { padding-left:1.1rem; display:grid; gap:var(--s-2); }
+  .unit { font-size:.5em; font-weight:500; color:var(--text-dim); letter-spacing:0; }
+
+  figure + figure, .prose + figure, figure + .prose, .tablewrap + .prose, .prose + .tablewrap, figure + .tablewrap, .tablewrap + figure { margin-top:var(--s-6); }
+  .frame { background:color-mix(in srgb,var(--bg) 88%,var(--surface)); border:1px solid var(--border-bright); border-radius:var(--r-1); padding:var(--s-5); overflow-x:auto; }
+  figcaption { color:var(--text-dim); margin-top:var(--s-3); max-width:68ch; }
+  .fig-n { font:600 var(--t-label) var(--font-mono); color:var(--text); margin-right:var(--s-2); }
+  .legend { display:flex; flex-wrap:wrap; gap:var(--s-2) var(--s-5); margin-top:var(--s-3); font:500 var(--t-label) var(--font-mono); color:var(--text-dim); }
+  .legend span { display:inline-flex; align-items:center; gap:var(--s-2); }
+  .legend svg { width:2.2rem; height:.7rem; overflow:visible; }
+
+  /* diagram kit */
+  .ve-svg { width:100%; min-width:900px; height:auto; display:block; font:500 15px var(--font-body); }
+  .ve-n .sh { fill:url(#ve-node); stroke:var(--border-bright); stroke-width:1.5; filter:drop-shadow(0 5px 12px var(--lift)); transition:stroke var(--fast) var(--ease),opacity var(--med) var(--ease); }
+  .ve-n text { fill:var(--text); text-anchor:middle; dominant-baseline:central; font-weight:600; font-size:15px; }
+  .ve-n .sub { fill:var(--text-dim); font:500 13px var(--font-mono); }
+  .ve-n.is-key .sh { fill:color-mix(in srgb,var(--accent) 11%,var(--surface)); stroke:var(--accent); stroke-width:2; filter:drop-shadow(0 0 14px color-mix(in srgb,var(--accent) var(--halo),transparent)); }
+  .ve-n.is-dash .sh { stroke-dasharray:6 5; fill:none; filter:none; }
+  .ve-e { fill:none; stroke:var(--text-dim); stroke-width:1.75; marker-end:url(#ve-ah); }
+  .ve-e.is-hot { stroke:var(--accent); stroke-width:2.75; filter:drop-shadow(0 0 5px color-mix(in srgb,var(--accent) 55%,transparent)); }
+  .ve-e.is-pub { stroke-dasharray:6 5; }
+  .ve-el { fill:var(--text-dim); font:500 14px var(--font-mono); text-anchor:middle; paint-order:stroke; stroke:var(--bg); stroke-width:5px; stroke-linejoin:round; }
+  .ve-fr rect { fill:none; stroke:var(--border-bright); stroke-width:1.25; stroke-dasharray:5 4; }
+  .ve-fr text { fill:var(--text-dim); font:600 12px var(--font-mono); letter-spacing:.06em; }
+  .ve-fr.is-hot rect { stroke:var(--accent); }
+  .ve-fr.is-hot text { fill:var(--text); }
+  .ve-tag { fill:var(--text); font:600 13px var(--font-mono); letter-spacing:.06em; }
+  .ve-note { fill:var(--text-dim); font:400 14px var(--font-mono); }
+  svg [data-ref] { transition:opacity var(--med) var(--ease); }
+  svg.has-lit [data-ref]:not(.is-lit) { opacity:.28; }
+  svg.has-lit text[data-ref]:not(.is-lit), svg.has-lit g[data-ref]:not(.is-lit) text { opacity:1; fill:var(--text-dim); }
+  .ve-n.is-lit .sh, .ve-fr.is-lit rect { stroke:var(--accent); }
+
+  /* charts */
+  .ve-chart { font:500 14px var(--font-mono); min-width:760px; }
+  .ve-chart .lb { fill:var(--text); } .ve-chart .grp { fill:var(--text); font:600 14px var(--font-body); }
+  .ve-chart .vl { fill:var(--text-dim); dominant-baseline:central; } .ve-chart .lb { dominant-baseline:central; }
+  .ve-chart .ax { fill:var(--text-dim); font-size:12px; }
+  .ve-chart .gr { stroke:var(--border); stroke-width:1; }
+  .b-h { fill:var(--border-bright); } .b-g { fill:var(--accent); } .b-gs { fill:none; stroke:var(--accent); stroke-width:2; stroke-dasharray:5 3; } .b-go { fill:var(--info); }
+  .na { fill:none; stroke:var(--border-bright); stroke-dasharray:4 4; }
+  .e-hot { fill:var(--accent); } .e-h { fill:var(--border-bright); } .e-s { fill:var(--info); } .e-z { fill:var(--ok); }
+  .ln-p { fill:none; stroke:var(--accent); stroke-width:3; } .ln-s { fill:none; stroke:var(--info); stroke-width:1.75; }
+  .ln-h { stroke:var(--ok); stroke-width:1.75; } .ln-n { stroke:var(--text-dim); stroke-width:1.75; stroke-dasharray:6 5; }
+  .dp { fill:var(--accent); } .ds { fill:var(--info); }
+  .cr { stroke:var(--border-bright); stroke-width:1; stroke-dasharray:3 4; } .cl { fill:var(--text-dim); font-size:12px; }
+  .dl { fill:var(--text-dim); font-size:13px; } .dl.hot { fill:var(--text); }
+
+  /* KPI strip */
+  .kpis { display:flex; flex-wrap:wrap; gap:1px; background:var(--border-bright); border:1px solid var(--border-bright); border-radius:var(--r-1); overflow:hidden; }
+  .kpi { flex:1 1 14rem; background:var(--surface); padding:var(--s-5); display:grid; grid-template-rows:auto auto 1fr; gap:var(--s-3); min-width:0; }
+  .kpi .val { font:600 2.5rem/1 var(--font-body); font-variant-numeric:tabular-nums; letter-spacing:-.04em; text-box:trim-both cap alphabetic; }
+  .kpi .val.hot { color:var(--accent); }
+  .kpi .cap { color:var(--text-dim); font-size:var(--t-small); line-height:1.4; }
+  .kb { align-self:end; width:100%; max-width:16rem; height:auto; font:500 12px var(--font-mono); overflow:visible; }
+  .kb text { fill:var(--text-dim); dominant-baseline:central; } .kb rect { fill:var(--border-bright); } .kb .hot { fill:var(--accent); }
+
+  /* tables */
+  .tablewrap { border:1px solid var(--border-bright); border-radius:var(--r-1); overflow-x:auto; background:var(--surface); }
+  table { width:100%; border-collapse:collapse; font-size:var(--t-body); }
+  th { text-align:left; font:600 var(--t-label) var(--font-mono); letter-spacing:.06em; text-transform:uppercase; color:var(--text-dim); background:color-mix(in srgb,var(--surface) 70%,var(--bg)); padding:var(--s-3) var(--s-4); white-space:nowrap; }
+  td { padding:var(--s-3) var(--s-4); border-top:1px solid var(--border); vertical-align:top; }
+  th.n, td.n { text-align:right; font-variant-numeric:tabular-nums; font-family:var(--font-mono); white-space:nowrap; }
+  td.hotv { color:var(--accent); font-weight:600; }
+  table.wide { min-width:54rem; } td.n small { white-space:normal; margin-left:auto; max-width:15rem; font-family:var(--font-body); text-align:right; } td.nw { white-space:nowrap; }
+  td.mb { width:7rem; vertical-align:middle; } td.mb svg { width:100%; height:.7rem; } td.mb rect { fill:var(--border-bright); }
+  td small { display:block; color:var(--text-dim); font-size:var(--t-small); line-height:1.45; margin-top:2px; }
+  .chip { display:inline-flex; align-items:center; gap:var(--s-2); font:600 var(--t-label) var(--font-mono); padding:2px var(--s-2); border:1px solid currentColor; border-radius:var(--r-1); white-space:nowrap; }
+  .chip::before { content:''; width:.5rem; height:.5rem; background:currentColor; }
+  .chip.ok { color:var(--ok); } .chip.ok::before { border-radius:50%; }
+  .chip.warn { color:var(--warn); } .chip.warn::before { clip-path:polygon(50% 0,100% 100%,0 100%); }
+  .chip.risk { color:var(--risk); }
+  .chip.info { color:var(--info); } .chip.info::before { clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%); }
+  .callout { background:var(--surface); border:1px solid var(--border-bright); border-radius:var(--r-1); padding:var(--s-4); display:grid; gap:var(--s-3); max-width:68ch; }
+  ol.rank { list-style:none; padding:0; display:grid; gap:0; counter-reset:r; border:1px solid var(--border-bright); border-radius:var(--r-1); background:var(--surface); }
+  ol.rank li { counter-increment:r; padding:var(--s-4) var(--s-4) var(--s-4) 3.4rem; position:relative; border-top:1px solid var(--border); }
+  ol.rank li:first-child { border-top:0; }
+  ol.rank li::before { content:counter(r); position:absolute; left:var(--s-4); top:var(--s-4); width:1.7rem; height:1.7rem; border:1.5px solid var(--accent); border-radius:50%; display:grid; place-items:center; font:600 var(--t-small) var(--font-mono); color:var(--accent); line-height:1; }
+  ol.rank b { display:block; } ol.rank .imp { font:500 var(--t-label) var(--font-mono); color:var(--text-dim); margin-top:var(--s-1); display:block; }
+  .sources { border-top:1px solid var(--border-bright); padding-top:var(--s-4); display:grid; gap:var(--s-2); }
+  .sources ul { list-style:none; padding:0; display:grid; gap:var(--s-2); font-size:var(--t-small); }
+  .sources li { display:grid; grid-template-columns:minmax(0,1fr); }
+  .sources li span { color:var(--text-dim); }
+  .sources a { word-break:break-word; }
+
+  @media (max-width:62rem) {
+    .layout { grid-template-columns:minmax(0,1fr); padding-top:0; gap:var(--s-5); }
+    nav.toc { position:sticky; top:0; z-index:5; background:var(--bg); border-bottom:1px solid var(--border-bright); margin:0 calc(var(--s-5) * -1); padding:var(--s-3) var(--s-5); display:flex; gap:var(--s-4); overflow-x:auto; scrollbar-width:none; -webkit-mask-image:linear-gradient(90deg,#000 88%,transparent); mask-image:linear-gradient(90deg,#000 88%,transparent); }
+    nav.toc::-webkit-scrollbar { display:none; }
+    nav.toc .toc-h { display:none; } nav.toc a { white-space:nowrap; border-left:0; border-bottom:2px solid var(--border); padding:var(--s-1) 0; }
+    nav.toc a.on { border-bottom-color:var(--accent); }
+    section { scroll-margin-top:3.5rem; }
+  }
+  @media print {
+    :root { --bg:#fff; --surface:#fff; --border:#d6e0ea; --border-bright:#818f9e; --text:#0f1a26; --text-dim:#4d6074; --accent:#a34700; --ok:#1c7443; --warn:#776300; --risk:#b0341e; --info:#145f99; --node-top:#fff; }
+    body { background-image:none; } nav.toc { display:none; } .layout { display:block; }
+    svg * { filter:none !important; } .frame,.tablewrap,figure,.callout { break-inside:avoid; } h2 { break-after:avoid; }
+  }
+</style>
+  <meta property="og:title" content="Google Premium Tier as a Surge relay: faster route, $0.15 per GiB back to Dubai">
+  <meta property="og:description" content="How Google Cloud Premium Tier routes traffic, how a Compute Engine VM on it differs from a regular VPS as a Surge proxy from Dubai, with live official prices against Hetzner and Netcup.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://zosia.cc/pages/gcp-premium-tier-surge-relay-2026-12-11">
+  <meta name="twitter:card" content="summary">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ve-ah" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
+    <linearGradient id="ve-node" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--node-top)"/><stop offset="1" style="stop-color:var(--surface)"/></linearGradient>
+  </defs>
+</svg>
+<div class="layout">
+<nav class="toc" aria-label="Sections">
+  <span class="toc-h">Contents</span>
+  <a href="#path">1 · The path</a>
+  <a href="#surge">2 · As a Surge proxy</a>
+  <a href="#pricing">3 · Pricing</a>
+  <a href="#cost">4 · Monthly cost</a>
+  <a href="#plan">5 · Recommendation</a>
+  <a href="#caveats">6 · Caveats</a>
+  <a href="#sources">7 · Sources</a>
+</nav>
+<main>
+
+<header id="path">
+  <p class="eyebrow">Network tiers · Surge relay · Dubai</p>
+  <h1>Premium Tier buys a faster route. Each GiB back to you costs <span class="num">$0.15</span>.</h1>
+  <p class="lead">A Hetzner CX23 includes 20&nbsp;TB for $6.49 a month. On Google, 200&nbsp;GiB of proxy traffic costs about <b>$41 on Premium Tier</b> and $12 on Standard. <b>Use Google as the fast lane and Hetzner for bulk.</b></p>
+  <p class="meta">Prices fetched 11 Dec 2026 from the vendors’ own pages · latency measured from one du home line in Dubai · Ultra credit scope unverified</p>
+</header>
+
+<figure>
+  <div class="frame"><svg class="ve-svg" viewBox="0 0 1000 604" role="img" aria-label="Three paths from Surge in Dubai to a website through a server in Frankfurt. Premium Tier enters Google at the nearest point of presence and rides Google's private backbone both ways. Standard Tier uses the public internet and joins Google only in the VM's region. A regular VPS uses the public internet end to end.">
+<text class="ve-tag" data-ref="prem" x="20" y="22">A · PREMIUM TIER · cold-potato</text><g data-ref="prem" class="ve-fr is-hot"><rect x="296" y="38" width="530" height="100" rx="4"/><text x="304" y="31">GOOGLE PRIVATE BACKBONE</text></g><path class="ve-e" data-ref="prem" d="M130.0 78H170.0"/><path class="ve-e" data-ref="prem" d="M170.0 98H130.0"/><path class="ve-e" data-ref="prem" d="M270.0 78H320.0"/><path class="ve-e" data-ref="prem" d="M320.0 98H270.0"/><path class="ve-e is-hot" data-ref="prem" d="M450.0 78H500.0"/><path class="ve-e is-hot" data-ref="prem" d="M500.0 98H450.0"/><path class="ve-e is-hot" data-ref="prem" d="M620.0 78H670.0"/><path class="ve-e is-hot" data-ref="prem" d="M670.0 98H620.0"/><path class="ve-e" data-ref="prem" d="M800.0 78H855.0"/><path class="ve-e" data-ref="prem" d="M855.0 98H800.0"/><g class="ve-n" data-ref="prem"><rect class="sh" x="20.0" y="56" width="110" height="64" rx="4"/><text x="75" y="79">Surge</text><text class="sub" x="75" y="102">Dubai</text></g><g class="ve-n" data-ref="prem"><rect class="sh" x="170.0" y="56" width="100" height="64" rx="4"/><text x="220" y="79">du</text><text class="sub" x="220" y="102">home ISP</text></g><g class="ve-n is-key" data-ref="prem"><rect class="sh" x="320.0" y="56" width="130" height="64" rx="4"/><text x="385" y="79">Google PoP</text><text class="sub" x="385" y="102">nearest you</text></g><g class="ve-n is-key" data-ref="prem"><rect class="sh" x="500.0" y="56" width="120" height="64" rx="4"/><text x="560" y="79">Your VM</text><text class="sub" x="560" y="102">Frankfurt</text></g><g class="ve-n is-key" data-ref="prem"><rect class="sh" x="670.0" y="56" width="130" height="64" rx="4"/><text x="735" y="79">Google PoP</text><text class="sub" x="735" y="102">nearest the site</text></g><g class="ve-n" data-ref="prem"><rect class="sh" x="855.0" y="56" width="110" height="64" rx="4"/><text x="910" y="79">Website</text><text class="sub" x="910" y="102">destination</text></g><text class="ve-note" data-ref="prem" x="20" y="168">Your request enters Google at the PoP nearest you and rides the backbone to the VM.</text><text class="ve-note" data-ref="prem" x="20" y="190">Traffic to the site leaves Google at the PoP nearest the site. The reply returns the same way.</text><text class="ve-tag" data-ref="std" x="20" y="222">B · STANDARD TIER · hot-potato</text><g data-ref="std" class="ve-fr"><rect x="466" y="238" width="188" height="100" rx="4"/><text x="474" y="231">GOOGLE · VM REGION</text></g><path class="ve-e" data-ref="std" d="M130.0 278H170.0"/><path class="ve-e" data-ref="std" d="M170.0 298H130.0"/><path class="ve-e is-pub" data-ref="std" d="M270.0 278H320.0"/><path class="ve-e is-pub" data-ref="std" d="M320.0 298H270.0"/><path class="ve-e is-pub" data-ref="std" d="M450.0 278H500.0"/><path class="ve-e is-pub" data-ref="std" d="M500.0 298H450.0"/><path class="ve-e is-pub" data-ref="std" d="M620.0 278H670.0"/><path class="ve-e is-pub" data-ref="std" d="M670.0 298H620.0"/><path class="ve-e is-pub" data-ref="std" d="M800.0 278H855.0"/><path class="ve-e is-pub" data-ref="std" d="M855.0 298H800.0"/><g class="ve-n" data-ref="std"><rect class="sh" x="20.0" y="256" width="110" height="64" rx="4"/><text x="75" y="279">Surge</text><text class="sub" x="75" y="302">Dubai</text></g><g class="ve-n" data-ref="std"><rect class="sh" x="170.0" y="256" width="100" height="64" rx="4"/><text x="220" y="279">du</text><text class="sub" x="220" y="302">home ISP</text></g><g class="ve-n is-dash" data-ref="std"><rect class="sh" x="320.0" y="256" width="130" height="64" rx="4"/><text x="385" y="279">Public internet</text><text class="sub" x="385" y="302">transit hops</text></g><g class="ve-n is-key" data-ref="std"><rect class="sh" x="500.0" y="256" width="120" height="64" rx="4"/><text x="560" y="279">Your VM</text><text class="sub" x="560" y="302">Frankfurt</text></g><g class="ve-n is-dash" data-ref="std"><rect class="sh" x="670.0" y="256" width="130" height="64" rx="4"/><text x="735" y="279">Public internet</text><text class="sub" x="735" y="302">transit hops</text></g><g class="ve-n" data-ref="std"><rect class="sh" x="855.0" y="256" width="110" height="64" rx="4"/><text x="910" y="279">Website</text><text class="sub" x="910" y="302">destination</text></g><text class="ve-note" data-ref="std" x="20" y="368">Your request crosses the public internet and joins Google only in the VM’s own region.</text><text class="ve-note" data-ref="std" x="20" y="390">The reply leaves Google in that region and returns over the public internet.</text><text class="ve-tag" data-ref="vps" x="20" y="422">C · REGULAR VPS · transit only</text><g data-ref="vps" class="ve-fr"><rect x="466" y="438" width="188" height="100" rx="4"/><text x="474" y="431">HETZNER · FALKENSTEIN</text></g><path class="ve-e" data-ref="vps" d="M130.0 478H170.0"/><path class="ve-e" data-ref="vps" d="M170.0 498H130.0"/><path class="ve-e is-pub" data-ref="vps" d="M270.0 478H320.0"/><path class="ve-e is-pub" data-ref="vps" d="M320.0 498H270.0"/><path class="ve-e is-pub" data-ref="vps" d="M450.0 478H500.0"/><path class="ve-e is-pub" data-ref="vps" d="M500.0 498H450.0"/><path class="ve-e is-pub" data-ref="vps" d="M620.0 478H670.0"/><path class="ve-e is-pub" data-ref="vps" d="M670.0 498H620.0"/><path class="ve-e is-pub" data-ref="vps" d="M800.0 478H855.0"/><path class="ve-e is-pub" data-ref="vps" d="M855.0 498H800.0"/><g class="ve-n" data-ref="vps"><rect class="sh" x="20.0" y="456" width="110" height="64" rx="4"/><text x="75" y="479">Surge</text><text class="sub" x="75" y="502">Dubai</text></g><g class="ve-n" data-ref="vps"><rect class="sh" x="170.0" y="456" width="100" height="64" rx="4"/><text x="220" y="479">du</text><text class="sub" x="220" y="502">home ISP</text></g><g class="ve-n is-dash" data-ref="vps"><rect class="sh" x="320.0" y="456" width="130" height="64" rx="4"/><text x="385" y="479">Public internet</text><text class="sub" x="385" y="502">transit hops</text></g><g class="ve-n is-key" data-ref="vps"><rect class="sh" x="500.0" y="456" width="120" height="64" rx="4"/><text x="560" y="479">Your VPS</text><text class="sub" x="560" y="502">Hetzner FSN1</text></g><g class="ve-n is-dash" data-ref="vps"><rect class="sh" x="670.0" y="456" width="130" height="64" rx="4"/><text x="735" y="479">Public internet</text><text class="sub" x="735" y="502">transit hops</text></g><g class="ve-n" data-ref="vps"><rect class="sh" x="855.0" y="456" width="110" height="64" rx="4"/><text x="910" y="479">Website</text><text class="sub" x="910" y="502">destination</text></g><text class="ve-note" data-ref="vps" x="20" y="568">Both directions use the carriers du and Hetzner connect through, end to end.</text><text class="ve-note" data-ref="vps" x="20" y="590">The path and its latency depend on those carriers, not on the VPS.</text>
+</svg></div>
+  <div class="legend" aria-label="Legend">
+    <span><svg viewBox="0 0 36 10" aria-hidden="true"><path d="M0 5H36" stroke="var(--accent)" stroke-width="2.75"/></svg>Google’s own backbone</span>
+    <span><svg viewBox="0 0 36 10" aria-hidden="true"><path d="M0 5H36" stroke="var(--text-dim)" stroke-width="1.75" stroke-dasharray="6 5"/></svg>Public internet, path varies</span>
+    <span><svg viewBox="0 0 36 10" aria-hidden="true"><path d="M0 5H36" stroke="var(--text-dim)" stroke-width="1.75"/></svg>Hand-off between networks</span>
+  </div>
+  <figcaption><span class="fig-n">Fig. 1</span>Premium Tier carries traffic on Google’s backbone in both directions. Standard Tier and a regular VPS leave you on public transit for almost the whole trip. Hover a row to isolate it.</figcaption>
+</figure>
+
+<div>
+  <div class="kpis">
+    <div class="kpi"><span class="ve-label">Premium egress → Middle East</span><span class="val hot">$0.15<span class="unit"> /GiB</span></span>
+      <svg class="kb" viewBox="0 0 240 52" role="img" aria-label="Premium to the Middle East $0.15, Premium to Europe $0.12, Standard $0.085"><text y="8">ME</text><rect class="hot" x="64" y="1" width="120" height="14" rx="2"/><text x="192" y="8">0.15</text><text y="26">EU</text><rect x="64" y="19" width="96" height="14" rx="2"/><text x="168" y="26">0.12</text><text y="44">Std</text><rect x="64" y="37" width="68" height="14" rx="2"/><text x="140" y="44">0.085</text></svg></div>
+    <div class="kpi"><span class="ve-label">Standard Tier free allowance</span><span class="val">200<span class="unit"> GiB/mo</span></span>
+      <p class="cap">Then $0.085 per GiB, any destination. Premium frees only the first 1&nbsp;GiB.</p></div>
+    <div class="kpi"><span class="ve-label">Hetzner CX23 included traffic</span><span class="val">20<span class="unit"> TB/mo</span></span>
+      <p class="cap">$6.49 a month. Overage $1.20 per TB in the EU.</p></div>
+    <div class="kpi"><span class="ve-label">Dubai → Frankfurt, median ms</span><span class="val">138 <span class="unit">vs 241</span></span>
+      <p class="cap">Google front end versus Hetzner Falkenstein. Indicative, not a VM test.</p></div>
+  </div>
+</div>
+
+<section id="surge">
+  <div class="sec-head"><p class="ve-label caps">As a Surge proxy</p><h2>Google’s route looked about 1.7× faster to Europe, but a real VM must prove it</h2></div>
+  <figure>
+    <div class="frame"><svg class="ve-svg ve-chart" viewBox="0 0 900 622" role="img" aria-label="Measured round-trip times from a Dubai home line. Frankfurt: Hetzner 241 ms, Google 138 ms. Finland: Hetzner 264, Google 180. US East: Hetzner 382, Google 209. Singapore: Hetzner 124, Google 443, which is slower."><text class="ax" x="300" y="14">Round trip from a Dubai home line, ms (median)</text><path class="gr" d="M300.0 22V592"/><text class="ax" x="300.0" y="614" text-anchor="middle">0</text><path class="gr" d="M390.0 22V592"/><text class="ax" x="390.0" y="614" text-anchor="middle">100</text><path class="gr" d="M480.0 22V592"/><text class="ax" x="480.0" y="614" text-anchor="middle">200</text><path class="gr" d="M570.0 22V592"/><text class="ax" x="570.0" y="614" text-anchor="middle">300</text><path class="gr" d="M660.0 22V592"/><text class="ax" x="660.0" y="614" text-anchor="middle">400</text><path class="gr" d="M750.0 22V592"/><text class="ax" x="750.0" y="614" text-anchor="middle">500</text><text class="grp" x="20" y="53">Frankfurt</text><text class="lb" x="290" y="45" text-anchor="end">Hetzner Falkenstein</text><rect class="b-h" x="300" y="34" width="216.9" height="22" rx="2"/><text class="vl" x="524.9" y="45">241 ms</text><text class="lb" x="290" y="73" text-anchor="end">Google europe-west3</text><rect class="b-g" x="300" y="62" width="124.2" height="22" rx="2"/><text class="vl" x="432.2" y="73">138 ms · 1.7× faster</text><text class="grp" x="20" y="129">Finland</text><text class="lb" x="290" y="121" text-anchor="end">Hetzner Helsinki</text><rect class="b-h" x="300" y="110" width="237.6" height="22" rx="2"/><text class="vl" x="545.6" y="121">264 ms</text><text class="lb" x="290" y="149" text-anchor="end">Google europe-north1</text><rect class="b-g" x="300" y="138" width="162.0" height="22" rx="2"/><text class="vl" x="470.0" y="149">180 ms · 1.5× faster</text><text class="grp" x="20" y="205">US East</text><text class="lb" x="290" y="197" text-anchor="end">Hetzner Ashburn</text><rect class="b-h" x="300" y="186" width="343.8" height="22" rx="2"/><text class="vl" x="651.8" y="197">382 ms</text><text class="lb" x="290" y="225" text-anchor="end">Google us-east4</text><rect class="b-g" x="300" y="214" width="188.1" height="22" rx="2"/><text class="vl" x="496.1" y="225">209 ms · 1.8× faster</text><text class="grp" x="20" y="281">Singapore</text><text class="lb" x="290" y="273" text-anchor="end">Hetzner Singapore</text><rect class="b-h" x="300" y="262" width="111.6" height="22" rx="2"/><text class="vl" x="419.6" y="273">124 ms</text><text class="lb" x="290" y="301" text-anchor="end">Google asia-southeast1</text><rect class="b-gs" x="300" y="290" width="398.7" height="22" rx="2"/><text class="vl" x="706.7" y="301">443 ms · 3.6× slower</text><text class="grp" x="20" y="342">Google only</text><text class="lb" x="290" y="363" text-anchor="end">Tel Aviv · me-west1</text><rect class="b-go" x="300" y="352" width="151.2" height="22" rx="2"/><text class="vl" x="459.2" y="363">168 ms</text><text class="lb" x="290" y="393" text-anchor="end">Iowa · us-central1</text><rect class="b-go" x="300" y="382" width="209.7" height="22" rx="2"/><text class="vl" x="517.7" y="393">233 ms</text><text class="lb" x="290" y="423" text-anchor="end">Oregon · us-west1</text><rect class="b-go" x="300" y="412" width="237.6" height="22" rx="2"/><text class="vl" x="545.6" y="423">264 ms</text><text class="lb" x="290" y="453" text-anchor="end">Tokyo · asia-northeast1</text><rect class="b-go" x="300" y="442" width="349.2" height="22" rx="2"/><text class="vl" x="657.2" y="453">388 ms</text><text class="lb" x="290" y="483" text-anchor="end">Hong Kong · asia-east2</text><rect class="b-go" x="300" y="472" width="357.3" height="22" rx="2"/><text class="vl" x="665.3" y="483">397 ms</text><text class="lb" x="290" y="513" text-anchor="end">Mumbai · asia-south1</text><rect class="b-go" x="300" y="502" width="436.5" height="22" rx="2"/><text class="vl" x="744.5" y="513">485 ms</text><rect class="na" x="300" y="532" width="225" height="22" rx="2"/><text class="lb" x="290" y="543" text-anchor="end">Doha · me-central1</text><text class="vl" x="308" y="543">no public test endpoint: not measured</text><rect class="na" x="300" y="562" width="225" height="22" rx="2"/><text class="lb" x="290" y="573" text-anchor="end">Dammam · me-central2</text><text class="vl" x="308" y="573">no public test endpoint: not measured</text></svg></div>
+    <figcaption><span class="fig-n">Fig. 2</span>Dubai to Europe and the US East was faster through Google. Dubai to Singapore was not. Hetzner’s round trip to Singapore beat Google’s by 3.6×. Speed labels compare each Google bar with the Hetzner bar above it.</figcaption>
+  </figure>
+  <div class="prose">
+    <p><b>How I measured.</b> Both tests ran from one Dubai home line on du, on 11 Dec 2026 between about 17:00 and 17:30 (UTC+4). Google bars are the round trip of a second request on an open HTTPS connection to Google’s <code>gcping</code> test endpoints, which run on Cloud Run in each region (6 samples, median). Hetzner bars are the TCP connect time to its public speed-test hosts (13 samples, median).</p>
+    <p><b>Why it is only indicative.</b> A Cloud Run endpoint is not a Compute Engine VM with a Premium Tier address. A traceroute to a real <code>europe-west3</code> address crossed a transit carrier (<code>195.22.x.x</code>) at 156–205 ms, then went silent. The VM path may be less direct than the front-end numbers suggest.</p>
+    <p><b>What looks odd.</b> Mumbai (485 ms) was slower than Frankfurt (138 ms) from a line in the Gulf. My inference, unverified: du hands Google traffic over in Europe, not in the Gulf. Premium’s promise of entering at the nearest point of presence depends on where your ISP peers with Google.</p>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Factor</th><th>Status</th><th>What I found</th></tr></thead>
+      <tbody>
+        <tr><td>Latency to Europe, US</td><td><span class="chip info">Indicative</span></td><td>Frankfurt 138 vs 241 ms, N. Virginia 209 vs 382 ms (Google vs Hetzner). Untested on a VM.</td></tr>
+        <tr><td>Jitter</td><td><span class="chip warn">Unknown</span></td><td>No edge shown. Frankfurt samples spread 123–223 ms on Google and 225–357 ms on Hetzner.</td></tr>
+        <tr><td>Static IP</td><td><span class="chip ok">Available</span></td><td>A reserved regional IPv4 costs $0.005 per hour while attached to a VM, even a stopped one (about $3.65 a month at 730 hours). An ephemeral IP changes after a stop.</td></tr>
+        <tr><td>Datacenter IP reputation</td><td><span class="chip warn">Risk</span></td><td>Google publishes every Cloud range (1,163 prefixes in <code>cloud.json</code>), so a streaming service can block them wholesale. Hetzner and Netcup ranges are datacenter IPs too. Google does not document how services treat them.</td></tr>
+        <tr><td>Mainland China</td><td><span class="chip risk">Avoid</span></td><td>Not covered in Google’s documents. Google’s consumer services are blocked there, so I would not plan on a GCP address working from China. Unverified.</td></tr>
+        <tr><td>Edge in the UAE</td><td><span class="chip info">Partial</span></td><td>Google’s edge-locations page lists <b>Dubai</b> and <b>Fujairah</b> as connection points. There is no GCP region in the UAE. Nearest are Doha (<code>me-central1</code>), Dammam (<code>me-central2</code>) and Tel Aviv (<code>me-west1</code>).</td></tr>
+        <tr><td>Availability SLA</td><td><span class="chip ok">Better</span></td><td>Premium Tier VMs carry a 99.99% SLA, Standard Tier 99.9%. Hetzner and Netcup: not compared here.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="prose" style="margin-top:var(--s-6)">
+    <h3>Which region for which destination</h3>
+  </div>
+  <div class="tablewrap" style="margin-top:var(--s-3)">
+    <table>
+      <thead><tr><th>You browse</th><th>Try this VM region</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Europe</td><td><code>europe-west3</code> Frankfurt</td><td>138 ms measured via Google, against 241 ms to Hetzner Falkenstein. e2-micro $7.88 a month.</td></tr>
+        <tr><td>US East</td><td><code>us-east4</code> N. Virginia</td><td>209 ms measured, against 382 ms to Hetzner Ashburn. e2-micro $6.89 a month.</td></tr>
+        <tr><td>US, light use</td><td><code>us-central1</code> Iowa</td><td>233 ms measured. Google’s free tier gives one e2-micro a month in <code>us-central1</code>, <code>us-west1</code> or <code>us-east1</code>, plus 1&nbsp;GB of outbound data from North America.</td></tr>
+        <tr><td>Asia</td><td>Not Google, yet</td><td>Google regions in Asia measured 388–485 ms. Hetzner Singapore measured 124 ms, but its overage is $8.30 per TB, not $1.20.</td></tr>
+        <tr><td>Gulf and mixed</td><td><code>me-central1</code> Doha</td><td>Closest region and the cheapest Gulf VM at $7.43 a month. I could not measure it: Google publishes no test endpoint. Test it first.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="sec-head"><p class="ve-label caps">Pricing</p><h2>Egress is the bill: Premium charges by destination, and yours is the Middle East</h2></div>
+  <figure>
+    <div class="frame"><svg class="ve-svg ve-chart" viewBox="0 0 900 268" role="img" aria-label="Internet egress price per GiB. Premium to the Middle East 0.15 dollars. Premium to North America, Europe and Asia 0.12. Premium to Australia, South America, Korea, Indonesia and Saudi Arabia 0.19. Premium to China 0.23. Standard Tier 0.085 after 200 GiB free. Hetzner overage 1.20 dollars per TB after 20 TB included."><text class="lb" x="320" y="21" text-anchor="end">Premium → Middle East*</text><rect class="e-hot" x="330" y="10" width="270.0" height="22" rx="2"/><text class="vl" x="608.0" y="21">$0.15</text><text class="lb" x="320" y="56" text-anchor="end">Premium → N. America, Europe,</text><text class="lb" x="320" y="72" text-anchor="end">Asia (excl. Korea, Indonesia)*</text><rect class="e-h" x="330" y="52" width="216.0" height="22" rx="2"/><text class="vl" x="554.0" y="63">$0.12</text><text class="lb" x="320" y="98" text-anchor="end">Premium → Australia, Korea,</text><text class="lb" x="320" y="114" text-anchor="end">Indonesia, S. America, Saudi Arabia</text><rect class="e-h" x="330" y="94" width="342.0" height="22" rx="2"/><text class="vl" x="680.0" y="105">$0.19</text><text class="lb" x="320" y="147" text-anchor="end">Premium → China</text><rect class="e-h" x="330" y="136" width="414.0" height="22" rx="2"/><text class="vl" x="752.0" y="147">$0.23</text><text class="lb" x="320" y="182" text-anchor="end">Standard → anywhere</text><text class="lb" x="320" y="198" text-anchor="end">(after 200 GiB free)</text><rect class="e-s" x="330" y="178" width="153.0" height="22" rx="2"/><text class="vl" x="491.0" y="189">$0.085</text><text class="lb" x="320" y="224" text-anchor="end">Hetzner EU overage</text><text class="lb" x="320" y="240" text-anchor="end">(after 20 TB included)</text><rect class="e-z" x="330" y="220" width="2.2" height="22" rx="2"/><text class="vl" x="340.2" y="231">$1.20 / TB ≈ $0.0012 / GB</text></svg></div>
+    <figcaption><span class="fig-n">Fig. 3</span>A proxy mostly sends data from the VM to your device, so nearly every GiB lands in the $0.15 bucket, whichever region the VM sits in. Rates above are for the first 1,024 GiB a month; Middle East drops to $0.13 up to 10,240 GiB. *First 1&nbsp;GiB free per destination. Ingress is free on both tiers.</figcaption>
+  </figure>
+  <div class="prose">
+    <ul>
+      <li><b>Tiers.</b> Premium is the default. Standard must be chosen explicitly, per address.</li>
+      <li><b>Free allowances.</b> Premium: the first 1&nbsp;GiB a month per destination. Standard: the first 200&nbsp;GiB a month across all regions.</li>
+      <li><b>Static IP.</b> $0.005 per hour in use on a standard VM ($0.0025 on Spot). A reserved address with no VM costs $0.01 per hour.</li>
+    </ul>
+  </div>
+  <figure>
+    <div class="tablewrap"><table><thead><tr><th>Region</th><th>Code</th><th class="n">e2-micro $/mo</th><th></th><th class="n">e2-small $/mo</th></tr></thead><tbody><tr><td>Iowa <span class="chip ok">free e2-micro, US only</span></td><td><code>us-central1</code></td><td class="n">6.11</td><td class="mb"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="1" width="62.5" height="8" rx="1"/></svg></td><td class="n">12.23</td></tr><tr><td>Tel Aviv <span class="chip info">Middle East</span></td><td><code>me-west1</code></td><td class="n">6.73</td><td class="mb"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="1" width="68.8" height="8" rx="1"/></svg></td><td class="n">13.45</td></tr><tr><td>Netherlands</td><td><code>europe-west4</code></td><td class="n">6.73</td><td class="mb"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="1" width="68.8" height="8" rx="1"/></svg></td><td class="n">13.46</td></tr><tr><td>N. Virginia</td><td><code>us-east4</code></td><td class="n">6.89</td><td class="mb"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="1" width="70.4" height="8" rx="1"/></svg></td><td class="n">13.77</td></tr><tr><td>Mumbai</td><td><code>asia-south1</code></td><td class="n">7.34</td><td class="mb"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="1" width="75.1" height="8" rx="1"/></svg></td><td class="n">14.69</td></tr><tr><td>Doha <span class="chip info">Middle East</span></td><td><code>me-central1</code></td><td class="n">7.43</td><td class="mb"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="1" width="75.9" height="8" rx="1"/></svg></td><td class="n">14.86</td></tr><tr><td>Singapore</td><td><code>asia-southeast1</code></td><td class="n">7.54</td><td class="mb"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="1" width="77.1" height="8" rx="1"/></svg></td><td class="n">15.09</td></tr><tr><td>Tokyo</td><td><code>asia-northeast1</code></td><td class="n">7.84</td><td class="mb"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="1" width="80.2" height="8" rx="1"/></svg></td><td class="n">15.69</td></tr><tr><td>Frankfurt</td><td><code>europe-west3</code></td><td class="n">7.88</td><td class="mb"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="1" width="80.5" height="8" rx="1"/></svg></td><td class="n">15.76</td></tr><tr><td>London</td><td><code>europe-west2</code></td><td class="n">7.88</td><td class="mb"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="1" width="80.5" height="8" rx="1"/></svg></td><td class="n">15.76</td></tr><tr><td>Hong Kong</td><td><code>asia-east2</code></td><td class="n">8.56</td><td class="mb"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="1" width="87.4" height="8" rx="1"/></svg></td><td class="n">17.11</td></tr><tr><td>Dammam <span class="chip info">Middle East</span></td><td><code>me-central2</code></td><td class="n">9.78</td><td class="mb"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="1" width="100.0" height="8" rx="1"/></svg></td><td class="n">19.57</td></tr></tbody></table></div>
+    <figcaption><span class="fig-n">Fig. 4</span>E2 shared-core VM prices per month, on demand, sorted by e2-micro. Google’s own monthly figure is the hourly rate × 730. Doha is cheaper than Frankfurt; Dammam costs more. Excludes disk, IP and egress.</figcaption>
+  </figure>
+  <div class="tablewrap">
+    <table class="wide">
+      <thead><tr><th>Option</th><th>Spec</th><th>Traffic included</th><th>Over that</th><th class="n">Per month</th></tr></thead>
+      <tbody>
+        <tr><td class="nw">Hetzner CX23</td><td class="nw">2 vCPU · 4 GB · 40 GB</td><td>20 TB (EU)</td><td>$1.20 per TB</td><td class="n">$6.49 <small>€5.49</small></td></tr>
+        <tr><td class="nw">Hetzner CX33</td><td class="nw">4 vCPU · 8 GB · 80 GB</td><td>20 TB (EU)</td><td>$1.20 per TB</td><td class="n">$9.99 <small>€8.49</small></td></tr>
+        <tr><td class="nw">Netcup VPS 500 G12.5</td><td class="nw">2 vCore · 4 GB · 64 GB</td><td>Flat rate. Slowed to 200 Mbit/s if over 2 TB in 24 h</td><td>No per-GB charge listed</td><td class="n">€8.26 <small>12-month term, incl. 19% VAT. ≈$8.21 ex-VAT (estimate)</small></td></tr>
+        <tr><td class="nw">Netcup VPS 1000 G12.5</td><td class="nw">4 vCore · 8 GB · 128 GB</td><td>Same</td><td>Same</td><td class="n">€14.50 <small>12-month term, incl. 19% VAT</small></td></tr>
+        <tr><td class="nw">GCP e2-micro, Frankfurt</td><td class="nw">2 shared vCPU · 1 GiB</td><td>None (1 GiB free)</td><td>$0.15 Premium · $0.085 Standard after 200 GiB</td><td class="n">$7.88 <small>+ $3.65 IPv4</small></td></tr>
+        <tr><td class="nw">GCP e2-small, Frankfurt</td><td class="nw">2 shared vCPU · 2 GiB</td><td>None (1 GiB free)</td><td>Same</td><td class="n">$15.76 <small>+ $3.65 IPv4</small></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="meta" style="margin-top:var(--s-3)">Hetzner lists CX23 and CX33 where the older CX22 and CX32 used to be. Hetzner lists a primary IPv4 at $0.60 a month; I did not confirm whether the server price already includes it.</p>
+</section>
+
+<section id="cost">
+  <div class="sec-head"><p class="ve-label caps">Monthly cost</p><h2>At 200 GiB a month Premium costs $41 against $6.49 at Hetzner</h2></div>
+  <figure>
+    <div class="frame"><svg class="ve-svg ve-chart" viewBox="0 0 900 380" role="img" aria-label="Monthly cost against traffic. At 1000 GiB: GCP Premium $161.38, GCP Standard $79.53, Netcup about $8.21, Hetzner CX23 $6.49. Ultra credit lines at 40 and 100 dollars are unverified for this use."><path class="gr" d="M70 330.0H690"/><text class="ax" x="62" y="334.0" text-anchor="end">$0</text><path class="gr" d="M70 257.1H690"/><text class="ax" x="62" y="261.1" text-anchor="end">$40</text><path class="gr" d="M70 184.1H690"/><text class="ax" x="62" y="188.1" text-anchor="end">$80</text><path class="gr" d="M70 111.2H690"/><text class="ax" x="62" y="115.2" text-anchor="end">$120</text><path class="gr" d="M70 38.2H690"/><text class="ax" x="62" y="42.2" text-anchor="end">$160</text><text class="ax" x="70.0" y="352" text-anchor="middle">0</text><text class="ax" x="101.0" y="352" text-anchor="middle">50</text><text class="ax" x="194.0" y="352" text-anchor="middle">200</text><text class="ax" x="380.0" y="352" text-anchor="middle">500</text><text class="ax" x="690.0" y="352" text-anchor="middle">1000</text><text class="ax" x="70" y="376">Monthly proxy traffic, GiB (mostly VM → your device)</text><path class="cr" d="M70 257.1H690"/><text class="cl" x="76" y="251.1">Ultra $40*</text><path class="cr" d="M70 147.6H690"/><text class="cl" x="76" y="141.6">Ultra $100*</text><polyline class="ln-p" points="70.0,309.0 70.6,309.0 101.0,295.6 194.0,254.5 380.0,172.5 690.0,35.7"/><polyline class="ln-s" points="70.0,309.0 70.6,309.0 101.0,309.0 194.0,309.0 380.0,262.5 690.0,185.0"/><path class="ln-h" d="M70.0 318.2H690.0"/><path class="ln-n" d="M70.0 315.0H690.0"/><circle class="dp" cx="101.0" cy="295.6" r="4"/><circle class="ds" cx="101.0" cy="309.0" r="4"/><circle class="dp" cx="194.0" cy="254.5" r="4"/><circle class="ds" cx="194.0" cy="309.0" r="4"/><circle class="dp" cx="380.0" cy="172.5" r="4"/><circle class="ds" cx="380.0" cy="262.5" r="4"/><circle class="dp" cx="690.0" cy="35.7" r="4"/><circle class="ds" cx="690.0" cy="185.0" r="4"/><text class="dl hot" x="700.0" y="39.7">GCP Premium $161.38</text><text class="dl" x="700.0" y="189.0">GCP Standard $79.53</text><text class="dl" x="700.0" y="309.0">Netcup ≈$8.21</text><text class="dl" x="700.0" y="331.2">Hetzner CX23 $6.49</text></svg></div>
+    <figcaption><span class="fig-n">Fig. 5</span>Hetzner stays flat to 20 TB. Standard is free of egress charges up to 200 GiB, then climbs at $0.085 per GiB. Premium climbs at $0.15 from the first GiB. *Ultra credit lines apply only if the credit covers Compute Engine and egress: UNVERIFIED.</figcaption>
+  </figure>
+  <div class="tablewrap"><table><thead><tr><th>Traffic / month</th><th class="n">GCP Premium</th><th class="n">GCP Standard</th><th class="n">Hetzner CX23</th><th class="n">Netcup VPS 500</th></tr></thead><tbody><tr><td>50 GiB</td><td class="n hotv">$18.88</td><td class="n">$11.53</td><td class="n">$6.49</td><td class="n">≈$8.21</td></tr><tr><td>200 GiB</td><td class="n hotv">$41.38</td><td class="n">$11.53</td><td class="n">$6.49</td><td class="n">≈$8.21</td></tr><tr><td>500 GiB</td><td class="n hotv">$86.38</td><td class="n">$37.03</td><td class="n">$6.49</td><td class="n">≈$8.21</td></tr><tr><td>1000 GiB</td><td class="n hotv">$161.38</td><td class="n">$79.53</td><td class="n">$6.49</td><td class="n">≈$8.21</td></tr></tbody></table></div>
+  <p class="meta" style="margin-top:var(--s-3)">Model, my estimate: all traffic is VM → your device at $0.15 (Premium) or $0.085 (Standard). GCP = e2-micro in Frankfurt ($7.88) + in-use IPv4 ($3.65). Uploads to sites, disk and tax are excluded. GiB are treated as GB (a 7% difference). Netcup converted at Hetzner’s own list ratio, $1.18 per €, ex-VAT.</p>
+  <div class="prose" style="margin-top:var(--s-6)">
+    <h3>Your Ultra credit, if it applies <span class="chip warn">Unverified</span></h3>
+    <p>Google AI Ultra includes a monthly credit: $40 on the 20&nbsp;TB tier, $100 on the 30&nbsp;TB tier. Whether it pays for Compute Engine and network egress is not confirmed. If it did, it would cover roughly this much proxy traffic (derived from the model above).</p>
+  </div>
+  <div class="tablewrap" style="margin-top:var(--s-3)"><table><thead><tr><th>If the credit pays for VM, IP and egress</th><th class="n">Premium, GiB / month</th><th class="n">Standard, GiB / month</th></tr></thead><tbody>
+<tr><td>Ultra 20 TB tier · $40</td><td class="n">≈191</td><td class="n">≈535</td></tr>
+<tr><td>Ultra 30 TB tier · $100</td><td class="n">≈591</td><td class="n">≈1241</td></tr></tbody></table></div>
+</section>
+
+<section id="plan">
+  <div class="sec-head"><p class="ve-label caps">Recommendation</p><h2>Test two VMs for an hour, then run Google for latency and Hetzner for bulk</h2></div>
+  <div class="callout">
+    <span class="chip ok">When Premium is worth it</span>
+    <p>When a one-hour test shows a clear drop in round trip and jitter against Hetzner from your own line, <b>and</b> traffic stays under about 500&nbsp;GiB a month ($86), <b>and</b> the Ultra credit pays for it. Otherwise a $6.49 Hetzner CX23 wins on price by about 6× at 200&nbsp;GiB.</p>
+  </div>
+  <ol class="rank" style="margin-top:var(--s-6)">
+    <li><b>Confirm what the Ultra credit can pay for.</b>Read the credit’s terms in Cloud Billing before sizing anything. This decides whether Premium costs $0 or $41 a month.<span class="imp">Cost: $0 · Impact: decides the whole plan</span></li>
+    <li><b>Run a one-hour test.</b>Start an e2-micro in <code>me-central1</code> and one in <code>europe-west3</code>, both on Premium. Ping and run <code>iperf3</code> from home, against a Hetzner Falkenstein CX23. Repeat on Standard Tier.<span class="imp">Cost: about $0.03 per hour for both VMs and IPs (derived) · Impact: replaces my indicative numbers with real ones</span></li>
+    <li><b>Apply the rule.</b>Keep Google only if Premium shows a clear latency and jitter gain. If Doha is not clearly faster, skip Google.<span class="imp">Cost: $0 · Impact: avoids paying 6× for no gain</span></li>
+    <li><b>Run both from Surge.</b>Send browsing, calls and trading apps to the Google VM. Send downloads, video and backups to Hetzner (Fig. 6).<span class="imp">Cost: $18.88 + $6.49 a month at 50 GiB on Google · Impact: Premium cost stays small</span></li>
+  </ol>
+  <figure style="margin-top:var(--s-6)">
+    <div class="frame"><svg class="ve-svg" viewBox="0 0 1000 250" role="img" aria-label="Surge splits traffic by rule. Latency-sensitive browsing goes to a Google Premium VM. Bulk downloads and video go to a Hetzner CX23 with 20 TB included.">
+<path class="ve-e" data-ref="surge" d="M160 125H270"/><path class="ve-e is-hot" data-ref="gcp" d="M410 125H450V70H580"/><path class="ve-e" data-ref="hz" d="M410 125H450V180H580"/>
+<text class="ve-el" x="215" y="115">proxy group</text><text class="ve-el" x="515" y="60">latency</text><text class="ve-el" x="515" y="170">bulk</text>
+<path class="ve-e is-hot" d="M780 70H840"/><path class="ve-e" d="M780 180H840"/>
+<g class="ve-n" data-ref="surge"><rect class="sh" x="20" y="93" width="140" height="64" rx="4"/><text x="90" y="116">Surge</text><text class="sub" x="90" y="138">your devices</text></g>
+<g class="ve-n"><rect class="sh" x="270" y="93" width="140" height="64" rx="4"/><text x="340" y="116">Rules</text><text class="sub" x="340" y="138">domain / app</text></g>
+<g class="ve-n is-key" data-ref="gcp"><rect class="sh" x="580" y="38" width="200" height="64" rx="4"/><text x="680" y="61">GCP e2 VM · Premium</text><text class="sub" x="680" y="83">$11.53 + egress</text></g>
+<g class="ve-n" data-ref="hz"><rect class="sh" x="580" y="148" width="200" height="64" rx="4"/><text x="680" y="171">Hetzner CX23</text><text class="sub" x="680" y="193">$6.49 · 20 TB incl.</text></g>
+<g class="ve-n"><rect class="sh" x="840" y="38" width="140" height="64" rx="4"/><text x="910" y="61">Browsing</text><text class="sub" x="910" y="83">calls, apps</text></g>
+<g class="ve-n"><rect class="sh" x="840" y="148" width="140" height="64" rx="4"/><text x="910" y="171">Downloads</text><text class="sub" x="910" y="193">video, backups</text></g>
+</svg></div>
+    <figcaption><span class="fig-n">Fig. 6</span>Hybrid setup. The Google VM takes the traffic where a better route matters. Hetzner takes the bytes. At 50&nbsp;GiB a month Premium costs $18.88 in total, so the fast lane stays cheap.</figcaption>
+  </figure>
+</section>
+
+<section id="caveats">
+  <div class="sec-head"><p class="ve-label caps">Caveats and unknowns</p><h2>The Ultra credit scope and the latency numbers are the two open questions</h2></div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Item</th><th>Status</th><th>Detail</th></tr></thead>
+      <tbody>
+        <tr><td>Ultra credit covers Compute Engine and egress</td><td><span class="chip risk">Unverified</span></td><td>Google’s Developer Program page lists “GenAI &amp; Cloud developer credits” of $40 (Ultra 20&nbsp;TB) and $100 (Ultra 30&nbsp;TB) per month, “in AI Studio, Gemini platform or any Google product”. Google One’s help page says “Google Cloud credits” are included each month. Neither says Compute Engine or network egress.</td></tr>
+        <tr><td>Latency figures</td><td><span class="chip warn">Indicative</span></td><td>One line, one half hour, 6 Google samples, Cloud Run front ends instead of VMs. Run the one-hour test before spending.</td></tr>
+        <tr><td>Doha and Dammam</td><td><span class="chip warn">Not measured</span></td><td>Google publishes no public test endpoint for <code>me-central1</code> or <code>me-central2</code>. They are the regions I would expect to help most.</td></tr>
+        <tr><td>Why Asia looked slow</td><td><span class="chip info">Inference</span></td><td>My guess is that du hands Google traffic over in Europe. I did not confirm it.</td></tr>
+        <tr><td>IP reputation, China</td><td><span class="chip warn">No official data</span></td><td>Google and the streaming services publish nothing on this. Treat both as risks, not facts.</td></tr>
+        <tr><td>Hetzner stock</td><td><span class="chip warn">Check</span></td><td>Hetzner’s cloud page marked its cost-optimized shared plans “Currently not available” when I fetched it. I did not check stock at checkout.</td></tr>
+        <tr><td>Netcup price</td><td><span class="chip info">Estimate</span></td><td>The page lists EUR including 19% German VAT. The ex-VAT USD figure uses my conversion. Your VAT may differ.</td></tr>
+        <tr><td>Not checked</td><td><span class="chip info">Open</span></td><td>Google’s acceptable-use terms for proxy or VPN use. CPU limits of shared-core e2 VMs under sustained encrypted traffic. Disk, snapshot and logging costs.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="sources" id="sources" aria-label="Sources">
+  <p class="ve-label caps">Sources · fetched 11 Dec 2026, Dubai time (UTC+4)</p>
+  <ul>
+    <li><a href="https://cloud.google.com/network-tiers/docs/overview">Network Service Tiers overview</a><span>Premium vs Standard routing, SLA 99.99% vs 99.9%, over 200 PoPs.</span></li>
+    <li><a href="https://cloud.google.com/network-tiers/pricing">Network Service Tiers pricing</a><span>Standard egress $0.085 per GiB, first 200 GiB free.</span></li>
+    <li><a href="https://cloud.google.com/vpc/network-pricing">VPC network pricing</a><span>Premium egress by destination, ingress free, external IP $0.005 per hour.</span></li>
+    <li><a href="https://cloud.google.com/products/compute/pricing/general-purpose">Compute Engine general-purpose pricing</a><span>e2-micro and e2-small hourly rates per region.</span></li>
+    <li><a href="https://cloud.google.com/free/docs/free-cloud-features#compute">Google Cloud Free Tier</a><span>Free e2-micro in three US regions, 1 GB outbound from North America.</span></li>
+    <li><a href="https://cloud.google.com/vpc/docs/edge-locations">Network edge locations</a><span>Dubai and Fujairah listed as connection points.</span></li>
+    <li><a href="https://cloud.google.com/compute/docs/regions-zones">Regions and zones</a><span>me-central1 Doha, me-central2 Dammam, me-west1 Tel Aviv; no UAE region.</span></li>
+    <li><a href="https://www.gstatic.com/ipranges/cloud.json">Google Cloud IP ranges</a><span>1,163 published prefixes.</span></li>
+    <li><a href="https://github.com/GoogleCloudPlatform/gcping">gcping endpoints</a><span>Regional Cloud Run test endpoints used for Google latency.</span></li>
+    <li><a href="https://developers.google.com/program/plans-and-pricing">Google Developer Program plans</a> · <a href="https://support.google.com/googleone/answer/16286513">Google One AI Ultra help</a><span>Monthly credit amounts and wording.</span></li>
+    <li><a href="https://www.hetzner.com/cloud">Hetzner Cloud</a> · <a href="https://www.hetzner.com/_resources/app/data/app/live_data_prices.json">live price data</a> · <a href="https://docs.hetzner.com/cloud/billing/faq">billing FAQ</a><span>CX23 $6.49, CX33 $9.99, overage $1.20 per TB EU and $8.30 Singapore; 20 TB included (from the Hetzner Cloud API server-types list, fetched 09:19 Dubai time).</span></li>
+    <li><a href="https://www.netcup.com/en/server/vps">netcup VPS</a><span>VPS 500 and 1000 G12.5 prices, flat-rate traffic and 2 TB per 24 h throttle.</span></li>
+  </ul>
+</section>
+
+</main>
+</div>
+<script>
+  // linked highlighting for Fig. 1 rows and Fig. 6 nodes
+  const linked=[...document.querySelectorAll('[data-ref]')];
+  const paint=(key)=>{ for(const t of linked) t.classList.toggle('is-lit', !!key && t.dataset.ref===key); for(const s of document.querySelectorAll('svg')) s.classList.toggle('has-lit', !!s.querySelector('.is-lit')); };
+  for(const el of linked){ el.addEventListener('pointerenter',()=>paint(el.dataset.ref)); el.addEventListener('pointerleave',()=>paint(null)); }
+  // scroll-spy
+  const links=[...document.querySelectorAll('nav.toc a')];
+  const secs=links.map(a=>document.querySelector(a.getAttribute('href')));
+  const io=new IntersectionObserver((es)=>{ for(const e of es){ if(e.isIntersecting){ links.forEach(l=>l.classList.toggle('on', l.getAttribute('href')==='#'+e.target.id)); } } },{rootMargin:'-10% 0px -80% 0px'});
+  secs.forEach(s=>s&&io.observe(s));
+</script>
+</body>
+</html>

@@ -290,9 +290,9 @@
     </header>
 
     <div class="stats">
-      <span><span class="num">78</span> pages</span>
+      <span><span class="num">79</span> pages</span>
       <span><span class="num">10</span> categories</span>
-      <span>Last updated <span class="num">Nov 12, 2026</span></span>
+      <span>Last updated <span class="num">Dec 11, 2026</span></span>
     </div>
 
     <div class="search-wrap">
@@ -302,13 +302,13 @@
 
     <div class="filters" id="filters">
       <button class="chip active" data-cat="all">All</button>
+      <button class="chip" data-cat="architecture">Architecture</button>
       <button class="chip" data-cat="grok-bot">Grok-bot</button>
       <button class="chip" data-cat="x-snapshot">X-snapshot</button>
       <button class="chip" data-cat="cloudflare">Cloudflare</button>
       <button class="chip" data-cat="openclaw">OpenClaw (archive)</button>
       <button class="chip" data-cat="health">Health</button>
       <button class="chip" data-cat="research">Research</button>
-      <button class="chip" data-cat="architecture">Architecture</button>
       <button class="chip" data-cat="devops">CI/CD & DevOps</button>
       <button class="chip" data-cat="observability">Observability</button>
       <button class="chip" data-cat="zosia">Zosia</button>
@@ -339,6 +339,24 @@
 
   <script>
     const pages = [
+      {
+            "slug": "gcp-premium-tier-surge-relay-2026-12-11",
+            "title": "Google Premium Tier as a Surge relay: faster route, $0.15 per GiB back to Dubai",
+            "desc": "How Google Cloud Premium Tier routes traffic, how a Compute Engine VM on it differs from a regular VPS as a Surge proxy from Dubai, with live official prices against Hetzner and Netcup.",
+            "cat": "architecture",
+            "created": "2026-12-11",
+            "updated": "2026-12-11",
+            "tags": [
+                  "google-cloud",
+                  "network-tiers",
+                  "surge",
+                  "proxy",
+                  "vps",
+                  "hetzner",
+                  "netcup",
+                  "pricing"
+            ]
+      },
       {
             "slug": "grok-bot-meeting-flow-2026-11-12",
             "title": "Grok Bot meetings: a dedicated Notetaker joins, Zosia delivers · Nov 2026",
@@ -1272,13 +1290,13 @@
       }
 ];
     const catLabels = {
+      "architecture": "Architecture",
       "grok-bot": "Grok-bot",
       "x-snapshot": "X-snapshot",
       "cloudflare": "Cloudflare",
       "openclaw": "OpenClaw (archive)",
       "health": "Health",
       "research": "Research",
-      "architecture": "Architecture",
       "devops": "CI/CD & DevOps",
       "observability": "Observability",
       "zosia": "Zosia"
@@ -1296,7 +1314,7 @@
     }
 
     function daysAgo(d) {
-      const now = new Date("2026-11-12");
+      const now = new Date("2026-12-11");
       const then = new Date(d);
       const diff = Math.floor((now - then) / 86400000);
       if (diff === 0) return "today";
