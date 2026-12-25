@@ -1,0 +1,74 @@
+/* One typeface, one paper, three inks. Shared by the homepage and the gallery. */
+
+@font-face {
+  font-family: 'Zosia Gothic';
+  src: url('fonts/zosia-gothic.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 50% 200%;
+  font-display: swap;
+  /* tight metrics, so capitals sit in the middle of their box and backgrounds hug the line */
+  ascent-override: 92%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Zosia Han';
+  src: url('fonts/zosia-han.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  ascent-override: 92%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+  unicode-range: U+4E00-9FFF;
+}
+
+:root {
+  --paper: #fff;
+  --ink: #000;
+  --pink: #ff3d8b;
+  --blue: #00a3ff;
+  --yellow: #ffd900;
+  --red: #ff3400;   /* pink over yellow */
+  --navy: #00278b;  /* pink over blue */
+  --green: #008b00; /* yellow over blue */
+  --edge: max(12px, 1.8vw);
+  --type: 'Zosia Gothic', 'Zosia Han', 'Archivo Black', 'Arial Black', 'Noto Sans SC', 'PingFang SC', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 17px/1.45 var(--type);
+  font-stretch: 82%;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+a { color: inherit; }
+button, input, select { font: inherit; font-stretch: inherit; color: inherit; letter-spacing: inherit; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+::selection { background: var(--yellow); color: #000; }
+
+.hide {
+  position: absolute; width: 1px; height: 1px; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+
+/* a justified line of wood type */
+.row { display: block; width: max-content; white-space: nowrap; }
+
+/* plural on hover: the ink comes apart into its three plates, then registers again */
+.plates { position: relative; text-decoration: none; }
+.plates::before, .plates::after {
+  content: attr(data-t); position: absolute; inset: 0; pointer-events: none;
+  mix-blend-mode: multiply; opacity: 0; transition: transform .35s cubic-bezier(.2, 1.6, .4, 1), opacity .1s .25s;
+}
+.plates::before { color: var(--pink); }
+.plates::after { color: var(--blue); }
+@media (hover: hover) {
+  .plates:hover { color: var(--yellow); }
+  .plates:hover::before { opacity: 1; transform: translate(-.055em, -.03em); transition: transform .35s cubic-bezier(.2, 1.6, .4, 1), opacity 0s; }
+  .plates:hover::after { opacity: 1; transform: translate(.05em, .045em); transition: transform .35s cubic-bezier(.2, 1.6, .4, 1), opacity 0s; }
+}
