@@ -21,7 +21,8 @@ function settle(b, dt, still) {
   if (b.want === 0) {
     b.s *= Math.exp(-dt * 34); b.sv = 0;
     if ((b.back -= dt) <= 0) b.want = 1;
-  } else if (b.wait > 0) { b.wait -= dt; b.s = 0; } else if (still) b.s = 1;
+  } else if (still) b.s = 1;
+  else if (b.wait > 0) { b.wait -= dt; b.s = 0; }
   else { b.sv += ((b.want * (b.swell || 1) - b.s) * 90 - b.sv * 9) * dt; b.s += b.sv * dt; }
   b.heat += (b.hot - b.heat) * (1 - Math.exp(-dt * 9));
 }

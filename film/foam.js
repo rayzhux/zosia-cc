@@ -37,7 +37,7 @@ void main(){
   vec2 p=at+(vec2(vn(g*.0105+now*.12),vn(g*.0105+vec2(41.,-now*.10)))-.5)*13.;    // walls are never quite still
   float R=a.z,r=max(length(p),1e-3),own=dot(p,p)-R*R;
   float k=exp(-min((R-r)/soft,40.)),sum=k;vec2 to=p/r*k;
-  #define NB(q) if((q).z>.5){vec2 f=p-(q).xy;float w=dot(f,f)-(q).z*(q).z;if(w<own)discard;float L=max(length((q).xy),1.);float e=exp(-min((w-own)/(2.*L*soft),40.));sum+=e;to+=(q).xy/L*e;}
+  #define NB(q) if((q).z>.5){vec2 f=p-(q).xy;float w=dot(f,f)-(q).z*(q).z;float L=max(length((q).xy),1.);if(w-own<-.06*L)discard;float e=exp(-min((w-own)/(2.*L*soft),40.));sum+=e;to+=(q).xy/L*e;}
   NB(vec3(n0.xyz)) NB(vec3(n0.w,n1.xy)) NB(vec3(n1.zw,n2.x)) NB(vec3(n2.yzw))
   NB(vec3(n3.xyz)) NB(vec3(n3.w,n4.xy)) NB(vec3(n4.zw,n5.x)) NB(vec3(n5.yzw))
   float wall=-soft*log(sum);to/=sum;

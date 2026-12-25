@@ -317,6 +317,8 @@ function ambiguous() {
   hueA.style.setProperty('--ha', css(reflect(430, a))); hueB.style.setProperty('--hb', css(reflect(430, b)));
 }
 
+if (calm) addEventListener('pointermove', () => { if (at.i === MAYBE) ambiguous(); }, { passive: true });
+
 /* ---------- the rafts ---------- */
 
 const say = (what, b) => { if (what === 'pop') sound.pop(4 + b.r / 40); else if (what === 'thud') sound.tone(120, { to: 70, dur: 0.25, vol: 0.2 }); else sound.plink(Math.random()); };
@@ -375,7 +377,7 @@ function frame(dt) {
   swarm(); rafts(dt);
 
   s.time = now; s.day = cur.day; s.yaw = cur.yaw + (tall ? 0 : clamp(ptr.seen ? ptr.x * 0.05 : 0, -0.05, 0.05));
-  s.ballOn = bubble.there && bubble.r > 0.006 ? clamp(bubble.phase === 'forming' ? bubble.t * 6 : 1) : 0;
+  s.ballOn = bubble.there && bubble.r > 0.006 && cur.on > 0.02 ? clamp(bubble.phase === 'forming' ? bubble.t * 6 : 1) : 0;
   s.thin = cur.thin * (bubble.phase === 'forming' ? mix(1.5, 1, clamp(bubble.t / 1.7)) : bubble.nm / 900);
   s.gain = cur.gain; s.backGain = cur.back;
   s.hum[0] = cur.hum; s.hum[1] = cur.order; s.hum[2] = now * 0.25;

@@ -71,6 +71,7 @@ export class Bubble {
 
   /** Something small joined it at this direction. */
   join(x, y, z, a, w) {
+    if (this.still) return;
     const slot = this.bumps.reduce((m, b) => (b.a * Math.exp(-b.t * 5) < m.a * Math.exp(-m.t * 5) ? b : m));
     const m = Math.hypot(x, y, z) || 1;
     Object.assign(slot, { x: x / m, y: y / m, z: z / m, a, w, t: 0 });

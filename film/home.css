@@ -37,7 +37,6 @@ main > section { position: relative; min-height: var(--view); }
 .on .pin { position: sticky; top: 0; }
 .on #gdansk { height: 250svh; } .on #everyone { height: 270svh; } .on #inside { height: 230svh; } .on #voice { height: 300svh; }
 .on #chief { height: 160svh; } .on #am { height: 170svh; } .on #do { height: 170svh; } .on #maybe { height: 180svh; }
-.still .live, html:not(.js) .live { display: none; }
 
 .tale { font: 500 clamp(27px, 3.15vw, 50px)/1.18 var(--voice); letter-spacing: -.008em; max-width: 22ch; text-wrap: pretty; }
 .tale.mid { font-size: clamp(36px, 5.2vw, 84px); line-height: 1.04; letter-spacing: -.02em; max-width: 9.6ch; }
@@ -116,7 +115,23 @@ textarea::placeholder { color: rgba(20, 22, 31, .58); }
 #foot { display: flex; flex-wrap: wrap; gap: 6px 34px; font-size: 17px; padding-bottom: env(safe-area-inset-bottom); }
 #foot a { display: inline-block; padding: 10px 0; margin: -10px 0; }
 
+/* no live film here (no WebGL, or no JavaScript): the same page with a photograph of it */
+html:is(.still, :not(.js)) main > section, html:is(.still, :not(.js)) .pin { min-height: 0; }
+html:is(.still, :not(.js)) main .pin { padding: 9svh var(--m); }
+html:is(.still, :not(.js)) #bar { position: absolute; }
+html:is(.still, :not(.js)) #name { height: auto; min-height: min(100svh, 900px); }
+html:is(.still, :not(.js)) #name h1 { font-size: clamp(76px, 14.5vw, 232px); }
+html:is(.still, :not(.js)) #name::after { content: ""; position: absolute; z-index: -1; right: var(--m); top: 50%; width: min(41vw, 78svh); aspect-ratio: 1; transform: translateY(-50%); border-radius: 50%; background: url(still.jpg) center/109%; }
+.still p.live, html:not(.js) :is(.live, #bar nav) { display: none; }
+.still #note { margin-top: 0; }
+.still textarea { background: rgba(244, 241, 234, .09); box-shadow: inset 0 0 0 1px rgba(244, 241, 234, .34); }
+.still textarea:focus-visible { outline-color: var(--ink); }
+.still textarea::placeholder { color: rgba(244, 241, 234, .6); }
+.still .row .main { background: var(--ink); color: var(--night); }
+
 @media (max-aspect-ratio: 95/100) {
+  html:is(.still, :not(.js)) #name { min-height: 0; padding-top: 84px; padding-bottom: 5svh; }
+  html:is(.still, :not(.js)) #name::after { position: static; order: -1; transform: none; align-self: center; width: min(78vw, 46svh); }
   .pin { justify-content: flex-start; padding-top: 92px; }
   #gdansk .pin { padding-top: 92px; }
   .tale { max-width: none; }
@@ -133,6 +148,18 @@ textarea::placeholder { color: rgba(20, 22, 31, .58); }
   form > p { max-width: none; font-size: 18px; }
   #foot { font-size: 16px; gap: 6px 22px; }
 }
-@media (max-width: 380px) { .blowing p { font-size: 15px; } }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+@media (max-width: 380px) { .blowing p { font-size: 15px; } .on #work p { font-size: 14px; } }
+@media (max-height: 540px) and (min-aspect-ratio: 95/100) {
+  .pin { padding-top: 58px; padding-bottom: 18px; }
+  .on :is(#am, #do) .pin { padding: 12px var(--m); }
+  .on :is(#am, #do) h2 { position: absolute; top: 58px; left: var(--m); }
+  .on .raft { margin-left: 17vw; margin-right: -3vw; }
+  .on #work p { font-size: 14px; line-height: 1.25; }
+  .on #work h3 { font-size: 20px; }
+  #am .note { position: absolute; bottom: 16px; max-width: 13em; }
+  #gdansk .pin { padding-top: 58px; }
+  #maybe .tale { font-size: 25px; }
+  #maybe .note { margin-top: .8em; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } #am .note { display: none; } }
 @media print { #film, #bar, .blowing, form { display: none !important; } html { background: #fff; color: #000; } }
