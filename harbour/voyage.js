@@ -76,7 +76,8 @@ function speak(p) {
     if (!near && c.gone) continue;
     const leave = 1 - smooth(c.out - 0.15, c.out, p);
     if (c.words) {
-      const step = Math.min(0.05, 0.5 / c.words.length);
+      const step = Math.min(0.05, 0.5 / c.words.length), veil = (smooth(c.in, c.in + 0.35, p) * leave).toFixed(2);
+      if (veil !== c.veil) c.el.style.setProperty('--veil', c.veil = veil);
       c.words.forEach((w, i) => { const a = smooth(c.in + i * step, c.in + i * step + 0.15, p); put(w, a * leave, 1 - a); });
     } else put(c, smooth(c.in, c.in + 0.18, p) * leave);
     c.el.classList.toggle('off', leave < 0.5 || p < c.in);

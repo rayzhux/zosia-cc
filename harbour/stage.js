@@ -220,7 +220,7 @@ export class Stage {
   #camera(v) {
     const wide = Math.tan((v.fov * DEG) / 2);
     // fov is the vertical angle at 16:9. Keep most of that width when narrower.
-    const half = this.aspect >= 1.2 ? wide : wide * Math.min(1.75, Math.pow(1.2 / this.aspect, v.widen ?? 0.62));
+    const half = (this.aspect >= 1.2 ? wide : wide * Math.min(1.75, Math.pow(1.2 / this.aspect, 0.62))) * (v.zoom || 1);
     const fovy = 2 * Math.atan(half);
     const view = m4.view(v.eye, v.target, (v.roll || 0) * DEG);
     const proj = m4.perspective(fovy, this.aspect, v.near || 0.25, 60000);

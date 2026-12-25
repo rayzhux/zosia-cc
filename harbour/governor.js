@@ -4,13 +4,16 @@
  */
 export class Governor {
   constructor(stage, { onGiveUp = () => {}, floor = 0.26 } = {}) {
-    Object.assign(this, { stage, onGiveUp, floor, sum: 0, n: 0, best: 1, wait: 0, bad: 0 });
+    Object.assign(this, { stage, onGiveUp, floor, sum: 0, n: 0, best: 1, wait: 0, bad: 0, stalls: 0 });
   }
 
   tick(dt) {
-    if (dt >= 0.1 || dt <= 0) return; // a stall or a hidden tab says nothing about the graphics card
+    if (dt <= 0) return;
+    // One long frame says nothing about the graphics card. Ten in a row do.
+    if (dt >= 0.1 && ++this.stalls < 10) return;
+    if (dt < 0.1) this.stalls = 0;
     this.sum += dt;
-    if (++this.n < 24) return;
+    if (++this.n < (this.stalls ? 8 : 24)) return;
     const ms = (this.sum / this.n) * 1000, { stage } = this;
     this.sum = this.n = 0;
     if (ms > 21 && stage.scale > this.floor) {

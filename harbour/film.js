@@ -51,8 +51,10 @@ const SKY = new Track([
   { at: 8.35, murk: [0.0012, 0.008, 0.018], rays: 0.2, sunEl: -26, ev: 0, sunPow: 1, cloud: [0.27, 0.8, 1600, 800], cloud2: [5600, 1.6, 0.4, 0.3], seaB: none, seaA: [0.16, 0.34, 0.62], moonPow: 0.10, night: 1, stars: 0.75, milky: 0.05, fog: [0.0009, 0.03, 0.00002, 0], sat: 1.12, bubbles: 0.5, windy: 0.7, foam: 0.6, contrast: 1.12, wet: 0.6 },
   { at: 8.8, bubbles: 0 },
   { at: 9.9, sunEl: -26, seaA: [0.10, 0.26, 0.56], bloom: 0.11, sway: 0.5, stars: 0.6 },
-  { at: 11.1, sunEl: -24, sunAz: 70, seaA: [0.16, 0.34, 0.66], bloom: 0.10, fog: [0.0012, 0.03, 0.00002, 0], stars: 0.9, milky: 0.09, moonPow: 0.12, moonAz: -60 },
-  { at: 12.2, sunEl: -7, sunAz: 76, bloom: 0.08, cloud: [0.36, 0.9, 1500, 1000], stars: 0.6, milky: 0.03, night: 0.8 },
+  { at: 10.6, ev: 0 },
+  { at: 11.1, sunEl: -24, sunAz: 70, seaA: [0.16, 0.34, 0.66], bloom: 0.085, fog: [0.0012, 0.03, 0.00002, 0], stars: 1, milky: 0.12, moonPow: 0.26, moonAz: 150, moonEl: 30, ev: 0.25 },
+  { at: 11.6, ev: 0.35, moonPow: 0.3 },
+  { at: 12.2, sunEl: -7, sunAz: 76, moonPow: 0.14, ev: 0, bloom: 0.08, cloud: [0.36, 0.9, 1500, 1000], stars: 0.6, milky: 0.03, night: 0.8 },
   { at: 12.75, sunEl: 3.5, sunAz: 80, moonPow: 0, night: 0, stars: 0, milky: 0, cloud: [0.44, 1, 1300, 1300], cloud2: [4600, 1.1, 0.42, 0.42], seaA: [0.75, 0.9, 1], foam: 1 },
   { at: 13.3, sunEl: 24, sunAz: 62, mie: 0.7, seaA: [1.15, 1.15, 1.1], fog: [0.00012, 0.02, 0.00001, 0], sat: 1.2, bloom: 0.05, lamps: 0.1, foam: 1.25, windy: 1.6, gust: 0.8, deep: [0.008, 0.036, 0.048], scatter: [0.02, 0.17, 0.19] },
   { at: 14.1, sunEl: 27, sunAz: 58, mie: 0.7, foam: 1.25 },
@@ -61,10 +63,10 @@ const SKY = new Track([
   { at: 15.1, sunEl: -13, sunAz: -76, night: 0.9, moonPow: 0.13, moonAz: 150, moonEl: 34, stars: 0.6, milky: 0.05, fog: [0.0012, 0.025, 0.00003, 0], bloom: 0.09, seaA: [0.34, 0.62, 0.9], foam: 0.9 },
   { at: 16.3, sunEl: -26, night: 1, stars: 0.75 },
   { at: 18.49, glass: 0, cloud: [0.25, 0.8, 1600, 800], seaA: [0.34, 0.62, 0.9], stars: 0.8, milky: 0.06, moonPow: 0.12, gust: 0.8, fog: [0.0014, 0.025, 0.00003, 0], sway: 0.5, night: 1 },
-  { at: 18.5, glass: 1, cloud: [0, 0, 1600, 800], seaA: [0.004, 0.018, 0.07], stars: 1.25, milky: 0.75, moonPow: 0, gust: 0, fog: [0.0002, 0.05, 0.000005, 0], sway: 0.15, night: 0.75, bloom: 0.08 },
-  { at: 20.2, glass: 1, seaA: [0.004, 0.018, 0.07], stars: 1.25, milky: 0.75, gust: 0, sway: 0.2 },
-  { at: 21.0, glass: 0, seaA: [0.03, 0.12, 0.34], stars: 1.1, milky: 0.55, gust: 0.7, lamps: 1 },
-  { at: 21.69, sunEl: -26, sunAz: 11, night: 0.75, cloud: [0, 0, 1600, 800], stars: 1.1, milky: 0.55, seaA: [0.03, 0.12, 0.34], fog: [0.0002, 0.05, 0.000005, 0], mie: 1.3, sat: 1.12, bloom: 0.08, shafts: 0 },
+  { at: 18.5, glass: 1, ev: 0, cloud: [0, 0, 1600, 800], seaA: [0.004, 0.018, 0.07], stars: 1.5, milky: 1.15, moonPow: 0, gust: 0, fog: [0.0002, 0.05, 0.000005, 0], sway: 0.15, night: 0.75, bloom: 0.08 },
+  { at: 20.2, glass: 1, seaA: [0.004, 0.018, 0.07], stars: 1.5, milky: 1.15, gust: 0, sway: 0.2 },
+  { at: 21.0, glass: 0, seaA: [0.03, 0.12, 0.34], stars: 1.3, milky: 0.85, gust: 0.7, lamps: 1 },
+  { at: 21.69, sunEl: -26, sunAz: 11, night: 0.75, cloud: [0, 0, 1600, 800], stars: 1.3, milky: 0.85, seaA: [0.03, 0.12, 0.34], fog: [0.0002, 0.05, 0.000005, 0], mie: 1.3, sat: 1.12, bloom: 0.08, shafts: 0 },
   { at: 21.71, sunEl: -2.4, sunAz: 9, night: 0, cloud: [0.44, 1, 1500, 900], cloud2: [5000, 1.8, 0.35, 0.35], stars: 0, milky: 0, seaA: calm, fog: [0.0011, 0.05, 0.00002, 0], mie: 1.5, sat: 1.22, bloom: 0.07, shafts: 0.5, wet: 0.35, windy: 0.8, deep: [0.008, 0.032, 0.038], scatter: [0.03, 0.2, 0.18] },
   { at: 22.8, sunEl: 1.4, sunAz: 9, shafts: 1, lamps: 0.6, sway: 0.4 },
 ]);
@@ -116,15 +118,15 @@ const NIGHT = new Track([
   { at: 14.7, eye: [-46, 24, -56], target: [8, 18, 14], fov: 42 },
 ]);
 const MIRROR = new Track([
-  { at: 18.5, eye: [27.5, 1.3, 7.2], target: [0, 6.5, 0], fov: 54, roll: 0 },
-  { at: 18.85, eye: [27, 1.1, 7.1], target: [0, 1.1, 0], fov: 54, roll: 0 },
-  { at: 18.95, eye: [27, 1.1, 7.1], target: [0, 1.1, 0], fov: 54, roll: 0 },
-  { at: 19.8, eye: [25, 0.9, 7.4], target: [0, 0.9, 0], fov: 54, roll: 180 },
-  { at: 20.15, eye: [24.5, 0.9, 7.4], target: [0, 0.9, 0], fov: 54, roll: 180 },
+  { at: 18.5, eye: [38, 1.5, 9.9], target: [0, 8.5, 0], fov: 54, roll: 0 },
+  { at: 18.85, eye: [37.5, 1.2, 9.9], target: [0, 1.2, 0], fov: 54, roll: 0 },
+  { at: 18.95, eye: [37.5, 1.2, 9.9], target: [0, 1.2, 0], fov: 54, roll: 0 },
+  { at: 19.8, eye: [35, 1.0, 10.3], target: [0, 1.0, 0], fov: 54, roll: 180 },
+  { at: 20.15, eye: [34.5, 1.0, 10.3], target: [0, 1.0, 0], fov: 54, roll: 180 },
 ]);
 const RISE = new Track([
-  { at: 20.15, eye: [24.5, 0.9, 7.4], target: [0, 0.9, 0], fov: 54 },
-  { at: 20.6, eye: [30, 9, 9], target: [-55, 11, -13], fov: 52 },
+  { at: 20.15, eye: [34.5, 1.0, 10.3], target: [0, 1.0, 0], fov: 54 },
+  { at: 20.6, eye: [36, 9, 10], target: [-55, 11, -13], fov: 52 },
   { at: 21.2, eye: [42, 42, 12], target: [-190, 30, -46], fov: 50 },
   { at: 21.7, eye: [45, 48, 13], target: [-190, 35, -46], fov: 50 },
 ]);
@@ -133,10 +135,26 @@ const HOME = new Track([
   { at: 22.8, eye: [3.2, 2.45, -133.5], target: [-5.6, 4.3, -170], fov: 38 },
 ]);
 
-/** On a phone the words sit under the picture, so the picture moves up and across to make room. */
+/**
+ * Phones get their own framing: shift the picture (s) and widen the lens (z) to
+ * leave room for the words, and start far enough out to read the whole name.
+ */
 const TALL = new Track([
-  { at: 0, s: [0, 0.06] }, { at: 1.2, s: [0, 0.1] }, { at: 1.9, s: [-0.62, 0.12] }, { at: 3.15, s: [-0.5, 0.12] }, { at: 3.8, s: [0, 0.1] }, { at: 11.4, s: [0, 0] },
-  { at: 11.8, s: [0.2, -0.36] }, { at: 14.4, s: [0, -0.34] }, { at: 14.9, s: [0.52, -0.40] }, { at: 18.2, s: [0.52, -0.40] }, { at: 18.5, s: [0, 0] }, { at: 21.7, s: [0, 0.05] }, { at: 21.72, s: [-0.3, 0] }, { at: 22.8, s: [-0.3, -0.04] },
+  { at: 0, s: [0, 0.02], z: 1 }, { at: 1.2, s: [0, 0.02] }, { at: 1.75, s: [-0.5, 0], z: 1 }, { at: 3.15, s: [-0.5, 0], z: 1 }, { at: 3.8, s: [0, 0], z: 1 },
+  { at: 4.35, s: [-0.1, 0], z: 1.1 }, { at: 4.85, s: [-0.62, 0.04], z: 1.16 }, { at: 5.5, s: [-0.3, 0.02], z: 1.1 }, { at: 6.0, s: [0, 0.02], z: 1 }, { at: 7.3, s: [0, 0], z: 1 },
+  { at: 9.4, s: [0, 0.02], z: 1 }, { at: 10.8, s: [0, 0.02], z: 1 }, { at: 11.4, s: [0, -0.06], z: 1.05 },
+  { at: 11.8, s: [-0.5, -0.36], z: 1.05 }, { at: 12.5, s: [-0.5, -0.42], z: 1.05 }, { at: 13.1, s: [-0.24, -0.4], z: 1.12 }, { at: 14.2, s: [-0.24, -0.4], z: 1.12 },
+  { at: 14.9, s: [0.36, -0.5], z: 1.1 }, { at: 18.2, s: [0.36, -0.5], z: 1.1 }, { at: 18.45, s: [0, 0], z: 1 }, { at: 21.7, s: [0, 0], z: 1 }, { at: 21.72, s: [0.12, 0.04], z: 1 }, { at: 22.8, s: [0.12, 0.04], z: 1 },
+]);
+const HARBOUR_TALL = new Track([
+  { at: 0, eye: [8, 2.4, 148], target: [8, 12, -45], fov: 38 },
+  { at: 0.3, eye: [7.6, 2.6, 140], target: [7.6, 12, -45], fov: 38 },
+  { at: 1.0, eye: [-2.2, 6.0, 24], target: [-3.4, 9, -60], fov: 39 },
+  { at: 1.42, eye: [-4.1, 8.1, -40], target: [-4.6, 6.0, -110], fov: 42 },
+  { at: 1.75, eye: [-4.6, 6.2, -96], target: [-5.6, 5.6, -150], fov: 40 },
+  { at: 2.2, eye: [-5.62, 2.55, -145.2], target: [-4.6, 4.05, -160], fov: 36 },
+  { at: 3.0, eye: [-5.60, 2.50, -145.9], target: [-4.6, 4.0, -160], fov: 36 },
+  { at: 3.2, eye: [-5.55, 2.50, -147.0], target: [-4.2, 4.0, -160], fov: 37 },
 ]);
 
 const SHIP_Z = new Track([
@@ -232,6 +250,7 @@ export class Film {
     const add = (name, matrix, o = {}) => { if (M[name]) solids.push({ mesh: M[name], matrix, ...o }); };
     const wakes = { a: new Float32Array(8), b: new Float32Array(8) };
     const lamps = new Float32Array(16);
+    const tall = this.stage.aspect < 0.85;
     let cam, water = 0;
 
     // While the camera keeps station on the ship, both sail on, so the sea keeps moving when the visitor stops.
@@ -260,7 +279,7 @@ export class Film {
         add('freighter', float(x, shipZ, 0, L, B, p > 5 ? 1 : 0.6));
         const way = smooth(0.2, 2, p) * 0.6 + 0.4 * smooth(3, 4, p) + 0.1 * smooth(4, 5, p) - 0.6 * smooth(5.7, 6.4, p);
         wakes.a.set([x, shipZ, 0, L]); wakes.b.set([B, way, 0, 0]);
-        if (p < 3.2) cam = HARBOUR.at(p);
+        if (p < 3.2) cam = (tall ? HARBOUR_TALL : HARBOUR).at(p);
         else {
           cam = ALONGSIDE.at(p);
           const o = [x, 0, lerp(SHIP_Z.at(3.2).z, shipZ, clamp(cam.stick * 1))];
@@ -302,7 +321,8 @@ export class Film {
       if (p < 11.6) {
         v.crowd = {
           at: O, rise: smooth(7.35, 8.9, p), gather: invert(8.75, 9.75, p), become: invert(10.2, 10.98, p),
-          fade: 1 - smooth(11.0, 11.35, p), shape: [128, 26, 27.6, 1.6], spread: 440, gain: lerp(1, 1.5, smooth(10.2, 10.9, p)),
+          fade: 1 - smooth(11.0, 11.35, p), shape: tall ? [68, 24, 27.6, 1.6] : [128, 26, 27.6, 1.6], spread: 440,
+          gain: lerp(tall ? lerp(1, 0.55, smooth(9, 9.7, p)) : 1, tall ? 0.2 : 0.27, smooth(10.2, 10.9, p)),
         };
       }
       add('lighthouse', m4.trs(O), { fade: smooth(10.88, 11.12, p) });
@@ -350,7 +370,7 @@ export class Film {
       add('dinghy', m4.trs([O[0], 0.02 + 0.015 * Math.sin(t * 0.8), O[2]], -0.45, 0.004 * Math.sin(t * 0.7), 0.012 * Math.sin(t * 0.55)));
       v.glow = 1.5;
       if (this.fleet && p > 20.2) {
-        v.lanterns = { now: p, gain: 1.5 };
+        v.lanterns = { now: p, gain: 2 };
         for (const f of this.fleet) {
           if (f.r > 1300) continue; // beyond that a ship is only its light
           const on = smooth(f.on, f.on + 0.12, p);
@@ -363,11 +383,11 @@ export class Film {
     }
 
     // The visitor's hand moves the camera a little; near things shift more than far ones.
-    const tall = this.stage.aspect < 0.85, d = v3.sub(cam.target, cam.eye), reach = Math.min(1, v3.len(d) * 0.012) * (v.under ? 0.4 : 1);
+    const d = v3.sub(cam.target, cam.eye), reach = Math.min(1, v3.len(d) * 0.012) * (v.under ? 0.4 : 1);
     const right = v3.norm([-d[2], 0, d[0]]), turned = Math.cos((cam.roll || 0) * DEG);
     cam.eye = v3.add(cam.eye, v3.add(v3.mul(right, look[0] * reach * turned), [0, -look[1] * reach * 0.35 * turned, 0]));
     if (cam.eye[1] < 0.5 && !v.under) cam.eye[1] = 0.5;
-    if (tall) v.shift = TALL.at(p).s;
+    if (tall) { const f = TALL.at(p); v.shift = f.s; v.zoom = f.z; }
 
     // A held camera breathes.
     const s = v.sway, n = (f, o) => Math.sin(t * f + o) + 0.6 * Math.sin(t * f * 1.73 + o * 2.1);

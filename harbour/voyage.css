@@ -17,7 +17,8 @@
 }
 * { box-sizing: border-box; margin: 0; }
 html { background: #14142a; color: var(--ink); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { font: 400 17px/1.5 var(--sans); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+body { font: 400 17px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+main { overflow-x: clip; }
 a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: 1px; }
 :focus-visible { outline: 2px solid var(--mango); outline-offset: 5px; border-radius: 3px; }
 ::selection { background: var(--mango); color: #17120a; }
@@ -62,7 +63,7 @@ section:last-of-type { margin-bottom: 0; }
 .line, .tell, .lockup, .am, .do, .care p, .lights, .home { text-shadow: 0 0 2px rgba(var(--night), .35), 0 1px 26px rgba(var(--night), .75); }
 
 .line { position: absolute; font-size: clamp(32px, 4.9vw, 78px); line-height: 1.07; letter-spacing: -.012em; }
-.line::before, .tell::before { content: ''; position: absolute; z-index: -1; inset: -28% -16%; background: radial-gradient(closest-side, rgba(var(--night), .5), rgba(var(--night), .26) 55%, transparent); }
+.line::before, .tell::before { content: ''; position: absolute; z-index: -1; inset: -28% -16%; opacity: var(--veil, 1); background: radial-gradient(closest-side, rgba(var(--night), .5), rgba(var(--night), .26) 55%, transparent); }
 .sea { font-style: italic; }
 .sky-left { left: var(--edge); top: 12svh; max-width: 15.8em; font-size: clamp(30px, 4.1vw, 66px); line-height: 1.1; }
 .sky-right { right: var(--edge); top: 15svh; max-width: 8.4em; }
@@ -100,8 +101,8 @@ ul, dl, ol { list-style: none; padding: 0; }
 
 .care p { position: absolute; left: 0; right: 0; margin: auto; padding: 0 var(--edge); max-width: 19em; text-align: center; font-size: clamp(27px, 3.5vw, 56px); line-height: 1.14; letter-spacing: -.01em; }
 .care .above { top: 14svh; }
-.care .below { bottom: 17svh; }
-.care footer { position: absolute; left: 0; right: 0; bottom: 10svh; text-align: center; color: var(--soft); font-size: 17px; }
+.care .below { bottom: 15.5svh; }
+.care footer { position: absolute; left: 0; right: 0; bottom: 9.5svh; text-align: center; color: var(--soft); font-size: 17px; }
 
 .lights { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1.4svh; padding: 20svh var(--edge) 0; text-align: center; }
 .lights p { max-width: 30em; font-size: clamp(16px, 1.35vw, 21px); }
