@@ -218,7 +218,7 @@ export class Crowd {
 
 const LANTERN_VS = `
 ${ENV_GLSL}
-layout(location=0) in vec4 aPos; layout(location=1) in vec4 aCol; layout(location=2) in vec4 aBeat;
+layout(location=0) in vec4 aPos; layout(location=1) in vec4 aCol; layout(location=2) in vec4 aBeat; layout(location=3) in float aLevel;
 uniform mat4 uVP; uniform vec3 uCam; uniform float uTime, uPx, uMin, uMirrored, uGain, uNow, uHot;
 out vec4 vC;
 void main() {
@@ -230,7 +230,7 @@ void main() {
   if (uMirrored > 0.5) p.y = -p.y;
   gl_Position = uVP * vec4(p, 1);
   float px = aPos.w * uPx / max(gl_Position.w, 0.1), size = max(px, uMin) * (1.0 + hot * 1.2);
-  float lum = min(1.0, pow(px / size, 0.8)) * on * wink * (1.0 - 0.9 * dark) * uGain * (1.0 + hot * 1.5);
+  float lum = min(1.0, pow(px / size, 0.8)) * on * wink * aLevel * (1.0 - 0.9 * dark) * uGain * (1.0 + hot * 1.5);
   vC = vec4(mix(aCol.rgb, vec3(1.0, 0.95, 0.85), hot * 0.4) * (1.0 - fogAmount(uCam, p - uCam, d)), lum);
   gl_PointSize = clamp(size, 1.0, 64.0);
   if (lum < 0.003) gl_Position = vec4(2, 2, 2, 1);
@@ -244,7 +244,7 @@ void main() {
   o = vec4((vC.rgb * (k * k * k * 1.1) + mix(vC.rgb, vec3(1), 0.55) * core * 7.0) * vC.a, 0);
 }`;
 
-/** One light per thing worth finding. items: [{pos, colour: [r,g,b], size, on, period, dark, phase}] */
+/** One light per thing worth finding. items: [{pos, colour: [r,g,b], size, on, period, dark, phase}]; `levels` can turn each one down. */
 export class Lanterns {
   constructor(gl, items) {
     this.gl = gl;
@@ -255,7 +255,20 @@ export class Lanterns {
       { loc: 1, size: 4, data: F((i) => [...i.colour, 1]) },
       { loc: 2, size: 4, data: F((i) => [i.on ?? -1, i.period ?? 6, i.dark ?? 0, i.phase ?? 0]) },
     ]);
+    this.levels = new Float32Array(this.n).fill(1);
+    this.levelBuffer = gl.createBuffer();
+    gl.bindVertexArray(this.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.levelBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, this.levels, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(3);
+    gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 0, 0);
+    gl.bindVertexArray(null);
     this.programs = { lantern: new Program(gl, 'lanterns', LANTERN_VS, LANTERN_FS) };
+  }
+  /** Call after changing `levels`. */
+  refresh() {
+    this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.levelBuffer);
+    this.gl.bufferSubData(this.gl.ARRAY_BUFFER, 0, this.levels);
   }
   #go(stage, cam, v, t, mirrored) {
     if (!v.lanterns) return;
@@ -264,7 +277,7 @@ export class Lanterns {
     gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
     this.programs.lantern.use({
       ...stage.common, uVP: cam.vp, uTime: t, uPx: h / (2 * cam.half), uMin: Math.max(2.2, h / 300), uMirrored: mirrored ? 1 : 0,
-      uGain: (v.lanterns.gain ?? 1) * (mirrored ? 1.6 : 1), uNow: v.lanterns.now ?? 0, uHot: v.lanterns.hot ?? -1,
+      uGain: (v.lanterns.gain ?? 1) * (mirrored ? v.lanterns.wet ?? 1.6 : 1), uNow: v.lanterns.now ?? 0, uHot: v.lanterns.hot ?? -1,
     });
     gl.bindVertexArray(this.vao);
     gl.drawArrays(gl.POINTS, 0, this.n);

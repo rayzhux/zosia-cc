@@ -34,7 +34,7 @@ const BEARING = (i) => 0.5 + i * 1.02;
 /* ---------------------------------------------------------------- weather */
 
 const calm = [0.05, 0.28, 0.72], none = [0, 0, 0];
-const SKY = new Track([
+export const SKY = new Track([
   { at: 0, sunAz: 11, sunEl: -3.45, ev: 0, mie: 1.1, sunPow: 1, cloud: [0.50, 0.35, 8200, 800], cloud2: [13000, 0.4, 0.42, 0.33], drift: [0.3, 0.1], fog: [0.0011, 0.05, 0.00002, 0], seaA: calm, seaB: none, chop: 1, foam: 1, gust: 0.7,
     lamps: 1, letters: 1, shafts: 0, sat: 1.25, contrast: 1.26, bloom: 0.07, moonAz: -60, moonEl: 25, moonPow: 0, night: 0, stars: 0.25, milky: 0, rain: 0, drops: 0, wet: 0.35, windy: 0.8, deep: [0.008, 0.032, 0.038], scatter: [0.03, 0.2, 0.18], sway: 0.5, vignette: 0.6, storm: 0, glow: 0, glass: 0, bubbles: 0, murk: [0.012, 0.055, 0.06], rays: 1 },
   { at: 0.7, sunEl: -2.7 },
@@ -258,12 +258,7 @@ export class Film {
     if (p > 3.6 && p < 7.3) this.travel += dt * 6.5 * cruising; else this.travel *= 1 - damp(3, dt);
     const shipZ = SHIP_Z.at(p).z - this.travel, ocean = this.stage.ocean;
 
-    const float = (x, z, yaw, L, B, still = 1) => {
-      // Ride the same waves the water shader is drawing.
-      const s = Math.sin(yaw), c = Math.cos(yaw), h = (dx, dz) => ocean.heightAt(x + dx, z + dz);
-      const f = h(-s * L * 0.33, -c * L * 0.33), b = h(s * L * 0.33, c * L * 0.33), r = h(c * B * 0.45, -s * B * 0.45), l = h(-c * B * 0.45, s * B * 0.45);
-      return m4.trs([x, ((f + b) * 0.35 + (r + l) * 0.15) * still, z], yaw, Math.atan2(f - b, L * 0.66) * still, Math.atan2(r - l, B * 0.9) * 0.55 * still);
-    };
+    const float = (...hull) => ocean.float(...hull);
 
     if (p < 7.3 || p > 21.7) {
       /* ------------------------------------------------ the harbour */

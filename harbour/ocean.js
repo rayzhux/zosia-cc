@@ -9,7 +9,7 @@
 
 import { Program, SCREEN_VS, texture, framebuffer, bind, drawScreen, mipmap, vertexArray } from './gl.js';
 import { ENV_GLSL } from './sky.js';
-import { TAU, clamp, rng } from './math.js';
+import { TAU, clamp, rng, m4 } from './math.js';
 
 export const BANDS = [500, 71, 11.3]; // metres covered by one tile of each band
 const G = 9.81;
@@ -551,6 +551,13 @@ export class Ocean {
   }
 
   heightAt(x, z) { return this.rest(x, z)[2]; }
+
+  /** Where a hull of length L and beam B sits on the waves being drawn. */
+  float(x, z, yaw, L, B, still = 1) {
+    const s = Math.sin(yaw), c = Math.cos(yaw), h = (dx, dz) => this.heightAt(x + dx, z + dz);
+    const f = h(-s * L * 0.33, -c * L * 0.33), b = h(s * L * 0.33, c * L * 0.33), r = h(c * B * 0.45, -s * B * 0.45), l = h(-c * B * 0.45, s * B * 0.45);
+    return m4.trs([x, ((f + b) * 0.35 + (r + l) * 0.15) * still, z], yaw, Math.atan2(f - b, L * 0.66) * still, Math.atan2(r - l, B * 0.9) * 0.55 * still);
+  }
 
   draw(u) {
     const { gl } = this;
