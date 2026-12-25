@@ -107,7 +107,7 @@ function arrange(wait = 0) {
     if (p.fresh || p.r < 1) { p.x = c.x; p.y = c.y; p.r = 0; p.vr = 0; if (p.fresh) p.due = calm ? 0 : 0.05 + clamp((c.y / innerHeight) * 0.5, 0, 0.9) + Math.random() * 0.12; p.fresh = false; }
     if (!near(p.y, p.r) && !near(c.y, c.r)) Object.assign(p, { x: c.x, y: c.y, r: c.r, vx: 0, vy: 0, vr: 0, due: 0 });     // nobody is watching this one
     const f = clamp(p.room * (narrow ? 0.215 : 0.205), narrow ? 14.5 : 15.5, narrow ? 24 : 30);
-    p.el.style.cssText = `width:${(p.room * 1.72).toFixed(0)}px;font-size:${f.toFixed(1)}px;--hit:${(p.room * 1.94).toFixed(0)}px;transform:translate(${h.x.toFixed(1)}px,${h.y.toFixed(1)}px) translate(-50%,-50%)`;
+    p.el.style.cssText = `width:${(p.room * 1.72).toFixed(0)}px;font-size:${f.toFixed(1)}px;--hit:${(p.room * 1.94).toFixed(0)}px;transform:translate(${h.x.toFixed(1)}px,${h.y.toFixed(1)}px) translate(-50%,-50%)${p.r < 1 ? ';visibility:hidden' : ''}`;      // no words before there is a bubble for them
   });
   for (const p of items) if (!p.on && !near(p.y, p.r)) { p.r = 0; p.gone = true; }
   list.style.height = `${Math.ceil(Math.max(best.height, ...cells.map(c => c.y + c.r)) + 40)}px`;

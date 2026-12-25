@@ -396,7 +396,7 @@ function frame(dt) {
   const up = scrollY / H, name = at.i <= GDANSK;
   const key = name ? 'name' : sending || at.i === MAYBE ? text() : wordNow;
   if (key !== wordNow) { wordNow = key; stage.setWord(name ? wordmark : drawNote(key, VOICE)); }
-  s.noteOn = name ? 0 : 1;
+  s.noteOn = name ? 0 : !sending ? 1 : calm ? +(at.e >= 0.55) : ease(span(at.e, 0.3, 0.8));      // your words come up with the sun
   if (name) {
     const x = slot.xh, box = (X, Y) => [X + HALF.x * x, Y + HALF.y * x + up, HALF.w * x, HALF.h * x], d = spread;
     s.wordA = box(slot.zx - d * slot.px, slot.zy + d * slot.py); s.wordB = box(slot.sx + d * slot.px, slot.sy - d * slot.py);
