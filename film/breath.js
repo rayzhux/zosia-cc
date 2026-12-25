@@ -13,7 +13,7 @@ export class Breath {
     this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     const C = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
     await C.resume();
-    this.an = C.createAnalyser(); this.an.fftSize = 1024; this.an.smoothingTimeConstant = 0.35;
+    this.an = C.createAnalyser(); this.an.fftSize = 4096; this.an.smoothingTimeConstant = 0.3;
     C.createMediaStreamSource(this.stream).connect(this.an);
     this.bins = new Float32Array(this.an.frequencyBinCount);
     this.floor = -62; this.on = true; this.t0 = performance.now();
@@ -23,13 +23,11 @@ export class Breath {
   read() {
     if (!this.on) return (this.level = 0);
     this.an.getFloatFrequencyData(this.bins);
-    const hz = this.ctx.sampleRate / 1024;
-    let low = 0, n = 0, peak = -200, sum = 0;
-    for (let i = Math.ceil(50 / hz); i < 420 / hz; i++) { const v = Math.max(-120, this.bins[i]); low += v; n++; peak = Math.max(peak, v); sum++; }
-    low /= n || 1;
-    const flat = peak - low;                                  // a voice stands out by 20 dB or more, a breath does not
+    const hz = this.ctx.sampleRate / 4096, band = Array.from(this.bins.subarray(Math.ceil(50 / hz), Math.floor(420 / hz)), v => Math.max(-120, v)).sort((a, b) => a - b);
+    const low = band.reduce((a, b) => a + b, 0) / band.length;
+    const flat = band[Math.floor(band.length * 0.96)] - band[band.length >> 1];        // a voice stands out from its own gaps, a breath has none
     this.floor += (low - this.floor) * (low < this.floor ? 0.12 : 0.0012);
-    const over = low - this.floor - 14, raw = Math.max(0, Math.min(1, over / 26)) * (flat > 26 ? 0.25 : 1);
+    const over = low - this.floor - 14, raw = Math.max(0, Math.min(1, over / 26)) * Math.min(1, Math.max(0, (22 - flat) / 8));
     this.level += (raw - this.level) * (raw > this.level ? 0.35 : 0.14);
     return performance.now() - this.t0 < 350 ? 0 : this.level;
   }
