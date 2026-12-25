@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>This page popped</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#05060c">
+<link rel="icon" href="/film/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/film/icon.png">
+<script>document.documentElement.className = 'js';</script>
+<link rel="stylesheet" href="/film/type.css">
+<link rel="stylesheet" href="/film/home.css">
+<style>
+  #lost { min-height: 100svh; padding: 88px var(--m); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 18px; }
+  .js:not(.still) #lost h1 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
+  #lost h1 { font-size: clamp(48px, 8.4vw, 140px); line-height: .94; letter-spacing: -.03em; max-width: 5em; }
+  #lost p { color: var(--dim); font-size: clamp(18px, 1.5vw, 22px); }
+  #lost > a { min-height: 44px; display: inline-flex; align-items: center; font-size: clamp(18px, 1.5vw, 22px); }
+  @media (max-aspect-ratio: 95/100) { #lost { justify-content: flex-end; } }
+</style>
+<script type="module" src="/film/gone.js"></script>
+</head>
+<body>
+<canvas id="film" aria-hidden="true"></canvas>
+<main id="lost">
+  <h1>This page popped</h1>
+  <p>There is nothing at this address.</p>
+  <a href="/">Back to Zosia</a>
+  <button type="button" class="o" aria-label="The bubble. Tap to pop it." hidden></button>
+</main>
+</body>
+</html>

@@ -41,10 +41,13 @@ if (!film.ok) { root.classList.add('still'); reveal(); root.classList.remove('re
   const write = () => stage.setWord(drawNote(note || ' ', VOICE));
   write(); document.fonts.load(`500 100px ${VOICE}`).then(write).catch(() => {});
 
-  const rest = () => (A < 0.95 ? { x: 0, y: -0.045, r: Math.min(0.40 * A, 0.24) } : { x: 0, y: -0.075, r: 0.31 });
+  let t = { x: 0, y: 0, r: 0.31 };                                         // where it comes to rest
   const layout = () => {
     [W, H] = film.fit(); A = W / H;
-    const t = rest(), d = 2 * t.r * H;
+    const under = 0.5 - (hint.offsetTop + hint.offsetHeight + 16) / H;       // clear of the words above, however short the window
+    t = { x: 0, r: A < 0.95 ? Math.min(0.40 * A, 0.24) : Math.min(0.31, (under + 0.465) / 2) };
+    t.y = Math.min(A < 0.95 ? -0.045 : -0.075, under - t.r);
+    const d = 2 * t.r * H;
     Object.assign(pop.style, { width: `${d}px`, height: `${d}px`, transform: `translate(${W / 2 - d / 2 + t.x * H}px,${(0.5 - t.y) * H - d / 2}px)` });
     s.horizon = A < 0.95 ? -0.16 : -0.13; s.wide = 1.05;
   };
@@ -64,7 +67,7 @@ if (!film.ok) { root.classList.add('still'); reveal(); root.classList.remove('re
 
   const frame = dt => {
     now += dt;
-    const t = rest(), come = calm ? 1 : ease(clamp((now - 0.3) / 3.2)), far = 1 - come;
+    const come = calm ? 1 : ease(clamp((now - 0.3) / 3.2)), far = 1 - come;
     if (ball.phase === 'gone') ball.t = 0;                                  // once is enough
     ball.step(dt, t.x + Math.sin(now * 0.5) * 0.016 + far * 0.10, mix(t.y + Math.sin(now * 0.8) * 0.010, s.horizon + 0.05, far), mix(t.r, 0.012, far ** 0.55), 14);
     ball.write(s);
