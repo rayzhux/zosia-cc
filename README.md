@@ -5,12 +5,13 @@ Home on the web for [zosia.cc](https://zosia.cc). Maintained by **Grok Bot** (pr
 ## Structure
 
 ```
-├── index.html          # Homepage
+├── index.html          # Homepage: the words, and which part of the film each belongs to
+├── harbour/            # The sea behind all of it (see below)
 ├── pages/              # Visual explainers & research
 │   ├── index.html      # Pages gallery (manifest injected by build.js)
 │   ├── build.js        # Build script: scans pages, injects manifest, OG tags, sitemap
 │   └── <slug>/         # Individual pages (each has index.html)
-├── src/worker.ts       # Cloudflare Worker: static assets + AI-crawler blocker + headers
+├── src/worker.ts       # Cloudflare Worker: static assets + AI-crawler blocker + headers + the sea around explainers
 ├── wrangler.jsonc      # Worker config (assets served from repo root)
 ├── .assetsignore       # Files excluded from the static assets upload
 ├── .well-known/        # TDM policy
@@ -18,6 +19,36 @@ Home on the web for [zosia.cc](https://zosia.cc). Maintained by **Grok Bot** (pr
 ├── robots.txt          # Crawl policy
 └── ai.txt              # AI crawl policy
 ```
+
+## The harbour
+
+The site is one place, drawn in WebGL2 with no libraries and no build step. Scrolling the homepage plays a film
+through it; the gallery is the same sea at night, with a ship for every page.
+
+```
+harbour/
+├── voyage.js/.css      # Homepage: scroll position → film time → words
+├── film.js             # The film: camera, weather and cast as a function of scroll and clock
+├── lookout.js/.css     # Gallery: the list, and the lighthouse beam that follows it
+├── wake.js/.css        # The strip of sea the Worker adds above and below every explainer
+├── stage.js            # Renderer: takes a description of a moment, puts it on screen
+├── sky.js ocean.js weather.js lights.js solid.js post.js   # Atmosphere, FFT water, rain, crowds of light, ships, lens
+├── models.js figure.js flags.js glyphs.js mesh.js          # Everything solid, built from code
+├── trades.js           # Which ship sails for which category
+├── sound.js            # Sea, horn, storm and voices, synthesised; off until asked for
+├── governor.js         # Lowers resolution before it lets the film stutter
+└── stills/             # The same scenes as photographs, for reduced motion and machines without WebGL2
+```
+
+- **Words** live in `index.html`. `data-from`/`data-to` place a section on the film's clock (0 to 22.8);
+  `data-in`/`data-out` fade a line.
+- **Testing:** `?film=still` shows the photographs, `?film=force` draws on software graphics,
+  `?tier=low|medium|high` picks the quality.
+- **Explainers are not edited.** The Worker adds one line to their `<head>`; the pages stay self-contained and
+  the build's git dates stay true. A new `x-category` gets a ship by itself; to choose which, add it
+  to `trades.js`.
+- **Credits:** Półtawski Nowy and Signika under the SIL Open Font License (`harbour/fonts/`). Star positions from
+  the Yale Bright Star Catalogue via [d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD-3-Clause).
 
 ## Deploy
 

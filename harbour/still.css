@@ -1,0 +1,23 @@
+/*
+ * The same voyage as a set of photographs: for people who asked their machine
+ * for less motion, and for machines that cannot draw the sea.
+ */
+section, section:last-of-type { height: auto; min-height: 100svh; margin-bottom: 0; pointer-events: auto; }
+.pin { position: relative; min-height: 100svh; height: auto; }
+.view img { transition: opacity .7s; }
+#film { display: none; }
+.bubble { animation: none; }
+[data-in] { opacity: 1 !important; }
+.cue, .aside, .horizon .ship { display: none; }
+.am { display: flex; flex-direction: column; justify-content: flex-end; gap: 1.6svh; padding: 0 var(--edge) 15svh; }
+.am h2 { position: static; }
+#traits { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2em 1.2em; }
+#traits li { position: static; transform: none !important; }
+#jobs div { opacity: 1; }
+.care { display: flex; flex-direction: column; justify-content: space-between; padding: 14svh 0 10svh; }
+.care p, .care footer { position: static; }
+
+@media (max-aspect-ratio: 4/5) {
+  .bubble { left: auto; right: 5vw; top: 37svh; }
+  #traits { justify-content: flex-start; }
+}
