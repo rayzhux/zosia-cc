@@ -2,7 +2,10 @@
 /**
  * Zosia Pages — Build Script
  * Scans all subdirectories for index.html, extracts metadata,
- * and injects a pages manifest into the main index.html.
+ * and writes the list of pages into the main index.html.
+ *
+ * The list is plain HTML between <!-- pages --> and <!-- /pages -->, so the gallery
+ * reads without JavaScript. film/gallery.js turns that same list into the foam.
  *
  * Features:
  * - Git-based created/updated dates (with x-created/x-updated meta overrides)
@@ -195,27 +198,45 @@ function discoverCategories(pages) {
   return result;
 }
 
+/** Replace whatever sits between <!-- name --> and <!-- /name -->. */
+function between(html, name, content, indent) {
+  const open = `<!-- ${name} -->`, close = `<!-- /${name} -->`;
+  const from = html.indexOf(open), to = html.indexOf(close);
+  if (from < 0 || to < 0) throw new Error(`pages/index.html has lost its ${open} … ${close} markers`);
+  return html.slice(0, from + open.length) + '\n' + content + '\n' + indent + html.slice(to);
+}
+
+function formatDate(d) {
+  return new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+/** One page, as a row in the list. */
+function pageItem(p, categories) {
+  const text = s => escapeAttr(decode(s).replace(/\s+/g, ' ').trim());
+  const extra = [categories[p.cat], ...p.tags.filter(t => t !== p.cat)].map(t => `<em>${text(t)}</em>`).join(' ');
+  return `      <li data-cat="${p.cat}" data-created="${p.created}" data-updated="${p.updated}">` +
+    `<a href="/pages/${p.slug}"><b>${text(p.title)}</b> <span>${text(p.desc)}</span></a> ` +
+    `<small><time datetime="${p.created}">${formatDate(p.created)}</time> ${extra}</small></li>`;
+}
+
+/** Titles and descriptions come out of HTML with their entities still on. */
+function decode(s) {
+  const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', middot: '·', mdash: '—', ndash: '–', rarr: '→', larr: '←', hellip: '…', times: '×', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”' };
+  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) =>
+    e[0] !== '#' ? named[e.toLowerCase()] ?? m
+      : String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)));
+}
+
 function injectIntoIndex(pages, categories) {
   let html = fs.readFileSync(INDEX_PATH, 'utf-8');
 
   // Find the most recent updated date across all pages
   const latestUpdated = pages.reduce((max, p) => p.updated > max ? p.updated : max, pages[0]?.updated || '');
-  const lastUpdatedFormatted = new Date(latestUpdated + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const lastUpdatedFormatted = formatDate(latestUpdated);
   const catCount = Object.keys(categories).length;
 
-  // Replace the pages array
-  const pagesJson = JSON.stringify(pages, null, 6);
-  html = html.replace(
-    /const pages = \[[\s\S]*?\];\s*\n/,
-    `const pages = ${pagesJson};\n`
-  );
-
-  // Replace catLabels
-  const catJson = JSON.stringify(categories, null, 6);
-  html = html.replace(
-    /const catLabels = \{[\s\S]*?\};\s*\n/,
-    `const catLabels = ${catJson};\n`
-  );
+  // The pages themselves
+  html = between(html, 'pages', pages.map(p => pageItem(p, categories)).join('\n'), '      ');
 
   // Update stats
   html = html.replace(
@@ -232,24 +253,13 @@ function injectIntoIndex(pages, categories) {
     `Last updated <span class="num">${lastUpdatedFormatted}</span>`
   );
 
-  // Update daysAgo reference date
-  html = html.replace(
-    /const now = new Date\("[^"]+"\)/,
-    `const now = new Date("${new Date().toISOString().slice(0, 10)}")`
-  );
-
-  // Rebuild filter chips
-  const chipsHtml = [
-    '      <button class="chip active" data-cat="all">All</button>',
-    ...Object.entries(categories).map(([key, label]) =>
-      `      <button class="chip" data-cat="${key}">${label}</button>`
-    )
-  ].join('\n');
-
-  html = html.replace(
-    /<div class="filters" id="filters">[\s\S]*?<\/div>\s*\n\s*<div class="toolbar">/,
-    `<div class="filters" id="filters">\n${chipsHtml}\n    </div>\n\n    <div class="toolbar">`
-  );
+  // Category chips, with how many pages each one holds
+  const chip = (key, label, n) =>
+    `        <button type="button" class="chip${key === 'all' ? ' active' : ''}" data-cat="${key}" aria-pressed="${key === 'all'}">${escapeAttr(label)} <i>${n}</i></button>`;
+  html = between(html, 'chips', [
+    chip('all', 'All', pages.length),
+    ...Object.entries(categories).map(([key, label]) => chip(key, label, pages.filter(p => p.cat === key).length)),
+  ].join('\n'), '        ');
 
   fs.writeFileSync(INDEX_PATH, html, 'utf-8');
   return pages.length;

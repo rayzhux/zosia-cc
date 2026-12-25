@@ -222,7 +222,8 @@ void main(){
 }`;
 
 export class Stage {
-  constructor(gl, sim, { skyW = 1024, shoreW = 4096 } = {}) {
+  /** scene: false gives just the world and the colours, for pages that draw their own bubbles. */
+  constructor(gl, sim, { skyW = 1024, shoreW = 4096, scene = true } = {}) {
     this.gl = gl; this.sim = sim;
     const t = filmTable(LUT_W, LUT_H, gl.space);
     // Keep out-of-gamut interference colours inside the display's gamut without shifting their hue.
@@ -252,10 +253,7 @@ export class Stage {
     this.shoreW = shoreW;
     this.word = texture(gl, 1, 1, 'rgba8', { data: new Uint8Array(4) });
     this.pSky = program(gl, SKY_FS);
-    this.pScene = program(gl, SCENE_FS);
-    this.pDown = program(gl, DOWN_FS);
-    this.pUp = program(gl, UP_FS);
-    this.pOut = program(gl, OUT_FS);
+    if (scene) { this.pScene = program(gl, SCENE_FS); this.pDown = program(gl, DOWN_FS); this.pUp = program(gl, UP_FS); this.pOut = program(gl, OUT_FS); }
     this.layers = [];
   }
 

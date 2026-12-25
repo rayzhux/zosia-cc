@@ -105,8 +105,8 @@ export function pack(items, width, { squeeze = 0.86, steps = 170, center = false
   return { spots, height: Math.max(...spots.map(s => s.y + s.r * squeeze)) };
 }
 
-/** The roomiest point inside cell i: where its label goes. Returns {x, y, room}. */
-export function heart(cells, i, soft = 0) {
+/** The roomiest point inside cell i: where its label goes. lo and hi are the sides of the page. Returns {x, y, room}. */
+export function heart(cells, i, soft = 0, lo = -1e6, hi = 1e6) {
   const c = cells[i], near = [];
   for (let j = 0; j < cells.length; j++) {
     if (j === i || cells[j].r < 1) continue;
@@ -114,7 +114,7 @@ export function heart(cells, i, soft = 0) {
     if (L < c.r + cells[j].r && L > 0.01) near.push([cells[j], L]);
   }
   const wall = (x, y) => {
-    let m = c.r - Math.hypot(x - c.x, y - c.y);
+    let m = Math.min(c.r - Math.hypot(x - c.x, y - c.y), (x - lo) * 1.1, (hi - x) * 1.1);
     const own = (x - c.x) ** 2 + (y - c.y) ** 2 - c.r * c.r;
     for (const [q, L] of near) m = Math.min(m, ((x - q.x) ** 2 + (y - q.y) ** 2 - q.r * q.r - own) / (2 * L));
     return m;
