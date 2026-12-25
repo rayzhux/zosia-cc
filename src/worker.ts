@@ -23,7 +23,7 @@ const BLOCKED_BODY =
 /** burst.js has to be ready before the first paint; shell.js waits until the page has loaded. */
 const SHELL =
   '<script src="/film/burst.js"></script>' +
-  '<script type="module" src="/film/shell.js"></script>';
+  '<script type="module" async src="/film/shell.js"></script>';
 
 function withShell(page: Response): Response {
   let done = false;

@@ -93,6 +93,7 @@ export class FilmSim {
         u*=exp(-dt*visc);
         u*=smoothstep(.5,.44,length(c));
         o=clamp(u,-1.4,1.4);
+        if(isnan(o.x)||isnan(o.y))o=vec2(0.);
       }`);
 
     this.pDiv = program(gl, HEAD + `uniform sampler2D v;out vec4 o;void main(){vec2 uv=gl_FragCoord.xy*px;
@@ -122,7 +123,7 @@ export class FilmSim {
         float pl=smoothstep(.62,.80,fbm(uv*9.+vec2(shape.w*.05,-shape.w*.12)));
         n-=dt*rim*pl*.55*breath;
         for(int k=0;k<pokes;k++){vec2 e=uv-poke[k].xy;n+=pokeR[k].z*exp(-dot(e,e)/(pokeR[k].x*pokeR[k].x));}
-        o=vec4(clamp(n,.004,1.38));
+        o=vec4(isnan(n)?pr:clamp(n,.004,1.38));
       }`);
 
     this.pWave = program(gl, HEAD + `
@@ -135,7 +136,8 @@ export class FilmSim {
         vel*=exp(-dt*damp);
         float x=s.x+dt*vel;
         float m=smoothstep(.5,.46,length(uv-.5));
-        o=vec2(x,vel)*m*exp(-dt*.35);
+        o=clamp(vec2(x,vel)*m*exp(-dt*.35),-20.,20.);
+        if(isnan(o.x)||isnan(o.y))o=vec2(0.);
       }`);
   }
 
@@ -211,10 +213,12 @@ export class FilmSim {
     this.shape(u); this.setPokes(u);
     draw(gl, this.h.write); this.h.swap();
 
+    // Ripples are the one part that breaks if a step is too long (it must stay under 1/42 s), so slow frames get more of them.
+    const span = 2 * dt, n = Math.max(1, Math.ceil(span * 60 - 0.01));
     u = this.use(this.pWave, this.w.write);
-    gl.uniform1f(u.dt, dt); gl.uniform1f(u.c2, 900); gl.uniform1f(u.damp, 1.1);
+    gl.uniform1f(u.dt, span / n); gl.uniform1f(u.c2, 900); gl.uniform1f(u.damp, 1.1);
     this.setPokes(u);
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < n; i++) {
       bind(gl, 0, this.w.read.tex, u.w); draw(gl, this.w.write); this.w.swap();
       if (i === 0) gl.uniform1i(u.pokes, 0);
     }

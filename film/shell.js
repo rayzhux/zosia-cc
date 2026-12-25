@@ -31,7 +31,6 @@ a:focus-visible::after{content:"";position:absolute;inset:4px;border-radius:50%;
 @media(prefers-reduced-motion:reduce){span{transition:none}}
 @media print{:host{display:none}}
 </style><a href="${home}"><i></i><canvas aria-hidden="true"></canvas><span>All pages</span></a>`;
-document.documentElement.append(host);
 
 const link = root.querySelector('a'), canvas = root.querySelector('canvas');
 const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -132,5 +131,5 @@ function watchEnd() {
 
 // the page itself comes first
 const idle = window.requestIdleCallback || (f => setTimeout(f, 200));
-const begin = () => { idle(start); watchEnd(); };
+const begin = () => { document.documentElement.append(host); idle(start); watchEnd(); };
 if (document.readyState === 'complete') begin(); else addEventListener('load', begin, { once: true });
