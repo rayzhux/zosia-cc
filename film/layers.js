@@ -16,7 +16,7 @@ const HASH = `float h1(float n){return fract(sin(n*127.1)*43758.5453);}`;
 /* ---------- the crowd: hundreds of small bubbles ---------- */
 
 export class Crowd {
-  constructor(gl, max = 360) {
+  constructor(gl, max = 420) {
     this.gl = gl; this.max = max;
     this.data = new Float32Array(max * 8);          // x, y, r, seed, um, alpha, depth, –
     this.count = 0;
@@ -107,7 +107,7 @@ export class Lights {
         vec3 globe=g*.90;
         vec3 seed=normalize(vec3(h1(P.w+1.)-.5,h1(P.w+2.)-.5,h1(P.w+3.)-.5));
         vec3 drum=settle(normalize(mix(g,seed,.72)));
-        drum+=drum*(G.w-.5)*jitter*.10;drum*=.985;
+        drum*=.988-.075*G.w*G.w*jitter;
         vec3 I=vec3(G.xy*.92+vec2(sin(now*.9+P.w*50.),cos(now*.7+P.w*70.))*.006,.12*(G.z-.5));
         float lag=.35*G.z;
         #define E(x) smoothstep(0.,1.,clamp((x)*(1.+.35)-lag,0.,1.))
@@ -228,11 +228,11 @@ export class Cluster {
         vec3 E=env(reflect(vec3(0,0,-1),n),foot),E2=env(reflect(vec3(0,0,-1),m),foot+.4);
         float g=gain*(1.+L.y*1.3);
         vec3 G=1.-pow(1.-F,vec3(g)),H=1.-pow(1.-B,vec3(g*.5));
-        float quiet=mix(1.,smoothstep(.10,.92,length(e)+curl*.4),L.w);
-        vec3 c=(G*E+H*E2*(1.-G))*mix(.20,1.,quiet);
+        float quiet=mix(1.,smoothstep(.46,1.04,length(s)+curl*.62),L.w);     // keep the light at the walls, where the words are not
+        vec3 c=(G*E+H*E2*(1.-G))*mix(.085,1.,quiet);
         float cov=smoothstep(-1.2*px,.8*px,h.wall)*L.z;
         c+=vec3(.8,.86,1.)*smoothstep(2.4*px,.3*px,abs(h.wall-.9*px))*.30*step(h.wall,h.rim-px*2.);
-        o=vec4(c*cov,cov*mix(.18,.62,L.w*(1.-quiet)));
+        o=vec4(c*cov,cov*mix(.18,.70,1.-quiet));
       }`);
   }
 

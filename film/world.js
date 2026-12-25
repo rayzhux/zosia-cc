@@ -15,6 +15,7 @@ export const STRIP = { lo: -0.012, hi: 0.236 };   // elevation range covered by 
 
 /** Azimuth covered by the close-up strip, either side of straight behind you. */
 export const NEAR = 0.95;
+export const NEAR_EL = 0.60;
 
 /** Draw the shoreline into a 2D canvas. R = solid, G = lights, B = haze (distance). `half` = half the arc drawn. */
 export function drawShore(w = 4096, h = 256, half = Math.PI) {
@@ -189,7 +190,7 @@ float fbm3(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn3(p);p=p*2.03+vec
 
 /** The sky and the water, baked into an equirectangular map (rgb = light). day: 0 first light, 1 sunrise, 2 morning. */
 export const SKY_FS = `#version 300 es
-precision highp float;out vec4 o;uniform vec2 res;uniform float time,day;
+precision highp float;out vec4 o;uniform vec2 res;uniform float time,day;uniform vec4 win;
 ${NOISE3}
 const vec3 SUN=vec3(.0897,.052,.9946);
 vec3 pal(vec3 a,vec3 b,vec3 c){return day<1.?mix(a,b,smoothstep(0.,1.,day)):mix(b,c,smoothstep(1.,2.,day));}
@@ -217,14 +218,14 @@ vec3 sky(vec3 d){
 }
 void main(){
   vec2 uv=gl_FragCoord.xy/res;
-  float az=(uv.x-.5)*6.2831853,el=(uv.y-.5)*3.14159265;
+  float az=win.x+(uv.x-.5)*win.z,el=win.y+(uv.y-.5)*win.w;
   vec3 d=vec3(sin(az)*cos(el),sin(el),cos(az)*cos(el));
   vec3 c;
   if(d.y>=0.)c=sky(d);
   else{
     float y=-d.y;                                               // the Baltic, never quite flat
     vec2 q=d.xz/max(y,.012);
-    float w1=vn3(vec3(q*vec2(1.2,3.4),time*.25)),w2=vn3(vec3(q*vec2(3.1,9.)+4.,time*.4));
+    float w1=vn3(vec3(q*vec2(.55,2.7),time*.25)),w2=vn3(vec3(q*vec2(1.7,8.5)+4.,time*.4)),w3=vn3(vec3(q*vec2(4.,23.)+9.,time*.8));w1=mix(w1,w3,.22);
     vec3 r=normalize(vec3(d.x+(w1-.5)*.10,y+.045+(w2-.5)*.10*smoothstep(0.,.08,y),d.z));
     vec3 s=sky(vec3(r.x,abs(r.y),r.z));
     float fr=mix(.82,.07,smoothstep(0.,.55,y));
@@ -238,9 +239,11 @@ void main(){
 /** env(d): sample the world in direction d. Needs sky, shore and ships textures bound. */
 export const ENV = `
 #define NEAR_AZ ${NEAR.toFixed(4)}
+#define NEAR_EL ${NEAR_EL.toFixed(4)}
 #define NEAR_LOD ${Math.log2(Math.PI / NEAR).toFixed(4)}
-uniform sampler2D sky,shore,near,ships;
+uniform sampler2D sky,shore,near,ships,skyN;
 uniform float nearOn;      // 1 once the close-up strip has been drawn
+uniform float skyOn;       // 1 while the sky straight behind you is also drawn close up
 uniform vec4 ship[3];      // azimuth, half-width (radians), sprite 0..2, facing
 uniform vec3 shoreInk;     // silhouette colour at this hour
 uniform vec3 shoreHaze;
@@ -248,7 +251,7 @@ uniform float lamps;
 vec4 strip(sampler2D s,vec2 uv,float lod){return textureLod(s,uv,lod);}
 vec3 env(vec3 d,float lod){
   float az=atan(d.x,d.z),el=asin(clamp(d.y,-1.,1.));
-  vec3 c=textureLod(sky,vec2(az*.15915494+.5,el*.31830989+.5),0.).rgb;
+  vec3 c=skyOn>.5&&abs(az)<NEAR_AZ-.01&&abs(el)<NEAR_EL-.01?textureLod(skyN,vec2(az/(2.*NEAR_AZ)+.5,el/(2.*NEAR_EL)+.5),0.).rgb:textureLod(sky,vec2(az*.15915494+.5,el*.31830989+.5),0.).rgb;
   float e=abs(el);
   float under=step(el,0.);
   if(e<.24){

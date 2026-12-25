@@ -8,7 +8,7 @@
 import { program, texture, target, bind, draw } from './gl.js';
 import { filmTable, MAX_NM } from './optics.js';
 import { FILM_UV } from './sim.js';
-import { drawShore, drawShips, SKY_FS, ENV, NEAR, STRIP } from './world.js';
+import { drawShore, drawShips, SKY_FS, ENV, NEAR, NEAR_EL, STRIP } from './world.js';
 
 const LUT_W = 512, LUT_H = 48;
 
@@ -28,9 +28,10 @@ uniform vec4 bump[5];uniform float bumpW[5];
 uniform vec4 hole;uniform float holeRim,holeSeed;
 uniform sampler2D filmT,waveT;uniform float rip;
 uniform vec4 hum;                       // amplitude, order, phase, twist
+uniform vec4 veil;uniform float veilOn; // where the film has drained to black: direction, offset, softness
 uniform vec3 bgA,bgB;uniform float time;
-uniform float split,bright,horizon,wide;      // the dawn: where its edge is, how light, horizon height, lens
-uniform sampler2D word;uniform vec4 wordA,wordB;uniform float wordOn,wordLod,drawn;uniform vec3 wordInk;
+uniform float split,bright,horizon,wide,grade;      // the dawn: where its edge is, how light, horizon height, lens
+uniform sampler2D word;uniform vec4 wordA,wordB;uniform float wordOn,wordLod,drawn,noteOn;uniform vec3 wordInk;
 uniform vec2 yaw;
 ${ENV}${FILM}${FILM_UV}
 vec3 turn(vec3 d){return vec3(yaw.x*d.x+yaw.y*d.z,d.y,-yaw.y*d.x+yaw.x*d.z);}
@@ -87,7 +88,9 @@ vec3 letters(vec2 q,vec2 d){
 }
 vec3 dawn(vec2 q){
   vec3 d=normalize(vec3(-q.x,q.y-horizon,wide));
-  return env(d,max(0.,log2(652./(wide*res.y))))*bright;
+  vec3 c=env(d,max(0.,log2(652./(wide*res.y))))*bright;
+  c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,grade);
+  return max(c,0.)*mix(vec3(1.10,.94,.88),vec3(.80,.93,1.18),smoothstep(-.02,.42,abs(q.y-horizon)));
 }
 vec3 ground(vec2 q){
   float r=length((q-vec2(0.,-.12))*vec2(.62,1.));
@@ -132,23 +135,37 @@ void main(){
       vec2 g0=vec2(texture(waveT,u0+e.xy).r-w0,texture(waveT,u0+e.yx).r-w0)*rip;
       N0=normalize(N0-(xc*g0.x+yc*g0.y));
       float th0=filmAt(u0)*thin,th1=texture(filmT,u1).r*thin;
+      if(veilOn>.001){                        // film this thin reflects nothing at all
+        float v=smoothstep(-veil.w,veil.w,dot(q,veil.xy)-veil.z+(th0-.4)*.16);
+        v=mix(1.,v*v*(1.4-.4*v)+.004,veilOn);th0*=v;th1*=v;
+      }
       if(hum.x>.001){
         float a=voice(n0),x=voice(normalize(n0+xc*.02))-a,y=voice(normalize(n0+yc*.02))-a;
-        N0=normalize(N0-(xc*x+yc*y)*hum.x*9.);th0*=1.+a*hum.x*.9;
+        N0=normalize(N0-(xc*x+yc*y)*hum.x*11.);th0*=max(.05,1.+a*hum.x*2.1);
         float a1=voice(n1);N1=normalize(N1+(xc*a1-yc*a1)*hum.x*.4);
       }
       // the hole that opens when it bursts
       float k0=1.,k1=1.;vec3 edge=vec3(0.);
       if(hole.w>0.){
+        vec3 hx=normalize(cross(hole.xyz,vec3(.13,.97,.21))),hy=cross(hole.xyz,hx);
         for(int s=0;s<2;s++){
-          vec3 n=s==0?n0:n1;float a=acos(clamp(dot(n,hole.xyz),-1.,1.));
-          vec3 hx=normalize(cross(hole.xyz,vec3(.13,.97,.21))),hy=cross(hole.xyz,hx);float ph=atan(dot(n,hy),dot(n,hx));
-          float fing=.035*sin(ph*13.+holeSeed)+.028*sin(ph*29.+holeSeed*2.3)+.018*sin(ph*61.-holeSeed);
-          float dd=a-hole.w*(1.+fing*(1.-hole.w*.22));
-          float keep=smoothstep(-.004,.010,dd);
-          float band=exp(-max(dd,0.)*mix(34.,14.,holeRim))*step(0.,dd);
-          if(s==0){k0=keep;th0=mix(th0,1.25,band*.85);edge+=vec3(1.)*exp(-dd*dd*5200.)*1.7;}
-          else{k1=keep;th1=mix(th1,1.25,band*.85);edge+=vec3(.7,.8,1.)*exp(-dd*dd*4200.)*.8*(1.-k0*.4);}
+          vec3 n=s==0?n0:n1;float a=acos(clamp(dot(n,hole.xyz),-1.,1.)),ph=atan(dot(n,hy),dot(n,hx));
+          float dd=a-hole.w*(1.+.030*sin(ph*3.+holeSeed)+.016*sin(ph*7.-holeSeed*2.));
+          float keep=smoothstep(-.003,.006,dd);
+          // the rim gathers what it eats, so it is thick and round
+          float band=exp(-max(dd,0.)*mix(30.,12.,holeRim))*step(0.,dd);
+          float tube=exp(-pow((dd-.012)*95.,2.));
+          // and it leaves threads behind that neck off into drops
+          float N=mix(26.,40.,float(s)),f=ph/6.2831853*N+holeSeed*3.,id=floor(f),x=fract(f)-.5;
+          float r1=fract(sin(id*127.1+holeSeed)*43758.5),r2=fract(sin(id*311.7+holeSeed)*24634.6);
+          float len=(.05+.26*r1*r1)*smoothstep(.12,.7,hole.w),al=-dd/len;
+          float side=abs(x-(r2-.5)*.55)*6.2831853/N*max(sin(a),.05);
+          float hw=.0085*mix(1.,.30,al)*(1.+.35*sin(al*9.+r1*20.));
+          float thread=smoothstep(hw,hw*.35,side)*step(0.,al)*step(al,1.);
+          thread=max(thread,smoothstep(.016*(.5+r2),.006*(.5+r2),length(vec2(side,(al-1.)*len))));
+          vec3 wetc=vec3(.80,.88,1.)*(.25+.9*smoothstep(hw,0.,abs(side-hw*.3)));
+          if(s==0){k0=keep;th0=mix(th0,1.25,band*.8);edge+=vec3(.92,.96,1.)*tube*1.5+wetc*thread*(1.-keep);}
+          else{k1=keep;th1=mix(th1,1.25,band*.8);edge+=(vec3(.7,.8,1.)*tube*.7+wetc*thread*(1.-keep)*.45)*(1.-k0*.5);}
         }
       }
       float c0=clamp(-dot(rd,N0),0.,1.),c1=clamp(dot(rd,N1),0.,1.);
@@ -156,19 +173,20 @@ void main(){
       // what is behind it is bent a little, and split where the wall is steep
       float w=pow(1.-c0,2.2);
       vec2 bend=-normalize(l0.xy+1e-5)*w*.055*k0;
-      vec3 through=ground(q+bend)+letters(q,bend);
+      vec3 through=ground(q+bend)+letters(q,bend)*(1.-noteOn);
       vec3 r0=turn(reflect(rd,N0)),r1=turn(reflect(rd,-N1));
       float foot=2.*max(-b,.2)/(focal*res.y*R)*652.;
       vec3 e0=env(r0,max(0.,log2(foot/sqrt(max(c0,.05)))-.6)),e1=env(r1,max(0.,log2(foot/sqrt(max(c1,.05)))-.2));
       vec3 G0=1.-pow(1.-F0,vec3(gain)),G1=1.-pow(1.-F1,vec3(gain*backGain));
       vec3 c=through*(1.-G1)+e1*G1;
       c=c*(1.-G0)+e0*G0;
-      c+=edge*.35*exp(-hole.w*.9);
-      col=mix(col+letters(q,vec2(0.)),c,cov*ballOn);
+      if(noteOn>.001)c=mix(c,max(wordInk,0.),bent(wire(q-g0*.02+bend*.4))*noteOn*k0);
+      c+=edge*.42*smoothstep(3.1,1.6,hole.w);
+      col=mix(col+letters(q,vec2(0.))*(1.-noteOn),c,cov*ballOn);
       hit=true;
     }
   }
-  if(!hit)col+=letters(q,vec2(0.));
+  if(!hit)col+=letters(q,vec2(0.))*(1.-noteOn);
   o=vec4(max(col,0.),1.);
 }`;
 
@@ -275,32 +293,36 @@ export class Stage {
     this.nearOn = 1;
   }
 
-  bakeSky(time, day) {
+  bakeSky(time, day, close) {
     const gl = this.gl, { p, u } = this.pSky;
     gl.useProgram(p);
-    gl.uniform2f(u.res, this.sky.w, this.sky.h);
     gl.uniform1f(u.time, time); gl.uniform1f(u.day, day);
+    gl.uniform2f(u.res, this.sky.w, this.sky.h); gl.uniform4f(u.win, 0, 0, Math.PI * 2, Math.PI);
     draw(gl, this.sky);
+    if (!close) return;
+    this.skyN ??= target(gl, 1024, 640, 'rgba');
+    gl.uniform2f(u.res, this.skyN.w, this.skyN.h); gl.uniform4f(u.win, 0, 0, 2 * NEAR, 2 * NEAR_EL);
+    draw(gl, this.skyN);
   }
 
   /** Everything env() needs. Returns the next free texture unit. */
   bindEnv(u, s, unit = 0) {
     const gl = this.gl;
-    bind(gl, unit, this.sky.tex, u.sky); bind(gl, unit + 1, this.shore, u.shore); bind(gl, unit + 2, this.ships, u.ships); bind(gl, unit + 3, this.near, u.near);
-    gl.uniform1f(u.nearOn, this.nearOn);
+    bind(gl, unit, this.sky.tex, u.sky); bind(gl, unit + 1, this.shore, u.shore); bind(gl, unit + 2, this.ships, u.ships); bind(gl, unit + 3, this.near, u.near); bind(gl, unit + 4, (this.skyN || this.sky).tex, u.skyN);
+    gl.uniform1f(u.nearOn, this.nearOn); gl.uniform1f(u.skyOn, s.close && this.skyN ? 1 : 0);
     gl.uniform4fv(u.ship, s.ships);
     const d = s.day;
     const mix = (a, b, c) => a.map((v, i) => (d < 1 ? v + (b[i] - v) * d : b[i] + (c[i] - b[i]) * (d - 1)));
     gl.uniform3fv(u.shoreInk, mix([0.020, 0.026, 0.055], [0.070, 0.050, 0.070], [0.16, 0.18, 0.24]));
     gl.uniform3fv(u.shoreHaze, mix([0.62, 0.46, 0.56], [1.9, 1.35, 1.05], [2.2, 2.2, 2.2]));
     gl.uniform1f(u.lamps, Math.max(0, 1.7 - d * 1.1));
-    return unit + 4;
+    return unit + 5;
   }
 
   render(s) {
     const gl = this.gl;
     gl.disable(gl.BLEND);
-    this.bakeSky(s.time, s.day);
+    this.bakeSky(s.time, s.day, s.close);
 
     const { p, u } = this.pScene;
     gl.useProgram(p);
@@ -312,11 +334,11 @@ export class Stage {
     gl.uniform3fv(u.ax, s.axes); gl.uniform3fv(u.am, s.modes);
     gl.uniform4fv(u.bump, s.bumps); gl.uniform1fv(u.bumpW, s.bumpW);
     gl.uniform4fv(u.hole, s.hole); gl.uniform1f(u.holeRim, s.holeRim); gl.uniform1f(u.holeSeed, s.holeSeed);
-    gl.uniform1f(u.rip, s.ripple); gl.uniform4fv(u.hum, s.hum);
+    gl.uniform1f(u.rip, s.ripple); gl.uniform4fv(u.hum, s.hum); gl.uniform4fv(u.veil, s.veil); gl.uniform1f(u.veilOn, s.veilOn);
     gl.uniform3fv(u.bgA, s.bgA); gl.uniform3fv(u.bgB, s.bgB);
-    gl.uniform1f(u.split, s.split); gl.uniform1f(u.bright, s.bright); gl.uniform1f(u.horizon, s.horizon); gl.uniform1f(u.wide, s.wide);
+    gl.uniform1f(u.split, s.split); gl.uniform1f(u.bright, s.bright); gl.uniform1f(u.horizon, s.horizon); gl.uniform1f(u.wide, s.wide); gl.uniform1f(u.grade, s.grade); gl.uniform1f(u.noteOn, s.noteOn);
     gl.uniform4fv(u.wordA, s.wordA); gl.uniform4fv(u.wordB, s.wordB); gl.uniform1f(u.wordOn, s.wordOn); gl.uniform1f(u.drawn, s.drawn);
-    gl.uniform1f(u.wordLod, Math.max(0, Math.log2(1024 / Math.max(1, s.wordA[2] * this.hdr.h)) - 0.35)); gl.uniform3fv(u.wordInk, s.wordInk);
+    gl.uniform1f(u.wordLod, Math.max(0, Math.log2(1024 / Math.max(1, s.wordA[2] * this.hdr.h)) - 0.35) + s.noteBlur); gl.uniform3fv(u.wordInk, s.wordInk);
     gl.uniform2f(u.yaw, Math.cos(s.yaw), Math.sin(s.yaw)); gl.uniform1f(u.time, s.time);
     draw(gl, this.hdr);
 
@@ -356,8 +378,8 @@ export const defaults = () => ({
   axes: new Float32Array([0, 1, 0, 1, 0, 0, 0, 0, 1, 0.577, 0.577, 0.577]), modes: new Float32Array(12),
   bumps: new Float32Array(20), bumpW: new Float32Array(5).fill(20),
   hole: [0, 0, 1, 0], holeRim: 0, holeSeed: 0,
-  ripple: 1, hum: [0, 12, 0, 0],
-  bgA: [0.0010, 0.0013, 0.0036], bgB: [0.0052, 0.0060, 0.0150], split: -1, bright: 0.42, horizon: -0.10, wide: 1.05,
+  ripple: 1, hum: [0, 12, 0, 0], veil: [1, 0, 0, 0.3], veilOn: 0,
+  bgA: [0.0010, 0.0013, 0.0036], bgB: [0.0052, 0.0060, 0.0150], split: -1, bright: 0.42, horizon: -0.10, wide: 1.05, grade: 1.75, close: false, noteOn: 0, noteBlur: 0,
   wordA: [0, 0, 1, 1], wordB: [0, 0, 1, 1], wordOn: 0, drawn: 1.1, wordInk: [0.86, 0.86, 0.9],
   glow: 0.10, expo: 1, fade: 1, vig: 0.35, wash: [0, 0, 0],
 });

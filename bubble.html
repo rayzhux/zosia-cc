@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Someone blew you a bubble</title>
+<meta name="description" content="There are words inside. Pop it to read them.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#b9b6cf">
+<meta property="og:title" content="Someone blew you a bubble">
+<meta property="og:description" content="There are words inside. Pop it to read them.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://zosia.cc/film/og-bubble.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A soap bubble over a harbour at sunrise.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="film/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="film/icon.png">
+<script>document.documentElement.className = 'js';</script>
+<link rel="stylesheet" href="film/type.css">
+<link rel="stylesheet" href="film/home.css">
+<link rel="stylesheet" href="film/gift.css">
+<script type="module" src="film/gift.js"></script>
+</head>
+<body>
+<canvas id="film" aria-hidden="true"></canvas>
+<header id="bar"><a class="mark" href="index.html">Zosia</a><nav aria-label="Page"><button type="button" id="sound" aria-pressed="false" hidden>Sound</button></nav></header>
+<main id="gift">
+  <h1>Someone blew you a bubble</h1>
+  <p id="hint">There are words inside. Pop it.</p>
+  <button type="button" id="pop" aria-label="Pop the bubble" hidden></button>
+  <p id="words" role="status"></p>
+  <nav id="next" aria-label="Next" hidden>
+    <a class="main" href="index.html#send">Blow one back</a>
+    <a href="index.html">Who is Zosia?</a>
+  </nav>
+  <noscript><p>The words are packed in the link, and unpacking them needs JavaScript.</p></noscript>
+</main>
+</body>
+</html>
