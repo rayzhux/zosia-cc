@@ -35,8 +35,9 @@ vec2 curl(vec2 p){const float e=.02;float a=fbm(p+vec2(0,e)),b=fbm(p-vec2(0,e)),
 // Where a drained film wants to be: thin on top, thick at the bottom.
 const PROFILE = `
 uniform vec4 shape; // top, bottom, seed, time
+uniform vec2 down;
 float profile(vec2 uv){
-  float y=(uv.y-.5)/.455;
+  float y=dot(uv-.5,-down)/.455;
   float n=fbm(uv*3.1+shape.z*7.13+vec2(0.,shape.w*.013));
   float m=fbm(uv*7.7-shape.z*3.7+vec2(shape.w*.011,0.));
   return mix(shape.x,shape.y,smoothstep(1.05,-1.05,y+(n-.5)*.9+(m-.5)*.25));
@@ -119,7 +120,7 @@ export class FilmSim {
         float edge=smoothstep(.40,.48,length(uv-.5));
         n+=(pr-n)*(1.-exp(-dt*(drain+edge*3.)));
         // marginal regeneration: thin patches keep peeling off the rim and rising
-        float rim=smoothstep(.30,.44,length(uv-.5))*smoothstep(.62,.25,uv.y);
+        float rim=smoothstep(.30,.44,length(uv-.5))*smoothstep(.12,-.25,dot(uv-.5,-down));
         float pl=smoothstep(.62,.80,fbm(uv*9.+vec2(shape.w*.05,-shape.w*.12)));
         n-=dt*rim*pl*.55*breath;
         for(int k=0;k<pokes;k++){vec2 e=uv-poke[k].xy;n+=pokeR[k].z*exp(-dot(e,e)/(pokeR[k].x*pokeR[k].x));}
@@ -148,7 +149,10 @@ export class FilmSim {
     return pr.u;
   }
 
-  shape(u) { this.gl.uniform4f(u.shape, this.top, this.bottom, this.seed, this.time); }
+  shape(u) {
+    const [x, y] = this.gravity, m = Math.max(0.35, Math.hypot(x, y));
+    this.gl.uniform4f(u.shape, this.top, this.bottom, this.seed, this.time); this.gl.uniform2f(u.down, x / m, y / m);
+  }
 
   reset() {
     const gl = this.gl;

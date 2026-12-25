@@ -63,6 +63,10 @@ select option { color: #14161f; background: #fff; }
 .list small em { font-style: normal; } .list small em:not(:last-child)::after { content: ", "; }
 .empty { padding: 12vh var(--m); font: 500 clamp(26px, 3.6vw, 48px)/1.1 var(--voice); text-align: center; }
 
+/* the list keeps out of sight while the foam gets ready, but not for ever */
+.js #foam:not(.ready) { animation: late 1ms 2.5s both; }
+@keyframes late { from { opacity: 0; } }
+
 /* foam */
 #foam.foam { position: relative; padding: 0; margin-top: 0; overflow: clip; list-style: none; }
 #film { position: absolute; left: 0; width: 100%; pointer-events: none; z-index: 0; }

@@ -431,13 +431,22 @@ let horned = false, turned = 0;
 
 /* ---------- tilt: the liquid runs downhill ---------- */
 
-const tilt = { on: false, x: 0, y: -1 };
-if (coarse && !calm && 'DeviceOrientationEvent' in window && !DeviceOrientationEvent.requestPermission) {
-  addEventListener('deviceorientation', e => {
-    if (e.gamma == null) return;
-    const g = (e.gamma * Math.PI) / 180, b = (e.beta * Math.PI) / 180;
-    tilt.on = true; tilt.x += (clamp(Math.sin(g) * 1.6, -1, 1) - tilt.x) * 0.2; tilt.y += (-clamp(Math.sin(b) * 1.5, -1, 1) - tilt.y) * 0.2;
-  });
+const tilt = { on: false, x: 0, y: -1 }, pour = $('#pour');
+const lean = e => {
+  if (e.gamma == null) return;
+  const g = (e.gamma * Math.PI) / 180, b = (e.beta * Math.PI) / 180;
+  tilt.on = true; tilt.x += (clamp(Math.sin(g) * 1.6, -1, 1) - tilt.x) * 0.2; tilt.y += (-clamp(Math.sin(b) * 1.5, -1, 1) - tilt.y) * 0.2;
+};
+if (film.ok && coarse && !calm && 'DeviceOrientationEvent' in window) {
+  const ask = DeviceOrientationEvent.requestPermission;                 // iPhones want a tap and a yes first
+  if (!ask) addEventListener('deviceorientation', lean);
+  else {
+    pour.hidden = false;
+    pour.addEventListener('click', async () => {
+      try { if (await ask.call(DeviceOrientationEvent) === 'granted') { addEventListener('deviceorientation', lean); tell('Tilt your phone and the liquid runs downhill.'); } } catch { /* it said no */ }
+      pour.hidden = true;
+    });
+  }
 }
 
 /* ---------- running ---------- */

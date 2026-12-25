@@ -246,7 +246,7 @@ function start() {
 }
 
 function show(which) {
-  view = which;
+  view = which; list.classList.add('ready');
   for (const b of $$('.view button')) b.setAttribute('aria-pressed', b.dataset.view === which);
   list.classList.toggle('foam', which === 'foam'); list.classList.toggle('list', which === 'list');
   if (which === 'foam') { for (const p of items) { p.el.hidden = false; p.fresh = true; p.on = true; p.r = 0; } list.prepend(canvas); fit(); choose(); arrange(); }
@@ -263,7 +263,7 @@ $('#filters').addEventListener('click', e => {
   for (const c of $$('.chip')) { c.classList.toggle('active', c === chip); c.setAttribute('aria-pressed', c === chip); }
   cat = chip.dataset.cat; choose();
 });
-$('.view').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.view !== view) show(b.dataset.view); });
+$('.view').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.view === view) return; show(b.dataset.view); try { localStorage.setItem('zosia.view', view); } catch { /* private window */ } });
 $('#sound').addEventListener('click', async e => { const on = !sound.on; e.currentTarget.setAttribute('aria-pressed', on); await sound.set(on); });
 document.addEventListener('keydown', e => {
   if (e.key === '/' && document.activeElement !== search && !e.metaKey && !e.ctrlKey) { e.preventDefault(); search.focus(); }
@@ -274,4 +274,6 @@ paper.addEventListener('change', () => { key(); skyAt = 0; wake(); });
 const stuck = () => document.documentElement.classList.toggle('stuck', $('.find').getBoundingClientRect().top <= 0 && scrollY > 0);
 addEventListener('scroll', stuck, { passive: true }); stuck();
 $('.tools').hidden = false;
-if (start()) document.fonts.ready.then(() => whenCompiled(gl, () => { stir(); show('foam'); })); else choose();
+let first = 'foam';
+try { first = localStorage.getItem('zosia.view') || first; } catch { /* private window */ }
+if (start()) document.fonts.ready.then(() => whenCompiled(gl, () => { stir(); show(first); })); else show('list');
