@@ -38,8 +38,9 @@ export function initSpeech() {
 
   function place(l, y, h, open) {
     l.el.style.transform = `translate3d(0,${y.toFixed(2)}px,0)`;
-    const up = l === lines[0] ? 40 : 0, down = l === last ? 40 : 0.6; // the I runs off both ends of the window
-    l.bar.style.transform = `translateY(${-up}px) scaleY(${(h + up + down).toFixed(2)})`;
+    const up = l === lines[0] ? 40 : 0, down = l === last ? 40 : 1.5; // the I runs off both ends of the window
+    l.bar.style.top = -up + 'px';
+    l.bar.style.height = (h + up + down).toFixed(2) + 'px';
     const k = l.rows.length, rh = Math.max(0, (h - gap * k) / k);
     l.rows.forEach(({ s, w }, i) => {
       const sx = (l.room / w) * open, sy = rh / CAP;
