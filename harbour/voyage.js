@@ -156,10 +156,15 @@ async function roll() {
   speak(film.p);
 
   const reel = new Film(stage, { fleet: +document.body.dataset.pages || 79 });
+  let long = 0, names = null;
   const size = () => {
     stage.resize(canvas.clientWidth, canvas.clientHeight, Math.min(devicePixelRatio || 1, 2));
     measure();
     lockup(stage, reel);
+    // Turning a phone changes how long the page is. Stay in the same scene.
+    if (live && root.scrollHeight !== long) scrollTo({ top: pageY(film.p), behavior: 'instant' });
+    long = root.scrollHeight;
+    names = null;
   };
   const breathe = () => new Promise((r) => setTimeout(r, 0));
   await stage.ready();
@@ -167,9 +172,9 @@ async function roll() {
   if (film.p > 3) await reel.buildRest(breathe);
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); photographs(); });
 
-  const governor = new Governor(stage, { onGiveUp: photographs });
+  const governor = new Governor(stage, { onGiveUp: force ? () => {} : photographs });
   const jobs = $$('#jobs > div'), traits = $$('#traits li'), glyph = $('.horizon');
-  const wide = matchMedia('(min-width: 821px) and (min-aspect-ratio: 4/5)');
+  const tall = matchMedia('(max-width: 820px) and (max-aspect-ratio: 1/1), (max-aspect-ratio: 4/5)');
   let last = performance.now(), sailed = -1, stirred = last;
 
   const draw = (now) => {
@@ -194,12 +199,11 @@ async function roll() {
 
     speak(film.p);
     reel.sound?.update(film.p, v, film.time);
-    if (film.p > 12.7 && film.p < 14.6) {
-      reel.lines.forEach((l, i) => {
-        if (!wide.matches) { traits[i].style.transform = ''; return; }
-        const q = stage.project(l.to);
-        if (q) traits[i].style.transform = `translate(calc(${(q[0] * 100).toFixed(2)}vw - 50%), calc(${(q[1] * 100).toFixed(2)}lvh + 14px))`;
-      });
+    if (film.p > 12.7 && film.p < 14.6 && !tall.matches) {
+      names ??= { edge: $('.am h2').offsetLeft, wide: traits.map((li) => li.offsetWidth) };
+      const at = reel.lines.map((l) => stage.project(l.to) || [0, 0]);
+      const x = abreast(at.map((q) => q[0] * canvas.clientWidth), names.wide, names.edge, canvas.clientWidth - names.edge);
+      traits.forEach((li, i) => { li.style.transform = `translate(${(x[i] - names.wide[i] / 2).toFixed(1)}px, ${(at[i][1] * canvas.clientHeight + 14).toFixed(1)}px)`; });
     }
     if (film.p > 14.4 && film.p < 18.6) jobs.forEach((j, i) => j.classList.toggle('lit', i === reel.job));
     const at = clamp(pageY(film.p) / length);
@@ -228,6 +232,13 @@ async function roll() {
     reel.sound.play(on);
   });
   window.voyage = { stage, reel, film, go };
+}
+
+/** Keep a row of names near where they want to be, in order, on the page and off each other. */
+function abreast(x, wide, from, to, gap = 22) {
+  for (let i = 0, edge = from; i < x.length; i++) { x[i] = Math.max(x[i], edge + wide[i] / 2); edge = x[i] + wide[i] / 2 + gap; }
+  for (let i = x.length - 1, edge = to; i >= 0; i--) { x[i] = Math.min(x[i], edge - wide[i] / 2); edge = x[i] - wide[i] / 2 - gap; }
+  return x;
 }
 
 /** Line the words up with the letters standing in the water. */

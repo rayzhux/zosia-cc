@@ -216,11 +216,11 @@ function photograph() {
 }
 
 async function watch() {
-  const canvas = $('#sea'), stage = new Stage(canvas, { force: ask.get('film') === 'force', tier: ask.get('tier') || guessTier() });
+  const canvas = $('#sea'), force = ask.get('film') === 'force', stage = new Stage(canvas, { force, tier: ask.get('tier') || guessTier() });
   if (!stage.supported) return photograph();
   root.classList.add('sailing');
-  const sea = new Lookout(stage), governor = new Governor(stage, { onGiveUp: photograph });
-  const roomy = matchMedia('(min-width: 821px) and (min-aspect-ratio: 4/5)');
+  const sea = new Lookout(stage), governor = new Governor(stage, { onGiveUp: force ? () => {} : photograph });
+  const tall = matchMedia('(max-width: 820px) and (max-aspect-ratio: 1/1), (max-aspect-ratio: 4/5)');
   const breathe = () => new Promise((r) => setTimeout(r, 0));
   let rows = [], middles = [];
 
@@ -232,7 +232,7 @@ async function watch() {
   const size = () => { stage.resize(canvas.clientWidth, canvas.clientHeight, Math.min(devicePixelRatio || 1, 2)); measure(); };
   const reading = () => {
     // The line you are reading sits a little above the middle; on a phone, just under the picture.
-    const y = scrollY + innerHeight * (roomy.matches ? 0.46 : 0.67), grid = $('#pagesContainer').classList.contains('pages-grid');
+    const y = scrollY + innerHeight * (tall.matches ? 0.67 : 0.46), grid = $('#pagesContainer').classList.contains('pages-grid');
     if (!middles.length || y <= middles[0]) return 0;
     if (y >= middles.at(-1)) return middles.length - 1;
     let lo = 0, hi = middles.length - 1;
@@ -295,14 +295,14 @@ async function watch() {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     for (const i of [0, 1]) look[i] += (lookTo[i] - look[i]) * damp(2.4, dt);
-    const at = over ?? reading(), v = sea.frame(at, now / 1000 + 20, dt, look, roomy.matches);
+    const at = over ?? reading(), v = sea.frame(at, now / 1000 + 20, dt, look, !tall.matches);
     stage.render(v, now / 1000 + 20, dt);
     governor.tick(dt);
     const k = Math.round(clamp(at, 0, Math.max(0, rows.length - 1)));
     if (rows[k] !== lit) { lit?.classList?.remove('lit'); lit = rows[k]; lit?.classList.add('lit'); }
     if (found) hail.style.transform = `translate(${Math.min(innerWidth - 20, found.at[0]).toFixed(1)}px, ${found.at[1].toFixed(1)}px)`;
   };
-  stage.render(sea.frame(reading(), 20, 0, look, roomy.matches), 20, 0, { still: true });
+  stage.render(sea.frame(reading(), 20, 0, look, !tall.matches), 20, 0, { still: true });
   requestAnimationFrame((now) => { last = now; root.classList.add('live'); draw(now); });
   await sea.buildRest(() => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 200 }) : setTimeout(r, 30))));
   window.lookout = { stage, sea };

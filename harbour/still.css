@@ -9,10 +9,15 @@ section, section:last-of-type { height: auto; min-height: 100svh; margin-bottom:
 .bubble { animation: none; }
 [data-in] { opacity: 1 !important; }
 .cue, .aside, .horizon .ship { display: none; }
-.am { display: flex; flex-direction: column; justify-content: center; gap: 1.6svh; padding: 0 var(--edge); }
+.am { display: flex; flex-direction: column; justify-content: flex-end; gap: 1.6svh; padding: 0 var(--edge) 15svh; }
 .am h2 { position: static; }
-#traits { display: flex; flex-direction: column; gap: .3em; }
+#traits { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2em 1.2em; }
 #traits li { position: static; transform: none !important; }
 #jobs div { opacity: 1; }
 .care { display: flex; flex-direction: column; justify-content: space-between; padding: 14svh 0 10svh; }
 .care p, .care footer { position: static; }
+
+@media (max-aspect-ratio: 4/5) {
+  .bubble { left: auto; right: 5vw; top: 37svh; }
+  #traits { justify-content: flex-start; }
+}

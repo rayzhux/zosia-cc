@@ -104,7 +104,7 @@ img, canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fi
 canvas { opacity: 0; transition: opacity .4s; }
 .band { position: absolute; top: 0; left: 0; right: 0; height: var(--zosia-band); overflow: hidden; background: #171a30; color: #fdf6e9; font: 500 17px/1.3 'Zosia Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; text-shadow: 0 0 2px rgba(6,9,18,.5), 0 0 16px rgba(6,9,18,.75); }
 .band img { object-position: 50% ${BAND * 100}%; }
-.band nav { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center; padding: 0 clamp(18px, 4vw, 56px); }
+.band nav { position: absolute; top: 0; bottom: 0; left: 0; width: min(100%, var(--see, 100%)); display: flex; justify-content: space-between; align-items: center; padding: 0 clamp(18px, 4vw, 56px); }
 .band .name { font: 500 25px/1 'Zosia Serif', Georgia, serif; }
 .band a:hover { text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
 .course { position: fixed; z-index: 2147483000; left: 0; right: 0; bottom: 0; height: 20px; pointer-events: none; opacity: 0; transition: opacity .4s; mix-blend-mode: difference; color: #cfcac0; }
@@ -114,7 +114,7 @@ canvas { opacity: 0; transition: opacity .4s; }
 .wake { position: relative; display: block; height: min(86svh, 820px); min-height: 520px; overflow: hidden; background: #0b1020; color: #fdf6e9; font: 400 17px/1.4 'Zosia Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; text-shadow: 0 0 2px rgba(6,9,18,.5), 0 1px 24px rgba(6,9,18,.8); }
 .wake img { object-position: ${KEEP * 100}% ${HORIZON * 100}%; }
 .wake::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(6,9,18,.62), transparent 40%), linear-gradient(to top, rgba(6,9,18,.7), transparent 42%); pointer-events: none; }
-.wake .on, .wake .off { position: absolute; z-index: 1; left: clamp(18px, 5.6vw, 96px); right: clamp(18px, 5.6vw, 96px); }
+.wake .on, .wake .off { position: absolute; z-index: 1; left: 0; width: min(100%, var(--see, 100%)); padding: 0 clamp(18px, 5.6vw, 96px); }
 .wake .on { top: clamp(34px, 8svh, 84px); }
 .wake .off { bottom: clamp(24px, 4.6svh, 46px); display: flex; justify-content: space-between; align-items: end; gap: 1.4em 3em; }
 .wake .k { display: block; font-size: 17px; font-weight: 500; }
@@ -137,6 +137,7 @@ function float(where, html) {
 }
 const water = (root, options) => { if (!still.matches) waters.push(new Water(root.querySelector('canvas'), root.querySelector('img').src, options)); };
 const picture = (name) => `${here}stills/${name}.webp`;
+const safe = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt()};`);
 
 /** Is the page light or dark right now? Its strip of sky should agree. */
 function light() {
@@ -153,9 +154,20 @@ const above = float('above', `<div class="band"><img src="${picture(`band-${hour
   <div class="course" aria-hidden="true"><i></i>${SHIP}</div>`);
 water(above, { horizon: BAND, swell: 1.6 });
 
+let below = null;
+/* A third of the pages are wider than a phone. The sea is as wide as the page; its words stay where they can be seen. */
+function widen() {
+  const seas = [above, below].filter(Boolean).map((r) => r.host.style), page = document.documentElement;
+  for (const s of seas) s.width = '';
+  const w = page.scrollWidth;
+  for (const s of seas) { if (w > page.clientWidth) s.width = `${w}px`; s.setProperty('--see', `${innerWidth}px`); }
+}
+widen();
+addEventListener('load', widen);
+addEventListener('resize', widen);
+
 /* The little ship crosses the bottom of the window as you read. */
 const course = above.querySelector('.course');
-let below = null;
 function steer() {
   const end = document.documentElement.scrollHeight - innerHeight - (below ? below.host.offsetHeight : 0), p = Math.min(1, Math.max(0, scrollY / Math.max(1, end)));
   course.style.setProperty('--p', p.toFixed(4));
@@ -173,13 +185,14 @@ const near = new IntersectionObserver(async ([e]) => {
   try { pages = JSON.parse((await (await fetch(me.pages)).text()).match(/const pages = (\[[\s\S]*?\]);\s*\n/)[1]); } catch { /* the sea alone will do */ }
   const i = pages.findIndex((p) => p.slug === slug), cat = pages[i]?.cat || document.querySelector('meta[name="x-category"]')?.content || '';
   const kind = shipFor(cat);
-  const link = (p, rel, word) => (p ? `<a rel="${rel}" href="${me.page.replace('{slug}', p.slug)}"><span class="k">${word}</span><span class="t">${p.title}</span></a>` : '<span></span>');
+  const link = (p, rel, word) => (p ? `<a rel="${rel}" href="${me.page.replace('{slug}', p.slug)}"><span class="k">${word}</span><span class="t">${safe(p.title)}</span></a>` : '<span></span>');
   const next = pages[i + 1], prev = i > 0 ? pages[i - 1] : null, all = `<a class="all" href="${me.pages}#${slug}">All ${pages.length || ''} pages</a>`;
   below = float('below', `<section class="wake" aria-label="More pages"><img src="${picture(`wake-${kind}${/-am$/.test(slug) ? '-am' : ''}`)}" alt=""><canvas aria-hidden="true"></canvas>
     <div class="on">${link(next, 'next', 'Next')}</div>
     <div class="off">${link(prev, 'prev', 'Previous')}${all}</div></section>`);
   mark.host.remove();
   water(below, { horizon: HORIZON, keep: KEEP });
+  widen();
   steer();
 }, { rootMargin: '0px 0px 1800px 0px' });
 near.observe(mark.host);

@@ -16,7 +16,7 @@ import { m4, v3, DEG, TAU, clamp, lerp } from './math.js';
 const TIERS = {
   high: { fft: 256, seaGrid: [420, 340], env: 1024, dome: 4096, domeTiles: 48, cloudSteps: 44, shadow: 2048, msaa: 4, pixels: 2.3e6, mirror: 0.6, aniso: 8, crowd: 420000 },
   medium: { fft: 256, seaGrid: [300, 260], env: 1024, dome: 2048, domeTiles: 32, cloudSteps: 36, shadow: 1536, msaa: 4, pixels: 1.5e6, mirror: 0.5, aniso: 4, crowd: 220000 },
-  low: { fft: 128, seaGrid: [200, 200], env: 512, dome: 2048, domeTiles: 64, cloudSteps: 28, shadow: 1024, msaa: 0, pixels: 0.85e6, mirror: 0.4, aniso: 2, crowd: 90000 },
+  low: { fft: 128, seaGrid: [200, 200], env: 512, dome: 2048, domeTiles: 64, cloudSteps: 28, shadow: 1024, msaa: 2, pixels: 0.85e6, mirror: 0.4, aniso: 2, crowd: 90000 },
 };
 
 export function guessTier() {
