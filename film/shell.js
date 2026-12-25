@@ -14,7 +14,7 @@ import { Stage, FILM, defaults } from './stage.js';
 import { ENV } from './world.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SIZE = 76, BALL = 26;                                            // CSS px: canvas, and bubble radius
+const SIZE = 80, BALL = 28;                                            // CSS px: canvas, and bubble radius
 
 const host = document.createElement('zosia-bubble');
 const root = host.attachShadow({ mode: 'open' });
@@ -49,11 +49,11 @@ void main(){
     float sh=smoothstep(1.55,1.,length((q+vec2(0.,.022))/R));o=vec4(vec3(0.),sh*sh*.20);return;}
   s*=min(1.,.995/max(r,1e-4));float z=sqrt(max(1.-dot(s,s),0.));
   vec3 n=vec3(s,z),m=vec3(-s,z);
-  float um=texture(filmT,discUV(n)).r*thin,ub=texture(filmT,discUV(vec3(-s.x,s.y,z))).r*thin;
+  float um=texture(filmT,mix(vec2(.5),discUV(n),.62)).r*thin,ub=texture(filmT,mix(vec2(.5),discUV(vec3(-s.x,s.y,z)),.62)).r*thin;   // look closer than usual: it is small
   vec3 F=1.-pow(1.-film(um,z),vec3(5.)),B=1.-pow(1.-film(ub,z),vec3(3.));
   vec3 E=env(reflect(vec3(0,0,-1),n),3.),E2=env(reflect(vec3(0,0,-1),m),3.);
   vec3 c=F*E+B*(1.-F)*E2;float L=dot(c,vec3(.2126,.7152,.0722));
-  c=1.-exp(-c*1.2);
+  c=1.-exp(-c*mix(1.9,1.2,light));
   vec3 T=(1.-F)*(1.-B);float keep=dot(T,vec3(.3333));
   float cov=smoothstep(1.+px,1.-px,r);
   // dark page: mostly light. light page: the film also takes its share out of what is behind it
@@ -62,6 +62,14 @@ void main(){
   float rim=smoothstep(.80,1.,r);al=max(al,rim*.55);
   o=vec4(c*max(al,.35),al)*cov;
 }`;
+
+/** Pages here come in both themes, and some only in one. Ask the page, not the system. */
+function pageIsLight() {
+  const c = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g)?.map(Number) || [];
+  const b = c.length < 3 || c[3] === 0 ? getComputedStyle(document.documentElement).backgroundColor.match(/[\d.]+/g)?.map(Number) || [] : c;
+  if (b.length < 3 || b[3] === 0) return !matchMedia('(prefers-color-scheme: dark)').matches;
+  return b[0] * 0.3 + b[1] * 0.59 + b[2] * 0.11 > 128;
+}
 
 function start() {
   const gl = open(canvas, { alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' });
@@ -73,12 +81,6 @@ function start() {
   s.day = 0.8; stage.bakeSky(3, s.day);
   root.querySelector('i').remove();
 
-  const pageIsLight = () => {
-    const c = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g)?.map(Number) || [];
-    const b = c.length < 3 || c[3] === 0 ? getComputedStyle(document.documentElement).backgroundColor.match(/[\d.]+/g)?.map(Number) || [] : c;
-    if (b.length < 3 || b[3] === 0) return !matchMedia('(prefers-color-scheme: dark)').matches;
-    return b[0] * 0.3 + b[1] * 0.59 + b[2] * 0.11 > 128;
-  };
   let light = pageIsLight(), now = 0, last = 0, thin = 1, y0 = scrollY, puff = 0.4, running = false, tick = 0;
   const depth = () => { const d = document.scrollingElement || document.documentElement, m = d.scrollHeight - innerHeight; return m > 40 ? Math.min(1, Math.max(0, d.scrollTop / m)) : 0; };
 
@@ -116,6 +118,19 @@ function start() {
   go();
 }
 
+/** Near the end of the page, bring up its neighbours. */
+function watchEnd() {
+  let asked = false;
+  const near = () => {
+    const d = document.scrollingElement || document.documentElement;
+    if (asked || d.scrollHeight - d.scrollTop - innerHeight > innerHeight * 1.5) return;
+    asked = true; removeEventListener('scroll', near);
+    import('./more.js').then(m => m.more({ gallery: home, light: pageIsLight })).catch(() => { /* the page is complete without it */ });
+  };
+  addEventListener('scroll', near, { passive: true }); near();
+}
+
 // the page itself comes first
 const idle = window.requestIdleCallback || (f => setTimeout(f, 200));
-if (document.readyState === 'complete') idle(start); else addEventListener('load', () => idle(start), { once: true });
+const begin = () => { idle(start); watchEnd(); };
+if (document.readyState === 'complete') begin(); else addEventListener('load', begin, { once: true });
