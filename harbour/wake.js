@@ -137,7 +137,7 @@ function float(where, html) {
 }
 const water = (root, options) => { if (!still.matches) waters.push(new Water(root.querySelector('canvas'), root.querySelector('img').src, options)); };
 const picture = (name) => `${here}stills/${name}.webp`;
-const safe = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt()};`);
+const safe = (s) => s.replace(/[<>"]/g, (c) => `&#${c.charCodeAt()};`); // titles arrive with their entities already written
 
 /** Is the page light or dark right now? Its strip of sky should agree. */
 function light() {
