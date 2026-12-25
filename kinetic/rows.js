@@ -80,13 +80,15 @@ export class Wall {
   }
 
   // ------------------------------------------------------------- typesetting
+  // `fresh` says that the type has arrived. Nothing is printed before it has.
   layout(fresh) {
     const { box, canvas } = this;
+    if (fresh) { this.typed = true; this.prints = null; }
     this.W = box.clientWidth; this.H = box.clientHeight;
     if (!this.W || !this.H) return;
     this.dpr = Math.min(devicePixelRatio || 1, 2);
     canvas.width = Math.round(this.W * this.dpr); canvas.height = Math.round(this.H * this.dpr);
-    if (fresh || !this.prints) {
+    if (this.typed && !this.prints) {
       for (const r of this.rows) r.lines = this.#breaks(r.title.toUpperCase());
       this.prints = [30, 9].map(h => this.#print(h));
     }

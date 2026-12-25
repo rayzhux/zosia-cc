@@ -23,7 +23,7 @@
     </p>
   </header>
 
-  <div class="desk">
+  <div class="desk" role="search">
   <div class="search-wrap">
     <input type="search" class="search-input" placeholder="Search pages" aria-label="Search pages" id="search" autocomplete="off" spellcheck="false">
   </div>
@@ -59,12 +59,14 @@
   </div>
 
   <p class="empty" hidden></p>
-  <main id="wall">
-    <canvas aria-hidden="true"></canvas>
-    <a href="#" tabindex="-1" aria-hidden="true"></a>
+  <main>
+    <div id="wall">
+      <canvas aria-hidden="true"></canvas>
+      <a href="#" tabindex="-1" aria-hidden="true"></a>
+    </div>
+    <a id="now" href="#" tabindex="-1" aria-hidden="true"><span class="desc"></span><span class="meta"></span></a>
+    <ol class="pages-list" id="list"></ol>
   </main>
-  <a id="now" href="#" tabindex="-1" aria-hidden="true"><span class="desc"></span><span class="meta"></span></a>
-  <ol class="pages-list" id="list"></ol>
 
   <script>
     const pages = [

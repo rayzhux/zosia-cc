@@ -18,7 +18,7 @@ const inks = (L, i) => (L.boat ? [1, 1] : PAIR[L.c] || LOOP[i % 3]);
 export function initFilm(crowd) {
   const root = $('#film'), stage = $('.stage', root), poster = $('.poster', root), lead = $('.lead', root), tag = $('#lang');
   const caps = $$('.cap', root), { T } = crowd, line = lead.textContent;
-  let W, H, F, act = '', said = '', held = false, script = [], clock = 0, boat = null, sailed = 0, eye = null;
+  let W, H, F, size, act = '', said = '', held = false, script = [], clock = 0, boat = null, sailed = 0, eye = null;
   let show = '', take = 0, reel = null, ready = null; // what is playing on request: 'voices' or 'film'
 
   if (!calm.matches) {
@@ -43,7 +43,8 @@ export function initFilm(crowd) {
   function layout() {
     W = stage.clientWidth;
     H = crowd.canvas.clientHeight;
-    crowd.resize(W, H, Math.min(devicePixelRatio || 1, 2));
+    crowd.resize(W, H);
+    size = crowd.n;
     tell(line);
     now.style.fontSize = Math.min(lead.offsetHeight, W * 0.135) + 'px';
     const m = Math.round(Math.max(12, W * 0.018)), floor = calm.matches ? poster.getBoundingClientRect().top - stage.getBoundingClientRect().top : poster.offsetTop;
@@ -332,6 +333,7 @@ export function initFilm(crowd) {
     if (e.button || e.target.closest('a,button,input,.cap') || act !== 'zosia' || show) return;
     press = setTimeout(() => {
       held = true;
+      navigator.vibrate?.(12);
       const half = F.box.w / 2 + 8, x = clamp(e.clientX, half, W - half);
       send(F.solo, { dur: 0.55, spread: 0.12, heat: 0.7, dx: x - W / 2 });
       eye = { x, y: F.mid.y };
@@ -355,7 +357,8 @@ export function initFilm(crowd) {
   let asked = 0;
   function frame(dt, _, rect) {
     const p = -rect.top / H, t = (clock += dt);
-    if (!show && crowd.pace()) relayout();
+    if (t > 0.1) root.classList.add('live');
+    if (!show && crowd.pace() || size !== crowd.n) relayout();
     while (script.length && script[0][0] <= clock) script.shift()[1]();
     if (!held) go(ACTS.findLast(a => p >= a[1])?.[0] || 'zosia');
     caps.forEach((c, i) => c.classList.toggle('on', p > CAPTIONS[i][0] && p < CAPTIONS[i][1]));

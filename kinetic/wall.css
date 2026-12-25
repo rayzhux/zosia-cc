@@ -12,6 +12,7 @@
 :root { --quiet: color-mix(in srgb, var(--ink) 68%, var(--paper)); }
 
 body { min-height: 100vh; }
+main { display: contents; }
 .top { padding: 14px var(--edge) 0; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0 28px; }
 h1 { font-size: 22px; font-weight: 900; font-stretch: 100%; line-height: 1.3; }
 h1 a { text-decoration: none; }
@@ -24,7 +25,7 @@ h1 a:hover { text-decoration: underline; text-decoration-thickness: 3px; }
 .search-wrap { margin: 0 var(--edge); }
 .search-input { display: block; width: 100%; border: 0; border-bottom: 4px solid var(--ink); border-radius: 0; background: none; font-weight: 900; font-stretch: 96%; font-size: clamp(34px, 5.6vw, 88px); line-height: 1.15; padding: .06em 0 .02em; appearance: none; -webkit-appearance: none; }
 .search-input:focus { outline: 0; border-color: var(--red); }
-.search-input::placeholder { color: var(--ink); opacity: .22; }
+.search-input::placeholder { color: var(--ink); opacity: .42; }
 .search-input::-webkit-search-cancel-button { appearance: none; -webkit-appearance: none; }
 
 .bar { padding: 10px var(--edge); }

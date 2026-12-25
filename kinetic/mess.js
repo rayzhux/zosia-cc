@@ -184,6 +184,7 @@ export function initMess(T) {
 
   function draw() {
     ctx.clearRect(0, 0, W, H);
+    if (state === 'wait' && P) return; // about to fall in
     ctx.globalCompositeOperation = 'multiply';
     for (const l of letters) {
       ctx.save();
@@ -199,7 +200,7 @@ export function initMess(T) {
   if (calm.matches) { state = 'tidy'; button.hidden = true; draw(); }
   else {
     rows.forEach(r => r.classList.add('lost'));
-    new IntersectionObserver((e, io) => { if (e[0].isIntersecting) { io.disconnect(); engine().catch(() => { state = 'tidy'; rows.forEach(r => r.classList.remove('lost')); button.hidden = true; }); } }, { rootMargin: '150%' }).observe(root);
+    new IntersectionObserver((e, io) => { if (e[0].isIntersecting) { io.disconnect(); engine().then(() => { frame.still = false; }).catch(() => { state = 'tidy'; rows.forEach(r => r.classList.remove('lost')); button.hidden = true; }); } }, { rootMargin: '150%' }).observe(root);
     scene(root, { frame });
   }
   return { relayout() { layout(); world = null; mouse = null; if (state !== 'wait') { state = 'tidy'; rows.forEach(r => r.classList.remove('lost')); label('Make a mess'); } frame.still = false; draw(); } };

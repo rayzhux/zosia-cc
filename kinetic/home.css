@@ -1,6 +1,6 @@
 /* ------------------------------------------------------------------ the film */
 #film { position: relative; background: #fff; }
-.stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #crowd { position: absolute; inset: 0; width: 100%; height: 100%; }
 .poster {
   position: absolute; left: var(--edge); right: var(--edge);
@@ -10,6 +10,7 @@
 }
 .away .poster { transform: translateY(60%); opacity: 0; pointer-events: none; }
 .lead { grid-area: 1 / 1; font-weight: 900; font-stretch: 96%; line-height: .98; letter-spacing: -.005em; font-size: 2.9vw; text-transform: none; }
+@media (max-width: 560px) { .lead { font-size: 8vw; } }
 .now { grid-area: 1 / 1; align-self: center; font-weight: 900; font-stretch: 100%; line-height: .8; white-space: nowrap; } /* who is speaking */
 .aloud .lead { visibility: hidden; }
 .meta { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 28px; flex-wrap: wrap; margin-top: .5em; font-weight: 600; }
@@ -44,7 +45,7 @@
 .cap {
   position: absolute; left: var(--edge); bottom: calc(var(--edge) * 1.2 + 100lvh - 100svh);
   max-width: min(24em, 100% - var(--edge) * 2);
-  font-weight: 900; font-stretch: 88%; line-height: 1.16; font-size: clamp(25px, 3.5vw, 58px);
+  font-weight: 900; font-stretch: 88%; line-height: 1.16; font-size: clamp(25px, 3.5vw, 58px); text-wrap: balance;
   visibility: hidden; opacity: 0; transform: translateY(.6em);
   transition: transform .5s cubic-bezier(.2, 1, .3, 1), opacity .2s, visibility 0s .2s;
 }
@@ -57,6 +58,9 @@
 
 #lang { position: absolute; left: 0; top: 0; background: #000; color: #fff; padding: .3em .65em; font-size: 15px; font-weight: 700; pointer-events: none; white-space: nowrap; }
 
+/* the stage is set before anybody sees it */
+#film:not(.live) :is(.poster, .cap) { transition: none; }
+
 /* printed: no WebGL, no script, or a visitor who asked for less motion */
 .plain { display: none; }
 .flat .stage { position: relative; height: auto; touch-action: auto; user-select: auto; -webkit-user-select: auto; }
@@ -67,10 +71,12 @@
 #film.flat #crowd { height: 100vh; }
 #film.flat .poster { bottom: auto; top: 100vh; transform: translateY(calc(-100% - var(--edge))); }
 #film.flat .cap:not(.big, .last) { font-size: clamp(22px, 2.6vw, 44px); }
-#film.flat:not(.printed) .plain { display: block; position: absolute; inset: 0 0 auto; font: 900 30vw/1 var(--type); font-stretch: 50%; padding-left: var(--edge); white-space: nowrap; }
+#film.flat:not(.printed) .plain { animation: late 0s 5s both; display: block; position: absolute; inset: 0 0 auto; font: 900 30vw/1 var(--type); font-stretch: 50%; padding-left: var(--edge); white-space: nowrap; }
 #film.flat:not(.printed) .plain::before, #film.flat:not(.printed) .plain::after { content: attr(data-t); position: absolute; left: var(--edge); top: 0; mix-blend-mode: multiply; color: var(--pink); translate: -.012em .008em; }
 #film.flat:not(.printed) .plain::after { color: var(--blue); translate: .014em -.01em; }
 #film.flat:not(.printed) :is(#crowd, .ask, .hold) { display: none; }
+:is(.nojs, .dull) .plain { animation: none !important; }
+@keyframes late { from { visibility: hidden; } }
 #unum.flat { padding-top: 10vh; }
 #unum.flat s.hide { all: unset; font-size: 2em; margin-right: .1em; }
 
@@ -134,7 +140,7 @@ dd { align-self: center; padding-left: 2.4vw; font-size: clamp(17px, 1.75vw, 28p
 
 /* ------------------------------------------------------------- the ambiguity */
 #soul { position: relative; background: #fff; overflow: clip; padding: clamp(56px, 10vh, 120px) var(--edge) clamp(40px, 7vh, 90px); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(28px, 6vh, 64px) 40px; align-items: end; }
-.print { grid-column: 1 / -1; font-weight: 900; font-stretch: 96%; line-height: 1; font-size: clamp(24px, 3.7vw, 70px); }
+.print { grid-column: 1 / -1; font-weight: 900; font-stretch: 96%; line-height: 1; font-size: clamp(min(24px, 5.5vw), 3.7vw, 70px); }
 .print > span { display: block; }
 .print > span + span { margin-top: .32em; }
 /* two readings printed in the same place, one ink each */

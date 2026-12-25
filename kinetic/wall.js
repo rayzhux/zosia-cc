@@ -69,14 +69,13 @@ function choose() {
 
 search.addEventListener('input', choose);
 sort.addEventListener('change', choose);
+function pick(name) {
+  cat = name;
+  for (const c of $$('.chip', chips)) { c.classList.toggle('active', c.dataset.cat === cat); c.setAttribute('aria-pressed', c.dataset.cat === cat); }
+}
 for (const c of $$('.chip', chips)) {
-  c.setAttribute('aria-pressed', c.dataset.cat === 'all');
   if (ink[c.dataset.cat]) paint(c, ink[c.dataset.cat]);
-  c.addEventListener('click', () => {
-    cat = c.dataset.cat;
-    for (const o of $$('.chip', chips)) { o.classList.toggle('active', o === c); o.setAttribute('aria-pressed', o === c); }
-    choose();
-  });
+  c.addEventListener('click', () => { pick(c.dataset.cat); choose(); });
 }
 
 function show(v) {
@@ -100,23 +99,35 @@ addEventListener('keydown', e => {
   if (e.key === 'Enter' && wall.hot && (typing || document.activeElement === document.body)) location.href = wall.hot.url;
 });
 
-// Leaving for a page, the row you picked folds up into that page's I.
-addEventListener('pageswap', e => {
-  if (!e.viewTransition || view !== 'wall') return;
-  Object.assign(wall.link.style, { viewTransitionName: 'zosia-i', background: '#000' });
+// Leaving for a page, the row you picked folds up into that page's I. Going
+// back, the I opens into the row again.
+const fold = on => Object.assign(wall.link.style, on ? { viewTransitionName: 'zosia-i', background: '#000' } : { viewTransitionName: '', background: '' });
+addEventListener('pageswap', e => { if (e.viewTransition && view === 'wall') fold(true); });
+addEventListener('pageshow', () => fold(false));
+addEventListener('pagereveal', e => {
+  if (!e.viewTransition || view !== 'wall' || !wall.prints) return;
+  fold(true);
+  e.viewTransition.finished.catch(() => {}).then(() => fold(false));
 });
-addEventListener('pageshow', () => Object.assign(wall.link.style, { viewTransitionName: '', background: '' }));
 
-// Coming back from a page, the wall is open where you left it.
+// A page's I brings you to that page on the wall. The browser's back button
+// finds the whole wall as you left it.
 let from = '';
 try { from = new URL(document.referrer).pathname; } catch { /* no referrer */ }
+try {
+  addEventListener('pagehide', () => sessionStorage.setItem('zosia-wall', JSON.stringify([wall.hot?.url, search.value, sort.value, cat])));
+  if (performance.getEntriesByType('navigation')[0]?.type === 'back_forward') [from, search.value, sort.value, cat] = JSON.parse(sessionStorage.getItem('zosia-wall')) || [from, '', 'newest', 'all'];
+} catch { /* no storage in here */ }
 
+pick(cat);
 choose();
 show(document.documentElement.dataset.view);
+let opened = false;
 loadRows(rows, () => {
-  const first = !wall.prints, back = rows.findIndex(r => r.url === from);
-  if (view === 'wall') wall.layout(true);
-  if (!first) return;
+  wall.layout(true);
+  if (opened) return;
+  opened = true;
+  const back = wall.shown.findIndex(r => r.url === from);
   if (back >= 0) wall.aim(back);
   else if (view === 'wall' && !calm.matches && !search.value) wall.tour();
 });

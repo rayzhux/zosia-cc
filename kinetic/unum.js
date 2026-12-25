@@ -11,12 +11,13 @@ const inks = (L, i) => PAIR[i % 3];
 
 export function initUnum(crowd) {
   const root = $('#unum'), stage = $('.stage', root), end = $('.end', root), caps = $$('.cap', root), { T } = crowd;
-  let W, H, F, act = '', crew = [], fall = null, shake = 0, t = 0;
+  let W, H, F, size, act = '', crew = [], fall = null, shake = 0, t = 0;
 
   function layout() {
     W = stage.clientWidth;
     H = stage.clientHeight;
-    crowd.resize(W, H, Math.min(devicePixelRatio || 1, 2));
+    crowd.resize(W, H);
+    size = crowd.n;
     const tall = W / H < 0.85, m = Math.round(Math.max(12, W * 0.018)), foot = H - end.offsetTop + m;
     const own = letters => { for (const l of letters) if (l.c === 'I') l.black = true; return letters; };
     const block = (rows, x, y, w, h) => {
@@ -87,7 +88,7 @@ export function initUnum(crowd) {
   function frame(dt, _, rect) {
     const p = -rect.top / H;
     t += dt;
-    if (crowd.pace()) { layout(); act = ''; }
+    if (crowd.pace() || size !== crowd.n) { layout(); act = ''; }
     go(ACTS.findLast(a => p >= a[1])[0]);
     const at = ACTS.findIndex(a => a[0] === act);
     caps.forEach((c, i) => c.classList.toggle('on', i === at && (i > 0 || p > -0.35)));

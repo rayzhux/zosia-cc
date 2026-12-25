@@ -70,7 +70,7 @@ export class Crowd {
     this.hand = { x: -1e4, y: -1e4, v: 0 };
     this.shout = 2;
     this.tongue = -1;                               // the one language everybody is speaking, if any
-    this.late = 16; this.frames = this.eased = 0;   // how well we are keeping up
+    this.late = 16; this.watched = this.eased = 0;  // how well we are keeping up
     this.tilt = 0;                                  // turns every word at once
     this.shift = Array.from({ length: 32 }, () => [0, 0]); // whole letters can bob or sail
     this.flow = new Float32Array(GX * GY * 2);
@@ -147,7 +147,7 @@ export class Crowd {
     gl.clearColor(1, 1, 1, 1);
   }
 
-  resize(W, H, dpr) {
+  resize(W, H, dpr = Math.min(devicePixelRatio || 1, !this.eased ? 2 : W < 700 ? 1.5 : 1)) {
     Object.assign(this, { W, H, dpr });
     this.canvas.width = Math.round(W * dpr);
     this.canvas.height = Math.round(H * dpr);
@@ -156,15 +156,16 @@ export class Crowd {
   }
 
   // Slower machines get fewer pixels first, then fewer words. True means the
-  // formations have to be set again.
+  // formations have to be set again. A steady 30 a second is left alone: that is
+  // a phone saving its battery, and it looks fine.
   pace() {
-    const now = performance.now(), d = now - this.seen;
+    const now = performance.now(), d = now - this.seen, ms = Math.min(d, 60); // one hiccup is no reason
     this.seen = now;
-    if (!(d < 200)) return false;
-    this.late += (d - this.late) * 0.03;
-    if (++this.frames < 80 || this.late < 25 || this.eased > 2) return false;
-    this.frames = 0;
-    if (!this.eased++ && this.dpr > 1) { this.resize(this.W, this.H, 1); return false; }
+    if (!(d < 1000)) return false; // nobody was looking
+    this.late += (ms - this.late) * (ms / 500);
+    if ((this.watched += d) < 2200 || this.late < 38 || this.eased > 2) return false;
+    this.watched = 0;
+    if (!this.eased++ && this.dpr > 1) { this.resize(this.W, this.H); return false; }
     this.n = Math.round(this.n * 0.62);
     this.byInk = this.byInk.map(p => p.filter(i => i < this.n));
     return true;
