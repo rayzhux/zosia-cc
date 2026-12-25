@@ -111,7 +111,7 @@ function live(gl, sim, stage, pr, s) {
   if (calm) {
     const still = () => { thin = want(); puff = 0; light = pageIsLight(); paint(); };
     still(); addEventListener('scroll', () => requestAnimationFrame(still), { passive: true });
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', still);
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setTimeout(still, 400));
     return;
   }
   const go = () => { if (!running && !document.hidden) { running = true; last = performance.now(); requestAnimationFrame(frame); } };

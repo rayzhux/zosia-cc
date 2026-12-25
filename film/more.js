@@ -60,7 +60,8 @@ time{display:block;margin-top:5px;font-size:max(13px,.68em);color:var(--d)}
 .plain ul{padding:16px clamp(18px,4vw,64px) 70px}.plain li{position:static;text-align:left;border-top:1px solid color-mix(in srgb,var(--k) 25%,transparent)}.plain li a{padding:16px 0;font-size:21px;position:relative}
 @media print{:host{display:none}}
 </style><div><header><h2></h2><a></a></header><ul></ul></div>`;
-  host.classList.toggle('light', light());
+  const dark = matchMedia('(prefers-color-scheme: dark)'), tint = () => host.classList.toggle('light', light());
+  tint(); dark.addEventListener('change', () => setTimeout(tint, 400));    // the page may fade from one to the other
   root.querySelector('h2').textContent = found.same ? `More in ${found.me.label}` : 'Pages nearby';
   Object.assign(root.querySelector('header a'), { href: gallery, textContent: 'All pages' });
   const ul = root.querySelector('ul'), day = 864e5;
@@ -82,7 +83,7 @@ time{display:block;margin-top:5px;font-size:max(13px,.68em);color:var(--d)}
   const stage = new Stage(gl, sim, { skyW: 512, shoreW: 2048, scene: false }), foam = new Foam(gl, stage, 16), s = defaults();
   s.ships.set([-0.16, 0.10, 0, 1, 0.14, 0.055, 1, -1, 0.3, 0.035, 2, -1]);
   const pace = new Pace(0.5);
-  let W = 0, H = 0, dpr = 1, narrow = false, now = 0, last = 0, seen = false, going = false;
+  let W = 0, H = 0, dpr = 1, narrow = false, now = 0, last = 0, tick = 0, seen = false, going = false;
 
   function layout() {
     W = ul.clientWidth; narrow = W < 700; dpr = Math.min(devicePixelRatio || 1, 2) * pace.scale;
@@ -124,6 +125,7 @@ time{display:block;margin-top:5px;font-size:max(13px,.68em);color:var(--d)}
     requestAnimationFrame(frame);
     const raw = (t - last) / 1000, dt = Math.min(0.05, raw); last = t;
     if (dt <= 0) return;
+    if (++tick % 60 === 0) tint();                                     // some pages have a switch of their own
     if (pace.tick(raw)) { if (pace.hopeless) { plain(); return; } layout(); }
     if (Math.random() < dt * 1.6) { const a = Math.random() * 6.28; sim.poke(0.5 + Math.cos(a) * 0.2, 0.5 + Math.sin(a) * 0.2, -Math.sin(a) * 0.7, Math.cos(a) * 0.7, { r: 0.07 }); }
     sim.step(dt); paint(dt);
@@ -140,8 +142,9 @@ time{display:block;margin-top:5px;font-size:max(13px,.68em);color:var(--d)}
   document.fonts.ready.then(() => { layout(); if (calm && seen) paint(0.001); });
   addEventListener('resize', () => { if (ul.clientWidth !== W) { layout(); if (calm) paint(0.001); } });
   document.addEventListener('visibilitychange', go);
+  if (calm) dark.addEventListener('change', () => setTimeout(go, 420));
   whenCompiled(gl, () => {
     stir();
-    new IntersectionObserver(e => { seen = canvas.isConnected && e.at(-1).isIntersecting; host.classList.toggle('light', light()); go(); }, { rootMargin: '80px' }).observe(host);
+    new IntersectionObserver(e => { seen = canvas.isConnected && e.at(-1).isIntersecting; tint(); go(); }, { rootMargin: '80px' }).observe(host);
   }, plain);
 }
