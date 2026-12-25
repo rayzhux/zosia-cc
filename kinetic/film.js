@@ -2,6 +2,8 @@
 // Gdańsk, she becomes everyone, and inside all of that there is one voice.
 
 import { $, $$, calm, clamp, fitWord, justify, scene, smooth, span, touch, trace } from './kit.js';
+import { kind, shoot } from './reel.js';
+import { Voices } from './voices.js';
 
 // Where each act begins, in window heights of scroll.
 const ACTS = [['zosia', 0], ['gdansk', 0.5], ['everyone', 1.7], ['one', 2.7]];
@@ -15,8 +17,9 @@ const inks = (L, i) => (L.boat ? [1, 1] : PAIR[L.c] || LOOP[i % 3]);
 
 export function initFilm(crowd) {
   const root = $('#film'), stage = $('.stage', root), poster = $('.poster', root), lead = $('.lead', root), tag = $('#lang');
-  const caps = $$('.cap', root), { T } = crowd;
-  let W, H, F, act = '', said = '', held = false, script = [], clock = 0, boat = null, sailed = 0, eye = null, dpr = 0;
+  const caps = $$('.cap', root), { T } = crowd, line = lead.textContent;
+  let W, H, F, act = '', said = '', held = false, script = [], clock = 0, boat = null, sailed = 0, eye = null;
+  let show = '', take = 0, reel = null, ready = null; // what is playing on request: 'voices' or 'film'
 
   if (!calm.matches) {
     root.classList.remove('flat');
@@ -31,14 +34,18 @@ export function initFilm(crowd) {
     return rows.flatMap((r, i) => fitWord(T, r, x, y + i * (rh + g), w, rh));
   };
   // Whatever is written here, the I in it is black. 我 is I too.
-  const own = letters => { for (const l of letters) if (l.c === 'I' || l.c === '我') l.black = true; return letters; };
+  const spellOut = letters => {
+    for (const l of letters) if (l.c === 'I' || l.c === '我') l.black = true;
+    return Object.assign(crowd.compose(letters, inks), { I: letters.find(l => l.black) });
+  };
+  const tell = text => { lead._words = text.split(' '); justify(lead, W < 560 ? 3 : W < 900 ? 2 : 1); };
 
   function layout() {
     W = stage.clientWidth;
     H = crowd.canvas.clientHeight;
-    dpr = Math.min(devicePixelRatio || 1, 2);
-    crowd.resize(W, H, dpr);
-    justify(lead, W < 560 ? 3 : W < 900 ? 2 : 1);
+    crowd.resize(W, H, Math.min(devicePixelRatio || 1, 2));
+    tell(line);
+    now.style.fontSize = Math.min(lead.offsetHeight, W * 0.135) + 'px';
     const m = Math.round(Math.max(12, W * 0.018)), floor = calm.matches ? poster.getBoundingClientRect().top - stage.getBoundingClientRect().top : poster.offsetTop;
     const hero = [m, m, W - 2 * m, Math.max(160, floor - m * 2)];
     const ih = H * (tall() ? 0.6 : 0.76), iw = Math.min(ih * 0.27, W * 0.42);
@@ -46,13 +53,13 @@ export function initFilm(crowd) {
     const sh = hero[3] * (tall() ? 0.8 : 0.94), solo = { ...bar, w: Math.min(sh * 0.27, W * 0.42), h: sh };
     solo.x = (W - solo.w) / 2; solo.y = m + (hero[3] - sh) / 2;
     const make = {
-      zosia: () => crowd.compose((F.letters = own(block(tall() ? ['ZO', 'SIA'] : ['ZOSIA'], ...hero))), inks),
+      zosia: () => spellOut(block(tall() ? ['ZO', 'SIA'] : ['ZOSIA'], ...hero)),
       we: () => crowd.compose(block(tall() ? ['W', 'E'] : ['WE'], ...hero), inks),
       clash: () => crowd.compose(tall() ? block(['W', 'E'], m, m + hero[3] * 0.24, hero[2], hero[3] * 0.52, -0.3) : block(['WE'], W * 0.27, m, W * 0.46, hero[3]), inks),
       one: () => crowd.compose([bar], inks),
       solo: () => crowd.compose([solo], inks),
       gdansk: () => {
-        const letters = block(tall() ? ['GDA', 'ŃSK'] : ['GDAŃSK'], m, H * (tall() ? 0.08 : 0.16), W - 2 * m, H * (tall() ? 0.5 : 0.5), 0.24);
+        const letters = block(tall() ? ['GDA', 'ŃSK'] : ['GDAŃSK'], m, H * (tall() ? 0.08 : 0.16), W - 2 * m, H * 0.5, 0.24);
         boat = launch(letters.find(l => l.c === 'Ń'));
         boat.group = letters.length;
         return crowd.compose([...letters, boat], inks);
@@ -90,32 +97,34 @@ export function initFilm(crowd) {
 
   // ------------------------------------------------------------------- the acts
   const at = (t, fn) => { script.push([clock + t, fn]); script.sort((a, b) => a[0] - b[0]); };
+  // Sends the crowd somewhere. With motion off, they are simply there.
+  const send = (S, how = {}) => {
+    crowd.form(S, calm.matches ? { instant: true, dx: how.dx } : how);
+    if (calm.matches) crowd.render();
+  };
+  const word = () => (said ? spell(said) : F.zosia);
 
   function intro() {
-    F.we; F.clash; F.solo; F.zosia; // set all the type before anything moves
+    F.we; F.clash; F.solo; word(); // set all the type before anything moves
     crowd.arrive();
     crowd.form(F.we, { dur: 1, spread: 0.6 });
     act = 'intro';
+    script = [];
     at(2.0, () => crowd.form(F.clash, { dur: 0.3, spread: 0.02, heat: 0 }));
     at(2.24, () => { crowd.hit(F.mid.x, F.mid.y, 2600); crowd.form(F.solo, { dur: 0.85, spread: 0.2 }); });
-    at(3.9, () => open(1000));
-    at(7.2, () => { F.gdansk; });
-    at(7.8, () => { F.everyone; });
-    at(8.4, () => { F.one; });
-  }
-  const word = () => (said ? spell(said) : F.zosia);
-  function open(force) {
-    act = 'zosia';
-    if (force) crowd.hit(F.mid.x, F.mid.y, force);
-    crowd.form(word(), { dur: 0.9, spread: 0.32, from: F.mid });
-    root.classList.add('ready');
+    at(3.9, () => {
+      act = 'zosia';
+      crowd.hit(F.mid.x, F.mid.y, 1000);
+      crowd.form(word(), { dur: 0.9, spread: 0.32, from: F.mid });
+    });
   }
 
   function go(next) {
-    if (act === 'intro') { if (next === 'zosia') return; script = []; root.classList.add('ready'); }
-    if (next === act) return;
+    if (act === 'intro' && next === 'zosia' || next === act) return;
+    if (show) end(true);
     const back = ACTS.findIndex(a => a[0] === next) < ACTS.findIndex(a => a[0] === act);
     act = next;
+    script = [];
     sailed = 0;
     if (next === 'zosia') crowd.form(word(), { dur: 0.9, spread: 0.25 });
     if (next === 'gdansk') { crowd.form(F.gdansk, { dur: 0.8, spread: 0.3 }); castOff(); }
@@ -135,7 +144,7 @@ export function initFilm(crowd) {
     for (const [i, x, y] of boat.crew) { crowd.tx[i] = x + way; crowd.ty[i] = y + rock + Math.sin(t * 1.9 + (x + way) * 0.012) * 5; }
   }
 
-  // ---------------------------------------------------------------- the visitor
+  // --------------------------------------------------------------- your own name
   const spelled = new Map();
   function spell(text) {
     if (!spelled.has(text)) {
@@ -143,7 +152,7 @@ export function initFilm(crowd) {
       const per = Math.max(2, Math.min(n, Math.round(Math.sqrt((n * w) / h) * 1.7)));
       if (t.includes(' ') && n > per) rows.push(...t.split(' ').filter(Boolean));
       else for (let i = 0; i < n; i += per) rows.push(t.slice(i, i + per).trim());
-      spelled.set(text, crowd.compose(own(block(rows, x, y, w, h)), inks));
+      spelled.set(text, spellOut(block(rows, x, y, w, h)));
     }
     return spelled.get(text);
   }
@@ -157,61 +166,174 @@ export function initFilm(crowd) {
       l.onload = l.onerror = ok;
       document.head.append(l);
     });
-    han.then(() => Promise.all(['"Noto Sans SC"', '"Zosia Han"'].map(f => document.fonts.load(`900 40px ${f}`, text)))).then(([f]) => { if (f.length && said === text) { spelled.delete(text); if (act === 'zosia') crowd.form(word(), { dur: 0.5, spread: 0.1, heat: 0.3 }); } }).catch(() => {});
+    han.then(() => Promise.all(['"Noto Sans SC"', '"Zosia Han"'].map(f => document.fonts.load(`900 40px ${f}`, text)))).then(([f]) => { if (f.length && said === text) { spelled.delete(text); if (act === 'zosia') send(word(), { dur: 0.5, spread: 0.1, heat: 0.3 }); } }).catch(() => {});
   }
   function say(text) {
+    if (show) end(true);
     said = [...text.replace(/\s+/g, ' ')].slice(0, 24).join('').trimStart();
     const self = /[iı我]/i.test(said), name = said.trim().toUpperCase();
     hint.textContent = name ? (self ? `There is an I in ${name}.` : `There is no I in ${name}.`) : ask0;
     if (box.value.trim() !== said.trim()) box.value = said;
     form.classList.toggle('said', !!name);
+    ready = null;
+    tools[2].textContent = 'Save film';
     chinese(said);
     try { history.replaceState(null, '', name ? link() : location.pathname); } catch { /* not allowed inside some frames */ }
-    if (act === 'intro') script = [];
-    if (act === 'intro' || act === 'zosia') { act = 'zosia'; root.classList.add('ready'); crowd.form(word(), { dur: 0.6, spread: 0.15, heat: 0.7 }); }
+    if (act === 'intro') { script = []; act = 'zosia'; }
+    if (act === 'zosia') send(word(), { dur: 0.6, spread: 0.15, heat: 0.7 });
   }
-
-  // Send it to someone.
   const link = () => `${location.pathname}?say=${encodeURIComponent(said.trim())}`;
   const hint = $('.hint', root), ask0 = hint.textContent, form = $('.ask', root), box = $('input', form), tools = $$('button', form);
-  box.addEventListener('input', () => { if (!touch.matches) say(box.value); });
-  form.addEventListener('submit', e => { e.preventDefault(); box.blur(); if (touch.matches) at(0.4, () => { crowd.hit(F.mid.x, F.mid.y, 900); say(box.value); }); });
+  box.addEventListener('input', () => { if (!touch.matches || calm.matches) say(box.value); });
+  form.addEventListener('submit', e => { // on a phone the keyboard leaves first, then the crowd moves
+    e.preventDefault();
+    box.blur();
+    if (touch.matches && !calm.matches) at(0.4, () => { crowd.hit(F.mid.x, F.mid.y, 900); say(box.value); });
+  });
+  addEventListener('keydown', e => {
+    const on = e.target.closest?.('input,textarea') || (/^( |Enter)$/.test(e.key) && e.target.closest?.('a,button'));
+    if (on || e.ctrlKey || e.metaKey || e.altKey || !(act === 'zosia' || act === 'intro') || scrollY > innerHeight * 0.45) return;
+    if (e.key === 'Escape' && (show || said)) show ? end() : say('');
+    else if (e.key === 'Backspace' && said) { e.preventDefault(); say(said.slice(0, -1)); }
+    else if (e.key.length === 1 && (e.key !== ' ' || said)) { e.preventDefault(); say(said + e.key); }
+  });
+
+  // ----------------------------------------------------------------- to send on
   tools[0].addEventListener('click', async () => {
     const url = new URL(link(), location.origin).href;
     if (touch.matches && navigator.share) return navigator.share({ url }).catch(() => {});
     try { await navigator.clipboard.writeText(url); flash(tools[0], 'Copied'); } catch { hint.textContent = url; }
   });
-  tools[1].addEventListener('click', () => picture(async blob => {
-    const file = new File([blob], `${said.trim().replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '') || 'zosia'}.png`, { type: 'image/png' });
-    if (touch.matches && navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {});
+  tools[1].addEventListener('click', () => {
+    if (show) end(true);
+    if (act === 'intro') { script = []; act = 'zosia'; }
+    const { dpr } = crowd, big = Math.max(dpr, Math.min(1800 / W, 4000 / H)), s = sheet(big);
+    crowd.form(word(), { instant: true }); // nobody blinks
+    crowd.wave.a = 0;
+    crowd.resize(W, H, big);
+    crowd.render(); // drawn and copied in one breath, before the browser clears it
+    s.draw(true);
+    crowd.resize(W, H, dpr);
+    crowd.render();
+    s.out.toBlob(b => hand(new File([b], `${slug()}.png`, { type: b.type })));
+  });
+  // The film is the whole story again, with your name at the end of it.
+  tools[2].hidden = !kind || calm.matches;
+  tools[2].addEventListener('click', () => {
+    if (ready) return hand(ready);
+    if (show) end(true);
+    show = 'film';
+    const s = sheet(Math.min(crowd.dpr, 1920 / W)), mine = ++take;
+    tools[2].disabled = true;
+    tools[2].textContent = 'Filming';
+    intro();
+    s.draw();
+    reel = { ...s, stop: shoot(s.out) };
+    at(7.8, async () => {
+      const film = reel.stop();
+      reel = null;
+      const b = await film;
+      if (mine !== take) return;
+      end(true);
+      const file = new File([b], `${slug()}.${b.type.split('/')[1]}`, { type: b.type });
+      if (canSend(file)) { ready = file; tools[2].textContent = 'Send film'; } else hand(file); // sharing needs a fresh tap
+    });
+  });
+  const slug = () => said.trim().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'zosia';
+  const canSend = file => touch.matches && !!navigator.canShare?.({ files: [file] });
+  function hand(file) {
+    if (canSend(file)) return navigator.share({ files: [file] }).catch(() => {});
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
+    a.href = URL.createObjectURL(file);
     a.download = file.name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 9e3);
-  }));
+  }
   const flash = (b, text) => { const was = b.textContent; b.textContent = text; setTimeout(() => { b.textContent = was; }, 1600); };
-  function picture(done) {
-    const [m, y, , h] = F.hero, foot = Math.max(30, W * 0.045), out = document.createElement('canvas'), g = out.getContext('2d');
-    out.width = W * crowd.dpr; out.height = (y + h + foot + m) * crowd.dpr;
-    crowd.render(); // drawn and copied in one breath, before the browser clears it
-    g.fillStyle = '#fff'; g.fillRect(0, 0, out.width, out.height);
-    g.drawImage(crowd.canvas, 0, 0);
-    g.scale(crowd.dpr, crowd.dpr);
-    g.fillStyle = '#fff'; g.fillRect(0, y + h + 2, W, foot + m);
-    g.fillStyle = '#000'; g.font = `900 ${foot * 0.62}px "Zosia Gothic"`; g.textBaseline = 'alphabetic';
-    g.fillText('zosia.cc', m, y + h + foot * 0.86);
-    out.toBlob(done, 'image/png');
+
+  // What leaves the page: the name, whether there is an I in it, and an address.
+  function sheet(scale) {
+    const [x, y, w, h] = F.hero, out = document.createElement('canvas'), g = out.getContext('2d', { alpha: false });
+    const text = hint.textContent, face = n => `900 ${n}px "Zosia Gothic"`, even = v => Math.round((v * scale) / 2) * 2;
+    g.font = face(100);
+    const big = Math.min((100 * w) / g.measureText(text).width, h * 0.2), small = Math.max(16, W * 0.018), top = y + h;
+    out.width = even(W);
+    out.height = even(top + big * 1.12 + small * 1.5 + y);
+    return { out, draw(named) {
+      g.setTransform(scale, 0, 0, scale, 0, 0);
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, W, H * 2);
+      g.drawImage(crowd.canvas, 0, 0, W, H);
+      if (!named) return;
+      g.fillRect(0, top + 3, W, H);
+      g.fillStyle = '#000';
+      g.font = face(big);
+      g.fillText(text, x, top + big);
+      g.font = face(small);
+      g.fillText('zosia.cc', x, top + big * 1.12 + small * 1.2);
+    } };
   }
 
+  // ------------------------------------------------------------------- out loud
+  const voices = new Voices(T.voices), hear = $('.hear', root), now = $('.now', root), hear0 = hear.textContent;
+  voices.ready(() => { hear.hidden = false; });
+  hear.addEventListener('click', () => {
+    if (show === 'voices') return end();
+    if (show) end(true);
+    if (act === 'intro') { script = []; act = 'zosia'; send(word()); }
+    if (act !== 'zosia') return;
+    show = 'voices';
+    const mine = ++take;
+    hear.textContent = 'Stop';
+    root.classList.add('aloud');
+    voices.play({
+      we(i, k) { // everyone answers in the language of whoever is speaking, a little louder every time
+        now.textContent = T.voices[i].l;
+        crowd.tongue = i;
+        crowd.shout = 5.5;
+        if (calm.matches) { crowd.speak(9); crowd.render(); }
+        else crowd.hit(F.mid.x, F.mid.y, 140 + k * 60, 900);
+      },
+      quiet() {
+        now.textContent = '';
+        crowd.tongue = -1;
+        send(F.solo, { dur: 0.7, spread: 0.2, heat: 0.7 });
+      },
+      one(v) {
+        crowd.shout = 5.5;
+        root.classList.remove('aloud');
+        if (/zosia/i.test(v.name + v.voiceURI)) tell('That voice came with your device. Her name is Zosia.');
+        else if (/zofia/i.test(v.name)) tell('That voice is called Zofia. Zosia is short for Zofia.');
+      },
+    }).then(() => setTimeout(() => { if (mine === take) end(); }, 3800));
+  });
+  function end(moving) {
+    take++;
+    if (show === 'voices') {
+      voices.stop();
+      crowd.tongue = -1;
+      root.classList.remove('aloud');
+      hear.textContent = hear0;
+      now.textContent = '';
+      tell(line);
+    } else {
+      reel?.stop(false);
+      reel = null;
+      tools[2].disabled = false;
+      tools[2].textContent = 'Save film';
+    }
+    show = '';
+    if (!moving) send(word(), { dur: 0.9, spread: 0.3, from: F.mid });
+  }
+
+  // -------------------------------------------------------------- press and hold
   let press = 0;
   stage.addEventListener('pointerdown', e => {
-    if (e.button || e.target.closest('a,button,input') || act !== 'zosia') return;
+    if (e.button || e.target.closest('a,button,input,.cap') || act !== 'zosia' || show) return;
     press = setTimeout(() => {
       held = true;
-      root.classList.add('held');
       const half = F.box.w / 2 + 8, x = clamp(e.clientX, half, W - half);
-      crowd.form(F.solo, { dur: 0.55, spread: 0.12, heat: 0.7, dx: x - W / 2 });
+      send(F.solo, { dur: 0.55, spread: 0.12, heat: 0.7, dx: x - W / 2 });
       eye = { x, y: F.mid.y };
     }, touch.matches ? 180 : 60);
   });
@@ -219,30 +341,21 @@ export function initFilm(crowd) {
     clearTimeout(press);
     if (!held) return;
     held = false;
-    root.classList.remove('held');
     if (act !== 'zosia') return;
     crowd.hit(eye.x, eye.y, 1500);
-    crowd.form(word(), { dur: 0.9, spread: 0.3, from: eye });
+    send(word(), { dur: 0.9, spread: 0.3, from: eye });
   };
   addEventListener('pointerup', release);
   addEventListener('pointercancel', release);
   addEventListener('blur', release);
   stage.addEventListener('contextmenu', e => { if (held) e.preventDefault(); });
-
   crowd.listen(stage);
-
-  addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,textarea') || !(act === 'zosia' || act === 'intro') || scrollY > innerHeight * 0.45) return;
-    if (e.key === 'Escape' && said) say('');
-    else if (e.key === 'Backspace' && said) { e.preventDefault(); say(said.slice(0, -1)); }
-    else if (e.key.length === 1 && (e.key !== ' ' || said)) { e.preventDefault(); say(said + e.key); }
-  });
 
   // -------------------------------------------------------------------- the reel
   let asked = 0;
   function frame(dt, _, rect) {
     const p = -rect.top / H, t = (clock += dt);
-    if (crowd.pace()) relayout();
+    if (!show && crowd.pace()) relayout();
     while (script.length && script[0][0] <= clock) script.shift()[1]();
     if (!held) go(ACTS.findLast(a => p >= a[1])?.[0] || 'zosia');
     caps.forEach((c, i) => c.classList.toggle('on', p > CAPTIONS[i][0] && p < CAPTIONS[i][1]));
@@ -255,8 +368,9 @@ export function initFilm(crowd) {
     for (let g = 0; g < 12; g++) crowd.shift[g][1] = act === 'gdansk' ? Math.sin(t * 1.5 + g * 0.85) * H * 0.007 * smooth(sailed / 2) : crowd.shift[g][1] * 0.9;
     if (act === 'gdansk') sail(dt, p, t);
 
-    crowd.speak(dt, act === 'zosia' && !held && !said && F.letters?.find(l => l.black));
-    crowd.push(dt, (act === 'zosia' || act === 'gdansk') && !held);
+    if (show === 'voices') crowd.speak(crowd.shout > 4 ? dt * 4 : 0, crowd.tongue < 0 ? F.box : word().I || { ...F.mid, w: 0, h: 0 });
+    else crowd.speak(dt, act === 'zosia' && !held && word().I);
+    crowd.push(dt, (act === 'zosia' || act === 'gdansk') && !held && show !== 'film');
     if (!touch.matches && (asked -= dt) < 0) { asked = 0.12; name(p); }
 
     // into the letter
@@ -267,6 +381,7 @@ export function initFilm(crowd) {
 
     crowd.step(dt);
     crowd.render();
+    reel?.draw(act === 'zosia');
   }
 
   // Rest on a word and it tells you whose it is.
@@ -282,27 +397,31 @@ export function initFilm(crowd) {
   const start = -root.getBoundingClientRect().top / H, asked4 = new URLSearchParams(location.search).get('say');
   if (calm.matches) still();
   else {
-    if (start < 0.3) intro();
-    else { crowd.arrive(); root.classList.add('ready'); }
-    scene(root, { frame, enter() { if (crowd.canvas.parentNode !== stage) { crowd.move(stage); act = ''; } } });
+    if (start < 0.3) {
+      intro();
+      // the next scenes are set while nobody is looking
+      at(7.2, () => { F.gdansk; });
+      at(7.8, () => { F.everyone; });
+      at(8.4, () => { F.one; });
+    } else crowd.arrive();
+    scene(root, { frame, enter() { if (crowd.canvas.parentNode !== stage) { crowd.move(stage); act = ''; } }, leave() { if (show) end(true); } });
   }
   if (asked4) { const playing = act; act = ''; say(asked4); act = playing; if (calm.matches) still(); }
 
   // Motion off: the same poster, printed once.
   function still() {
-    root.classList.add('ready');
-    crowd.form(word(), { instant: true });
-    crowd.render();
+    act = 'zosia';
+    send(word());
   }
 
   function relayout() {
+    if (show) end(true);
     layout();
     spelled.clear();
     if (calm.matches) return still();
-    const now = act;
+    const was = act;
     act = '';
-    script = [];
-    go(now === 'intro' ? 'zosia' : now || 'zosia');
+    go(was === 'intro' ? 'zosia' : was || 'zosia');
   }
   return { say, relayout };
 }

@@ -69,6 +69,7 @@ export class Crowd {
     this.pointer = { x: -1e4, y: -1e4, r: 120, p: 0 };
     this.hand = { x: -1e4, y: -1e4, v: 0 };
     this.shout = 2;
+    this.tongue = -1;                               // the one language everybody is speaking, if any
     this.late = 16; this.frames = this.eased = 0;   // how well we are keeping up
     this.tilt = 0;                                  // turns every word at once
     this.shift = Array.from({ length: 32 }, () => [0, 0]); // whole letters can bob or sail
@@ -360,14 +361,23 @@ export class Crowd {
   speak(dt, I) {
     this.shout -= dt;
     if (this.shout < 0 && I) this.shout = 5.5;
-    const s = I && this.shout > 4 ? (5.5 - this.shout) / 1.5 : 1;
-    Object.assign(this.wave, { x: I ? I.x + I.w / 2 : 0, y: I ? I.y + I.h / 2 : 0, r: s * Math.hypot(this.W, this.H), a: s < 1 ? 0.6 * (1 - s) : 0 });
+    const s = I && this.shout > 4 ? (5.5 - this.shout) / 1.5 : 1, r = s * Math.hypot(this.W, this.H);
+    Object.assign(this.wave, { x: I ? I.x + I.w / 2 : 0, y: I ? I.y + I.h / 2 : 0, r, a: s < 1 ? 0.6 * (1 - s) : 0 });
+    if (this.tongue >= 0) this.#babel(r);
+  }
+
+  // Whoever the wave has reached answers in the language of the moment. The word
+  // takes the place it is given, wide or narrow.
+  #babel(r) {
+    const { x, y, n, wave: { x: X, y: Y }, word, next, tongue } = this;
+    for (let i = 0; i < n; i++) if ((x[i] - X) ** 2 + (y[i] - Y) ** 2 < r * r) word[i] = next[i] = tongue;
   }
 
   // There is one crowd. It plays wherever it is on.
   move(stage) {
     if (this.canvas.parentNode !== stage) stage.prepend(this.canvas);
     this.voice = null;
+    this.tongue = -1;
     this.dark = false;
     this.tilt = 0;
     this.cam.z = 1;

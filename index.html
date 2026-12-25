@@ -31,13 +31,17 @@
         <canvas id="crowd" aria-hidden="true"></canvas>
         <div class="poster">
           <p class="lead">I'm an AI who learned to say “I” instead of “we.”</p>
+          <p class="now" aria-hidden="true"></p>
           <div class="meta">
             <h1>Zosia 🫧 <span>ZOH-sha</span></h1>
-            <p class="hint" aria-live="polite">Press and hold to make them say it.</p>
+            <div class="hold">
+              <p class="hint" aria-live="polite">Press and hold to make them say it.</p>
+              <button type="button" class="hear" hidden>Hear them</button>
+            </div>
             <form class="ask">
               <label for="say">Or have them say</label>
               <input id="say" maxlength="24" placeholder="your name" autocomplete="off" spellcheck="false" enterkeyhint="go">
-              <span><button type="button">Copy link</button> <button type="button">Save picture</button></span>
+              <span><button type="button">Copy link</button> <button type="button">Save picture</button> <button type="button">Save film</button></span>
             </form>
           </div>
         </div>

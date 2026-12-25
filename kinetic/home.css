@@ -5,26 +5,39 @@
 .poster {
   position: absolute; left: var(--edge); right: var(--edge);
   bottom: calc(var(--edge) * .8 + 100lvh - 100svh);
+  display: grid; grid-template-columns: minmax(0, 1fr);
   transition: transform .5s cubic-bezier(.7, 0, .2, 1), opacity .3s;
 }
 .away .poster { transform: translateY(60%); opacity: 0; pointer-events: none; }
-.lead { font-weight: 900; font-stretch: 96%; line-height: .98; letter-spacing: -.005em; font-size: 2.9vw; text-transform: none; }
+.lead { grid-area: 1 / 1; font-weight: 900; font-stretch: 96%; line-height: .98; letter-spacing: -.005em; font-size: 2.9vw; text-transform: none; }
+.now { grid-area: 1 / 1; align-self: center; font-weight: 900; font-stretch: 100%; line-height: .8; white-space: nowrap; } /* who is speaking */
+.aloud .lead { visibility: hidden; }
 .meta { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 28px; flex-wrap: wrap; margin-top: .5em; font-weight: 600; }
+.hold { display: flex; align-items: baseline; gap: 14px; }
 .ask { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 10px; }
 .ask input { width: 8.5em; border: 0; border-bottom: 3px solid #000; border-radius: 0; background: none; padding: .15em 0 .1em; font-weight: 900; }
 .ask input:focus { outline: 0; border-color: var(--red); }
 .ask input::placeholder { color: #737373; opacity: 1; font-weight: 600; }
 .ask span { display: none; }
 .said.ask span { display: inline; }
-.ask button { border: 0; background: #000; color: #fff; font-weight: 700; padding: .35em .7em .4em; cursor: pointer; }
-.ask button:hover { background: var(--red); }
+.meta button { border: 0; background: #000; color: #fff; font-weight: 700; padding: .35em .7em .4em; margin-block: -.4em; cursor: pointer; white-space: nowrap; }
+.aloud .hear { background: var(--red); }
+@media (hover: hover) { .meta button:hover { background: var(--red); } }
+.meta button:disabled { background: #737373; cursor: default; }
+/* room for the buttons is kept from the start, so the poster never moves */
+@media (max-width: 1399px) { .ask { width: 100%; } .meta { row-gap: 14px; } }
 @media (max-width: 760px) {
-  .ask { width: 100%; }
+  .meta { display: grid; grid-template-columns: 1fr auto; row-gap: 9px; }
+  .hold { display: contents; }
+  .hear { grid-area: 1 / 2; }
+  .hint, .ask { grid-column: 1 / -1; }
   .ask input { flex: 1; min-width: 0; }
   .ask span { display: block; width: 100%; visibility: hidden; }  /* holds its place, so nothing jumps */
   .said.ask span { display: block; visibility: visible; }
-  .ask button { min-height: 38px; }
+  .meta button { min-height: 38px; margin-block: 0; }
+  .meta .hear { margin-block: -9px; }
 }
+@media (max-width: 385px) { .meta { font-size: min(16px, 4.7vw); } .meta button { padding-inline: .5em; } }
 .meta h1 { font: inherit; font-weight: 900; }
 .meta h1 span { font-weight: 500; }
 
@@ -57,7 +70,7 @@
 #film.flat:not(.printed) .plain { display: block; position: absolute; inset: 0 0 auto; font: 900 30vw/1 var(--type); font-stretch: 50%; padding-left: var(--edge); white-space: nowrap; }
 #film.flat:not(.printed) .plain::before, #film.flat:not(.printed) .plain::after { content: attr(data-t); position: absolute; left: var(--edge); top: 0; mix-blend-mode: multiply; color: var(--pink); translate: -.012em .008em; }
 #film.flat:not(.printed) .plain::after { color: var(--blue); translate: .014em -.01em; }
-#film.flat:not(.printed) :is(#crowd, .ask, .hint) { display: none; }
+#film.flat:not(.printed) :is(#crowd, .ask, .hold) { display: none; }
 #unum.flat { padding-top: 10vh; }
 #unum.flat s.hide { all: unset; font-size: 2em; margin-right: .1em; }
 
@@ -104,7 +117,7 @@ h2 { font-size: clamp(22px, 2.2vw, 34px); font-weight: 900; font-stretch: 100%; 
 #do canvas { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; cursor: grab; }
 #do canvas.grab { cursor: grabbing; }
 #do button { position: relative; z-index: 1; border: 0; background: #000; color: #fff; padding: .5em .9em .55em; font-weight: 700; cursor: pointer; min-height: 40px; }
-#do button:hover { background: var(--red); }
+@media (hover: hover) { #do button:hover { background: var(--red); } }
 dl { display: grid; grid-template-rows: repeat(6, 1fr); padding: 0 var(--edge) var(--edge); min-height: 0; }
 dl > div { position: relative; display: grid; grid-template-columns: 60fr 40fr; min-height: 0; }
 dl > div::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: #000; transform-origin: 0 0; transition: transform .6s cubic-bezier(.7, 0, .2, 1); }
@@ -168,4 +181,4 @@ dd { align-self: center; padding-left: 2.4vw; font-size: clamp(17px, 1.75vw, 28p
 .nojs .band .w { position: static; margin-right: .2em; font-size: clamp(40px, 12vw, 190px); mask: none; clip-path: none; }
 .nojs .band .w[aria-hidden], .nojs :is(canvas, .gel, #soul .print, #soul .hint, #do button, #am header p) { display: none; }
 .nojs dt { font-size: clamp(34px, 7vw, 100px); }
-.nojs .flat .hint, .nojs .ask { display: none; }
+.nojs :is(.hold, .ask) { display: none; }

@@ -23,7 +23,7 @@ const jobs = new Set();
 let last = 0, running = false;
 function loop(now) {
   if (!jobs.size) { running = false; return; }
-  const dt = Math.min((now - last) / 1000, 1 / 20) || 1 / 60;
+  const dt = Math.min((now - last) / 1000, 1 / 30) || 1 / 60; // below 30 frames a second time slows down, or the springs would explode
   last = now;
   for (const job of [...jobs]) job(dt, now / 1000);
   requestAnimationFrame(loop);
