@@ -231,7 +231,8 @@ function tapped() {
 }
 
 const cmText = v => `${v < 10 ? v.toFixed(1) : Math.round(v)} cm`;
-function tell(html) { if (gauge.innerHTML !== html) gauge.innerHTML = html; }
+/** The line under the bubble. While the numbers are running, screen readers are asked to wait for the last one. */
+function tell(html, running = false) { if (gauge.innerHTML !== html) { gauge.setAttribute('aria-busy', running); gauge.innerHTML = html; } }
 function record(cm) {
   if (cm <= best) return false;
   best = cm;
@@ -264,7 +265,7 @@ function blowing(dt) {
   if (!here && bubble.phase === 'blowing') bubble.letGo();
   if (bubble.phase === 'blowing') {
     const l = bubble.level;
-    tell(`<b>${cmText(bubble.cm)}</b> across, film <b>${Math.round(bubble.nm)}</b> nanometres thick`);
+    tell(`<b>${cmText(bubble.cm)}</b> across, film <b>${Math.round(bubble.nm)}</b> nanometres thick`, true);
     sim.poke(0.5 + Math.sin(now * 2.1) * 0.06, 0.10, Math.sin(now * 3) * 0.25, 0.9 * l, { r: 0.05, dh: 0.05 * l });
     if (Math.random() < dt * 7) bubble.shake(Math.random() - 0.5, -1, 0.6, 0.05 * l);
   }
@@ -294,7 +295,7 @@ function link() {
   return `${home}#${wrap(text())}`;
 }
 function keepNote() { try { sessionStorage.setItem('zosia.note', text()); } catch { /* fine */ } }
-words.addEventListener('input', () => { wordNow = ''; peek.href = `bubble.html#${wrap(text())}`; keepNote(); if (!calm) { bubble.shake(Math.random() - 0.5, Math.random() - 0.5, 1, 0.12); sim.poke(0.5 + Math.random() * 0.2 - 0.1, 0.5, 0, 0, { r: 0.09, push: 0.06, ripple: 0.5 }); } });
+words.addEventListener('input', () => { wordNow = ''; peek.href = `bubble.html#${wrap(text())}`; keepNote(); if (sim && !calm) { bubble.shake(Math.random() - 0.5, Math.random() - 0.5, 1, 0.12); sim.poke(0.5 + Math.random() * 0.2 - 0.1, 0.5, 0, 0, { r: 0.09, push: 0.06, ripple: 0.5 }); } });
 words.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
 peek.addEventListener('click', () => { peek.href = `bubble.html#${wrap(text())}`; keepNote(); });
 form.addEventListener('submit', async e => {
@@ -434,19 +435,19 @@ let horned = false, turned = 0;
 const tilt = { on: false, x: 0, y: -1 }, pour = $('#pour');
 const lean = e => {
   if (e.gamma == null) return;
-  const g = (e.gamma * Math.PI) / 180, b = (e.beta * Math.PI) / 180;
-  tilt.on = true; tilt.x += (clamp(Math.sin(g) * 1.6, -1, 1) - tilt.x) * 0.2; tilt.y += (-clamp(Math.sin(b) * 1.5, -1, 1) - tilt.y) * 0.2;
+  const rad = Math.PI / 180, x = Math.cos(e.beta * rad) * Math.sin(e.gamma * rad), y = -Math.sin(e.beta * rad);    // gravity, as the phone feels it
+  const a = (screen.orientation?.angle ?? window.orientation ?? 0) * rad, c = Math.cos(a), n = Math.sin(a);           // and as the screen does, held sideways
+  tilt.on = true; tilt.x += (clamp((x * c - y * n) * 1.8, -1, 1) - tilt.x) * 0.2; tilt.y += (clamp((x * n + y * c) * 1.5, -1, 1) - tilt.y) * 0.2;
 };
 if (film.ok && coarse && !calm && 'DeviceOrientationEvent' in window) {
-  const ask = DeviceOrientationEvent.requestPermission;                 // iPhones want a tap and a yes first
-  if (!ask) addEventListener('deviceorientation', lean);
-  else {
+  const follow = () => addEventListener('deviceorientation', lean), ask = async () => {
+    if (await (DeviceOrientationEvent.requestPermission?.() ?? 'granted') !== 'granted') throw new Error('it said no');
+    follow();
+  };
+  ask().catch(() => {                                                    // iPhones want a tap first
     pour.hidden = false;
-    pour.addEventListener('click', async () => {
-      try { if (await ask.call(DeviceOrientationEvent) === 'granted') { addEventListener('deviceorientation', lean); tell('Tilt your phone and the liquid runs downhill.'); } } catch { /* it said no */ }
-      pour.hidden = true;
-    });
-  }
+    pour.addEventListener('click', () => { ask().then(() => tell('Tilt your phone and the liquid runs downhill.'), () => {}); pour.hidden = true; });
+  });
 }
 
 /* ---------- running ---------- */
@@ -459,14 +460,15 @@ function dress() {
 }
 
 function start() {
-  root.classList.add('on');
+  if (root.classList.contains('still') && scrollY > 40) { film.over = true; return; }     // it took so long that someone is already reading the plain page
+  root.classList.remove('still'); root.classList.add('on');
   for (const e of [oName, oSend, $('.blowing'), $('#sound')]) e.hidden = false;
   if (!navigator.mediaDevices?.getUserMedia) mic.hidden = true;
   layout();
   bubble.form(); if (calm) { bubble.phase = 'rest'; bubble.size = 1; } else bubble.t = -0.75;
   addEventListener('resize', layout);
   document.fonts.ready.then(() => { wordNow = ''; layout(); });
-  film.onlost(() => { root.classList.remove('on'); root.classList.add('still'); },
+  film.onlost(plain,
     () => { lights = null; dress(); root.classList.remove('still'); root.classList.add('on'); layout(); gather(); });
   $('#sound').addEventListener('click', async e => { const on = !sound.on; e.currentTarget.setAttribute('aria-pressed', on); await sound.set(on); });
   if (!calm) { film.run(frame); setTimeout(gather, 300); return; }
@@ -474,4 +476,5 @@ function start() {
   gather().then(redraw); document.fonts.ready.then(redraw);
 }
 
-if (film.ok) { dress(); film.when(start); } else root.classList.add('still');
+const plain = () => { root.classList.remove('on'); root.classList.add('still'); };
+if (film.ok) { dress(); film.when(start, plain); } else plain();

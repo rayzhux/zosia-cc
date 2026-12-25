@@ -143,5 +143,5 @@ time{display:block;margin-top:5px;font-size:max(13px,.68em);color:var(--d)}
   whenCompiled(gl, () => {
     stir();
     new IntersectionObserver(e => { seen = canvas.isConnected && e.at(-1).isIntersecting; host.classList.toggle('light', light()); go(); }, { rootMargin: '80px' }).observe(host);
-  });
+  }, plain);
 }

@@ -93,4 +93,4 @@ if (!film.ok) plain(); else film.when(() => {
   };
   if (calm) film.hold(frame, () => ball.busy && ball.phase !== 'gone'); else film.run(frame);
   film.onlost(plain);
-});
+}, plain);

@@ -49,7 +49,7 @@ void main(){
   float z=sqrt(max(1.-dot(e,e),0.));
   vec3 n=vec3(e,z),m=vec3(-e,z);
   float t=a.w*6.2831;vec2 q=mat2(cos(t),sin(t),-sin(t),cos(t))*e*.86;q.x*=a.w>.5?-1.:1.;
-  float w=sqrt(max(1.-dot(q,q),0.)),th=texture(filmT,discUV(vec3(q,w))).r,tb=texture(filmT,discUV(vec3(-q.x,q.y,w))).r;
+  float w=sqrt(max(1.-dot(q,q),0.)),th=textureLod(filmT,discUV(vec3(q,w)),0.).r,tb=textureLod(filmT,discUV(vec3(-q.x,q.y,w)),0.).r;
   float um=b.x*(.62+.70*th)*(1.-.22*e.y),ub=b.x*(.62+.70*tb)*(1.-.22*e.y);
   vec3 F=film(um,z),B=film(ub,z);
   float quiet=smoothstep(.40,1.02,length(s)*.86+curl*.80);

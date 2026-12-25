@@ -48,7 +48,7 @@ void main(){
     float sh=smoothstep(1.55,1.,length((q+vec2(0.,.022))/R));o=vec4(vec3(0.),sh*sh*.20);return;}
   s*=min(1.,.995/max(r,1e-4));float z=sqrt(max(1.-dot(s,s),0.));
   vec3 n=vec3(s,z),m=vec3(-s,z);
-  float um=texture(filmT,mix(vec2(.5),discUV(n),.62)).r*thin,ub=texture(filmT,mix(vec2(.5),discUV(vec3(-s.x,s.y,z)),.62)).r*thin;   // look closer than usual: it is small
+  float um=textureLod(filmT,mix(vec2(.5),discUV(n),.62),0.).r*thin,ub=textureLod(filmT,mix(vec2(.5),discUV(vec3(-s.x,s.y,z)),.62),0.).r*thin;   // look closer than usual: it is small
   vec3 F=1.-pow(1.-film(um,z),vec3(5.)),B=1.-pow(1.-film(ub,z),vec3(3.));
   vec3 E=env(reflect(vec3(0,0,-1),n),3.),E2=env(reflect(vec3(0,0,-1),m),3.);
   vec3 c=F*E+B*(1.-F)*E2;float L=dot(c,vec3(.2126,.7152,.0722));

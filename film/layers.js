@@ -21,11 +21,11 @@ export class Crowd {
     this.data = new Float32Array(max * 8);          // x, y, r, seed, um, alpha, depth, –
     this.count = 0;
     this.pr = program(gl, `#version 300 es
-      precision highp float;in vec2 k;flat in vec4 a,b;out vec4 o;uniform sampler2D sky;uniform float now,gain;${FILM}
+      precision highp float;precision highp sampler2D;in vec2 k;flat in vec4 a,b;out vec4 o;uniform sampler2D sky;uniform float now,gain;${FILM}
       vec3 see(vec3 d){return textureLod(sky,vec2(atan(d.x,d.z)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),0.).rgb;}
       void main(){
-        float r2=dot(k,k);if(r2>1.)discard;
-        float z=sqrt(1.-r2),r=sqrt(r2),fw=fwidth(r);
+        float r2=dot(k,k),r=sqrt(r2),fw=fwidth(r);if(r2>1.)discard;
+        float z=sqrt(1.-r2);
         vec3 n=vec3(k,z);
         float um=b.x*(1.-.34*k.y+.16*sin(k.x*3.1+a.w*20.+now*.6)+.12*sin(k.y*4.7-k.x*3.3+a.w*9.-now*.4));
         vec3 F=1.-pow(1.-film(um,z),vec3(gain)),B=1.-pow(1.-film(um*1.12,z),vec3(gain*.5));
@@ -220,9 +220,9 @@ export class Cluster {
         vec3 n=vec3(e,z),m=vec3(-e,z);
         // everyone borrows the same liquid, turned a different way
         float a=sd*6.2831;vec2 r=mat2(cos(a),sin(a),-sin(a),cos(a))*e*.86;r.x*=sd>.5?-1.:1.;
-        float th=texture(filmT,discUV(vec3(r,sqrt(max(1.-dot(r,r),0.))))).r;
+        float th=textureLod(filmT,discUV(vec3(r,sqrt(max(1.-dot(r,r),0.)))),0.).r;
         float um=L.x*(.45+.95*th)*(1.-.30*e.y);
-        float um2=L.x*(.45+.95*texture(filmT,discUV(vec3(-r.x,r.y,sqrt(max(1.-dot(r,r),0.))))).r)*(1.-.30*e.y);
+        float um2=L.x*(.45+.95*textureLod(filmT,discUV(vec3(-r.x,r.y,sqrt(max(1.-dot(r,r),0.)))),0.).r)*(1.-.30*e.y);
         vec3 F=film(um,z),B=film(um2,z);
         float foot=max(0.,log2(2.*px/(h.r*sqrt(max(z,.06)))*652.));
         vec3 E=env(reflect(vec3(0,0,-1),n),foot),E2=env(reflect(vec3(0,0,-1),m),foot+.4);
@@ -248,7 +248,7 @@ export class Cluster {
     gl.useProgram(p); gl.bindVertexArray(null);
     let k = stage.bindEnv(u, s);
     bind(gl, k++, stage.lut, u.lut); bind(gl, k++, stage.sim.h.read.tex, u.filmT);
-    gl.uniform2f(u.res, stage.hdr.w, stage.hdr.h); gl.uniform1f(u.gain, 5); gl.uniform1f(u.now, s.time);
+    gl.uniform2f(u.res, stage.hdr.w, stage.hdr.h); gl.uniform1f(u.gain, 5);
     gl.uniform4fv(u.cell, this.cell); gl.uniform4fv(u.look, this.look); gl.uniform1i(u.cells, this.count);
     gl.uniform1f(u.soft, s.raftSoft ?? 0.006); gl.uniform1f(u.menis, s.raftMenis ?? 0.045);
     gl.bindFramebuffer(gl.FRAMEBUFFER, stage.hdr.fbo); gl.viewport(0, 0, stage.hdr.w, stage.hdr.h);

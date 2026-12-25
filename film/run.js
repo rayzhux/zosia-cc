@@ -32,8 +32,8 @@ export class Film {
     this.sim.seed = 8 + Math.random() * 3; this.sim.reset();
   }
 
-  /** Call back when the first frame can be drawn without holding up the page. */
-  when(then) {
+  /** Call then() when the first frame can be drawn without holding up the page, or fail() if there will not be one. */
+  when(then, fail = () => {}) {
     whenCompiled(this.gl, () => {
       // stir it before anyone sees it, so the first frame already has swirls
       for (let i = 0; i < (calm ? 90 : 40); i++) {
@@ -41,7 +41,7 @@ export class Film {
         this.sim.step(1 / 50);
       }
       then();
-    });
+    }, () => { this.over = true; fail(); });
   }
 
   /** Fit the drawing buffer to the canvas. Returns [width, height] in CSS pixels. */
@@ -98,7 +98,7 @@ export class Film {
   onlost(lost, back) {
     this.lost = lost;
     this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost(); });
-    this.canvas.addEventListener('webglcontextrestored', () => { if (!back || this.over) return; this.gl.programs = []; this.build(); this.when(back); });
+    this.canvas.addEventListener('webglcontextrestored', () => { if (!back || this.over) return; this.gl.programs = []; this.build(); this.when(back, lost); });
   }
 }
 

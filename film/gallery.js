@@ -202,6 +202,12 @@ function dress() {
   s.ships.set([-0.16, 0.10, 0, 1, 0.14, 0.055, 1, -1, 0.3, 0.035, 2, -1]);
   skyAt = 0;
 }
+/** Without the film, or if it turns out too slow, the list is the whole page. */
+const plain = () => { show('list'); $('.view').hidden = true; };
+const begin = which => whenCompiled(gl, () => {
+  stir(); $('.view').hidden = false;
+  show(performance.now() > 2500 && scrollY > 200 ? 'list' : which);      // it took so long that someone is already reading the list
+}, plain);
 const stir = () => { for (let i = 0; i < 70; i++) { if (i > 8) sim.poke(0.28 + i * 0.007, 0.56 + 0.12 * Math.sin(i * 0.13), 0.7, 0.3 * Math.cos(i * 0.13), { r: 0.04 }); sim.step(1 / 50); } };
 
 function start() {
@@ -210,11 +216,10 @@ function start() {
   gl = open(canvas, { alpha: true, premultipliedAlpha: true });
   if (!gl) return false;
   dress();
-  $('.view').hidden = false;
   $('#sound').hidden = calm;
 
   let last = 0, gust = 0;
-  const pace = new Pace(), plain = () => { show('list'); $('.view').hidden = true; };
+  const pace = new Pace();
   const frame = t => {
     const raw = (t - last) / 1000; last = t;
     if (view === 'list') { asleep = true; return; }
@@ -234,7 +239,7 @@ function start() {
   if (calm) addEventListener('scroll', () => wake(), { passive: true });
   addEventListener('resize', () => { if (view !== 'foam') return; const w = list.clientWidth; fit(); if (Math.abs(w - W) > 1) arrange(); wake(); });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); plain(); });
-  canvas.addEventListener('webglcontextrestored', () => { gl.programs = []; dress(); whenCompiled(gl, () => { stir(); $('.view').hidden = false; show('foam'); }); });
+  canvas.addEventListener('webglcontextrestored', () => { gl.programs = []; dress(); begin('foam'); });
 
   for (const p of items) {
     p.a.addEventListener('pointerenter', e => { if (view === 'foam' && e.pointerType === 'mouse') lean(p); });
@@ -246,7 +251,7 @@ function start() {
 }
 
 function show(which) {
-  view = which; list.classList.add('ready');
+  view = which; list.classList.add('ready'); strip.parentElement.hidden = which === 'list';      // the key to the colours, where there are colours
   for (const b of $$('.view button')) b.setAttribute('aria-pressed', b.dataset.view === which);
   list.classList.toggle('foam', which === 'foam'); list.classList.toggle('list', which === 'list');
   if (which === 'foam') { for (const p of items) { p.el.hidden = false; p.fresh = true; p.on = true; p.r = 0; } list.prepend(canvas); fit(); choose(); arrange(); }
@@ -276,4 +281,4 @@ addEventListener('scroll', stuck, { passive: true }); stuck();
 $('.tools').hidden = false;
 let first = 'foam';
 try { first = localStorage.getItem('zosia.view') || first; } catch { /* private window */ }
-if (start()) document.fonts.ready.then(() => whenCompiled(gl, () => { stir(); show(first); })); else show('list');
+if (start()) document.fonts.ready.then(() => begin(first)); else plain();

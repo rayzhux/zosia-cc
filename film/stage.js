@@ -12,10 +12,15 @@ import { drawShore, drawShips, SKY_FS, ENV, NEAR, NEAR_EL, STRIP } from './world
 
 const LUT_W = 512, LUT_H = 48;
 
-/** film(nm, cos): reflected colour of the film. Needs `lut` bound. */
+/**
+ * film(nm, cos): reflected colour of the film. Needs `lut` bound.
+ *
+ * Reads that happen inside a branch use textureLod throughout. A plain texture() asks for a
+ * gradient, and Direct3D then has to work out both sides of the branch for every pixel.
+ */
 export const FILM = `
 uniform sampler2D lut;
-vec3 film(float um,float ci){return texture(lut,vec2(clamp(um*${(1000 / MAX_NM).toFixed(6)},0.,1.)*${((LUT_W - 1) / LUT_W).toFixed(6)}+${(0.5 / LUT_W).toFixed(6)},ci)).rgb;}
+vec3 film(float um,float ci){return textureLod(lut,vec2(clamp(um*${(1000 / MAX_NM).toFixed(6)},0.,1.)*${((LUT_W - 1) / LUT_W).toFixed(6)}+${(0.5 / LUT_W).toFixed(6)},ci),0.).rgb;}
 `;
 
 const SCENE_FS = `#version 300 es
@@ -55,8 +60,8 @@ float filmAt(vec2 uv){
   vec2 sz=vec2(textureSize(filmT,0)),p=uv*sz-.5,i=floor(p),f=p-i;
   vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2;
   vec2 a=(i-.5)/sz,b=(i+.5+w2/w12)/sz,c=(i+2.5)/sz;
-  float s=texture(filmT,vec2(b.x,a.y)).r*w12.x*w0.y+texture(filmT,vec2(a.x,b.y)).r*w0.x*w12.y+texture(filmT,b).r*w12.x*w12.y
-         +texture(filmT,vec2(c.x,b.y)).r*w3.x*w12.y+texture(filmT,vec2(b.x,c.y)).r*w12.x*w3.y;
+  float s=textureLod(filmT,vec2(b.x,a.y),0.).r*w12.x*w0.y+textureLod(filmT,vec2(a.x,b.y),0.).r*w0.x*w12.y+textureLod(filmT,b,0.).r*w12.x*w12.y
+         +textureLod(filmT,vec2(c.x,b.y),0.).r*w3.x*w12.y+textureLod(filmT,vec2(b.x,c.y),0.).r*w12.x*w3.y;
   float k=w12.x*w0.y+w0.x*w12.y+w12.x*w12.y+w3.x*w12.y+w12.x*w3.y;
   return max(s/k,.002);
 }
@@ -131,10 +136,10 @@ void main(){
       vec2 u0=discUV(l0),u1=discUV(l1);
       // ripples lean the mirror
       vec2 e=vec2(1.5/float(textureSize(waveT,0).x),0.);
-      float w0=texture(waveT,u0).r;
-      vec2 g0=vec2(texture(waveT,u0+e.xy).r-w0,texture(waveT,u0+e.yx).r-w0)*rip;
+      float w0=textureLod(waveT,u0,0.).r;
+      vec2 g0=vec2(textureLod(waveT,u0+e.xy,0.).r-w0,textureLod(waveT,u0+e.yx,0.).r-w0)*rip;
       N0=normalize(N0-(xc*g0.x+yc*g0.y));
-      float th0=filmAt(u0)*thin,th1=texture(filmT,u1).r*thin;
+      float th0=filmAt(u0)*thin,th1=textureLod(filmT,u1,0.).r*thin;
       if(veilOn>.001){                        // film this thin reflects nothing at all
         float v=smoothstep(-veil.w,veil.w,dot(q,veil.xy)-veil.z+(th0-.4)*.16);
         v=mix(1.,v*v*(1.4-.4*v)+.004,veilOn);th0*=v;th1*=v;
@@ -191,18 +196,18 @@ void main(){
 }`;
 
 const DOWN_FS = `#version 300 es
-precision highp float;out vec4 o;uniform sampler2D s;uniform vec2 px;uniform float first;
+precision highp float;precision highp sampler2D;out vec4 o;uniform sampler2D s;uniform vec2 px;uniform float first;
 vec3 t(vec2 u){vec3 c=texture(s,u).rgb;return first>.5?c/(1.+max(c.r,max(c.g,c.b))*.12):c;}
 void main(){vec2 u=gl_FragCoord.xy*px*2.;vec2 d=px;
  vec3 c=t(u)*.25+(t(u+d*vec2(-1,-1))+t(u+d*vec2(1,-1))+t(u+d*vec2(-1,1))+t(u+d*vec2(1,1)))*.125
  +(t(u+d*vec2(-2,0))+t(u+d*vec2(2,0))+t(u+d*vec2(0,-2))+t(u+d*vec2(0,2)))*.0625;o=vec4(c,1);}`;
 const UP_FS = `#version 300 es
-precision highp float;out vec4 o;uniform sampler2D s;uniform vec2 px;uniform float k;
+precision highp float;precision highp sampler2D;out vec4 o;uniform sampler2D s;uniform vec2 px;uniform float k;
 void main(){vec2 u=gl_FragCoord.xy*px;vec2 d=px*1.0;
  vec3 c=texture(s,u).rgb*4.+(texture(s,u+vec2(d.x,0)).rgb+texture(s,u-vec2(d.x,0)).rgb+texture(s,u+vec2(0,d.y)).rgb+texture(s,u-vec2(0,d.y)).rgb)*2.
  +texture(s,u+d).rgb+texture(s,u-d).rgb+texture(s,u+vec2(d.x,-d.y)).rgb+texture(s,u+vec2(-d.x,d.y)).rgb;o=vec4(c/16.*k,1);}`;
 const OUT_FS = `#version 300 es
-precision highp float;out vec4 o;uniform sampler2D s,g;uniform vec2 res;uniform float glow,expo,time,fade,vig;uniform vec3 wash;
+precision highp float;precision highp sampler2D;out vec4 o;uniform sampler2D s,g;uniform vec2 res;uniform float glow,expo,time,fade,vig;uniform vec3 wash;
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 void main(){
   vec2 u=gl_FragCoord.xy/res;

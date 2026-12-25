@@ -17,7 +17,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="film/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="film/icon.png">
-<script>document.documentElement.className = 'js';</script>
+<script>
+  // the plain page waits four seconds for the film, and no longer
+  document.documentElement.className = 'js';
+  setTimeout(function () { var c = document.documentElement.classList; if (!c.contains('on')) c.add('still'); }, 4000);
+</script>
 <script src="film/burst.js"></script>
 <link rel="preload" href="film/type/poltawski-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="film/type.css">
