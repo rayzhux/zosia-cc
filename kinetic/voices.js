@@ -59,7 +59,7 @@ export class Voices {
   async play({ we, quiet, one }) {
     this.stop();
     const take = this.take, over = () => take !== this.take, t0 = performance.now();
-    const text = c => (c === 'el' ? 'εμείς' : this.words[CODES.indexOf(c)].w.toLowerCase());
+    const text = c => (c === 'el' ? 'εμείς' : this.words[CODES.indexOf(c)].w.toLocaleLowerCase(c));
     // Android lists Polish even where it is not installed, and reads it in English
     const her = !/android/i.test(navigator.userAgent) && this.best.get('pl');
     let k = 0;

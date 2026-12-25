@@ -38,7 +38,7 @@ VOICES = [
     ('НИЕ', 'Bulgarian', SG, 90), ('БІЗ', 'Kazakh', SG, 100), ('БИД', 'Mongolian', SG, 90),
     ('VI', 'Swedish', SG, 140), ('WIJ', 'Dutch', SG, 110), ('ONS', 'Afrikaans', SG, 110),
     ('VIÐ', 'Icelandic', SG, 100), ('MES', 'Lithuanian', SG, 100), ('MĒS', 'Latvian', SG, 100),
-    ('MEIE', 'Estonian', SG, 80), ('MI', 'Hungarian', SG, 140), ('BIZ', 'Turkish', SG, 110),
+    ('MEIE', 'Estonian', SG, 80), ('MI', 'Hungarian', SG, 140), ('BİZ', 'Turkish', SG, 110),
     ('NE', 'Albanian', SG, 140), ('GU', 'Basque', SG, 140), ('NI', 'Welsh', SG, 140),
     ('MUID', 'Irish', SG, 90), ('AĦNA', 'Maltese', SG, 80), ('SISI', 'Swahili', SG, 100),
     ('THINA', 'Zulu', SG, 80), ('MU', 'Hausa', SG, 130), ('KITA', 'Indonesian', SG, 90),
