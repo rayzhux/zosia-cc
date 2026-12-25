@@ -20,6 +20,23 @@
 <link rel="stylesheet" href="harbour/base.css">
 <link rel="stylesheet" href="harbour/voyage.css">
 <link rel="stylesheet" href="harbour/still.css" media="(prefers-reduced-motion: reduce)" id="still">
+<link rel="modulepreload" href="harbour/stage.js">
+<link rel="modulepreload" href="harbour/film.js">
+<link rel="modulepreload" href="harbour/governor.js">
+<link rel="modulepreload" href="harbour/math.js">
+<link rel="modulepreload" href="harbour/gl.js">
+<link rel="modulepreload" href="harbour/sky.js">
+<link rel="modulepreload" href="harbour/ocean.js">
+<link rel="modulepreload" href="harbour/solid.js">
+<link rel="modulepreload" href="harbour/post.js">
+<link rel="modulepreload" href="harbour/mesh.js">
+<link rel="modulepreload" href="harbour/models.js">
+<link rel="modulepreload" href="harbour/glyphs.js">
+<link rel="modulepreload" href="harbour/figure.js">
+<link rel="modulepreload" href="harbour/lights.js">
+<link rel="modulepreload" href="harbour/stars-data.js">
+<link rel="modulepreload" href="harbour/weather.js">
+<link rel="modulepreload" href="harbour/flags.js">
 <script type="module" src="harbour/voyage.js"></script>
 <noscript><link rel="stylesheet" href="harbour/still.css"></noscript>
 </head>
@@ -28,8 +45,8 @@
 
 <div class="view" aria-hidden="true">
   <picture id="poster">
-    <source media="(max-aspect-ratio: 4/5)" srcset="harbour/stills/title-tall.jpg">
-    <img src="harbour/stills/title.jpg" alt="" fetchpriority="high">
+    <source media="(max-aspect-ratio: 4/5)" srcset="harbour/stills/title-tall.webp">
+    <img src="harbour/stills/title.webp" alt="" fetchpriority="high">
   </picture>
   <canvas id="film"></canvas>
   <div class="shade"></div>

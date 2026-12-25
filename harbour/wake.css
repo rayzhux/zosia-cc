@@ -1,0 +1,15 @@
+/* Room above an explainer for a strip of sea. wake.js fills it; the page itself is not touched. */
+
+@font-face { font-family: 'Zosia Serif'; src: url(fonts/poltawski-nowy.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: 'Zosia Sans'; src: url(fonts/signika.woff2) format('woff2'); font-weight: 300 700; font-display: swap; }
+
+:root { --zosia-band: clamp(92px, 13svh, 148px); padding-top: var(--zosia-band); }
+.zosia-sea { display: block; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+@media print {
+  :root { padding-top: 0; }
+  .zosia-sea { display: none; }
+}

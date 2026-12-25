@@ -11,7 +11,8 @@ import { Stage, guessTier } from './stage.js';
 import { Governor } from './governor.js';
 import { Stars, Lanterns } from './lights.js';
 import * as model from './models.js';
-import { Track, m4, v3, clamp, lerp, smooth, damp, rng, TAU } from './math.js';
+import { hash, shipFor } from './trades.js';
+import { Track, m4, v3, clamp, lerp, smooth, damp, rng, TAU, DEG } from './math.js';
 
 const root = document.documentElement;
 const $ = (s) => document.querySelector(s);
@@ -33,26 +34,24 @@ const HULLS = {
   tug: { make: model.tug, r: 96, turn: -0.85, back: -26, side: 18, up: 13, aim: 7 },
   trawler: { make: model.trawler, r: 92, turn: 1.15, back: -30, side: 18, up: 12, aim: 6 },
 };
-const TRADE = {
-  architecture: 'boxes', 'grok-bot': 'tug', 'x-snapshot': 'ferry', cloudflare: 'tall', openclaw: 'trawler',
-  health: 'tall', research: 'research', devops: 'tug', observability: 'research', zosia: 'freighter',
-};
 /** Lamps have colours the way lighthouses do, so a category can be told apart in the dark. */
 const LAMP = {
   architecture: [1, 0.78, 0.48], 'grok-bot': [1, 0.42, 0.22], 'x-snapshot': [0.66, 0.86, 1], cloudflare: [1, 0.60, 0.20], openclaw: [1, 0.66, 0.32],
   health: [0.46, 1, 0.66], research: [0.80, 0.90, 1], devops: [1, 0.88, 0.40], observability: [0.60, 0.94, 0.94], zosia: [1, 0.92, 0.80],
 };
-const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 
 /** One night's watch, from the newest page down to the oldest: dusk, the middle of the night, first light. */
 const WATCH = new Track([
-  { at: 0, sunAz: -64, sunEl: -6.2, night: 0.55, stars: 0.35, milky: 0, moonPow: 0.12, ev: 0.1, cloud: [0.42, 1, 1500, 900], cloud2: [5600, 1.2, 0.42, 0.36], sat: 1.22 },
-  { at: 0.10, sunEl: -9.5, night: 0.8, stars: 0.7, milky: 0.03, cloud: [0.36, 1, 1500, 850] },
-  { at: 0.26, sunAz: -60, sunEl: -20, night: 1, stars: 1.1, milky: 0.4, moonPow: 0.16, ev: 0.25, cloud: [0.20, 0.8, 1600, 800], sat: 1.15 },
-  { at: 0.72, sunAz: 52, sunEl: -20, night: 1, stars: 1.1, milky: 0.4, moonPow: 0.16, ev: 0.25, cloud: [0.18, 0.8, 1600, 800] },
-  { at: 0.90, sunAz: 56, sunEl: -8.5, night: 0.7, stars: 0.6, milky: 0.02, moonPow: 0.1, ev: 0.1, cloud: [0.38, 0.8, 3000, 900], cloud2: [9000, 0.7, 0.42, 0.34] },
-  { at: 1, sunAz: 58, sunEl: -3.1, night: 0.1, stars: 0.2, milky: 0, moonPow: 0, ev: 0, cloud: [0.48, 0.45, 7000, 800], cloud2: [12500, 0.45, 0.42, 0.33], sat: 1.25 },
+  { at: 0, sunEl: -4.3, night: 0.35, stars: 0.3, milky: 0, moonPow: 0.10, ev: 0.12, cloud: [0.48, 0.45, 7600, 800], cloud2: [12500, 0.45, 0.42, 0.33], sat: 1.25 },
+  { at: 0.05, sunEl: -5.4, night: 0.5 },
+  { at: 0.13, sunEl: -9.5, night: 0.8, stars: 0.7, milky: 0.05, cloud: [0.34, 0.9, 3200, 850], cloud2: [7000, 0.9, 0.42, 0.34] },
+  { at: 0.26, sunEl: -20, night: 1, stars: 1.2, milky: 0.55, moonPow: 0.16, ev: 0.25, cloud: [0.18, 0.8, 1600, 800], cloud2: [5600, 1.2, 0.42, 0.34], sat: 1.15 },
+  { at: 0.74, sunEl: -20, night: 1, stars: 1.2, milky: 0.55, moonPow: 0.16, ev: 0.25, cloud: [0.16, 0.8, 1600, 800] },
+  { at: 0.90, sunEl: -8, night: 0.7, stars: 0.6, milky: 0.02, moonPow: 0.1, ev: 0.1, cloud: [0.38, 0.6, 5000, 850], cloud2: [10000, 0.6, 0.42, 0.34] },
+  { at: 1, sunEl: -2.6, night: 0.1, stars: 0.15, milky: 0, moonPow: 0, ev: 0, cloud: [0.48, 0.42, 7600, 800], cloud2: [12500, 0.45, 0.42, 0.33], sat: 1.25 },
 ]);
+/** Compass bearing, in degrees, of an angle around the lamp. */
+const compass = (a) => Math.atan2(Math.cos(a), -Math.sin(a)) / DEG;
 const AIR = {
   mie: 1.2, sunPow: 1, drift: [0.3, 0.1], shafts: 0, contrast: 1.14, bloom: 0.085, moonAz: 150, moonEl: 32, fog: [0.0011, 0.025, 0.00003, 0], lamps: 1, letters: 0, wet: 0.4, windy: 1.2,
   deep: [0.008, 0.035, 0.045], scatter: [0.023, 0.18, 0.185], vignette: 0.6, near: 0.5, glow: 1, rain: 0,
@@ -80,6 +79,7 @@ class Lookout {
     this.#muster();
     this.s = 0;
     this.night = 0;
+    this.dawn = compass(this.berths.at(-1));
     this.present = 0;
     this.woken = 0;
     this.hot = -1;
@@ -93,7 +93,7 @@ class Lookout {
   }
   bearing(x) { const k = Math.floor(x), a = this.berths[k] ?? 0.6; return lerp(a, this.berths[k + 1] ?? a, x - k); }
 
-  kind(slot) { const p = pages[this.order[slot]]; return p ? TRADE[p.cat] || Object.keys(HULLS)[hash(p.cat) % 7] : null; }
+  kind(slot) { const p = pages[this.order[slot]]; return p ? shipFor(p.cat) : null; }
 
   async build(breathe) {
     const { gl } = this.stage, need = new Set([0, 1, 2].map((i) => this.kind(i)).filter(Boolean));
@@ -126,6 +126,10 @@ class Lookout {
     const watch = list.total > 1 ? (last ? this.s / Math.max(last, 6) : 0.45) : 0.5;
     this.night += (watch - this.night) * damp(1.6, dt);
     const v = { ...AIR, ...WATCH.at(clamp(this.night)), sway: 0.5 };
+    // The sun goes down behind the newest ship and comes up behind the oldest.
+    const dawn = compass(this.berths[last] ?? 0.6) + 9;
+    this.dawn += (((dawn - this.dawn + 540) % 360) - 180) * damp(1.5, dt);
+    v.sunAz = this.night < 0.5 ? compass(0.6) - 9 : this.dawn;
 
     /* lights on the horizon, near ones first */
     let moved = false;

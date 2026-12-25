@@ -144,7 +144,7 @@ const TALL = new Track([
   { at: 4.35, s: [-0.1, 0], z: 1.1 }, { at: 4.85, s: [-0.62, 0.04], z: 1.16 }, { at: 5.5, s: [-0.3, 0.02], z: 1.1 }, { at: 6.0, s: [0, 0.02], z: 1 }, { at: 7.3, s: [0, 0], z: 1 },
   { at: 9.4, s: [0, 0.02], z: 1 }, { at: 10.8, s: [0, 0.02], z: 1 }, { at: 11.4, s: [0, -0.06], z: 1.05 },
   { at: 11.8, s: [-0.5, -0.36], z: 1.05 }, { at: 12.5, s: [-0.5, -0.42], z: 1.05 }, { at: 13.1, s: [-0.24, -0.4], z: 1.12 }, { at: 14.2, s: [-0.24, -0.4], z: 1.12 },
-  { at: 14.9, s: [0.36, -0.5], z: 1.1 }, { at: 18.2, s: [0.36, -0.5], z: 1.1 }, { at: 18.45, s: [0, 0], z: 1 }, { at: 21.7, s: [0, 0], z: 1 }, { at: 21.72, s: [0.12, 0.04], z: 1 }, { at: 22.8, s: [0.12, 0.04], z: 1 },
+  { at: 14.9, s: [0.36, -0.5], z: 1.1 }, { at: 18.2, s: [0.36, -0.5], z: 1.1 }, { at: 18.45, s: [0, 0], z: 1 }, { at: 21.7, s: [0, 0], z: 1 }, { at: 21.72, s: [0, 0.06], z: 1 }, { at: 22.8, s: [0, 0.06], z: 1 },
 ]);
 const HARBOUR_TALL = new Track([
   { at: 0, eye: [8, 2.4, 148], target: [8, 12, -45], fov: 38 },
@@ -155,6 +155,12 @@ const HARBOUR_TALL = new Track([
   { at: 2.2, eye: [-5.62, 2.55, -145.2], target: [-4.6, 4.05, -160], fov: 36 },
   { at: 3.0, eye: [-5.60, 2.50, -145.9], target: [-4.6, 4.0, -160], fov: 36 },
   { at: 3.2, eye: [-5.55, 2.50, -147.0], target: [-4.2, 4.0, -160], fov: 37 },
+]);
+
+/** Coming home on a phone: stand on the pier behind her, with the ship beside her on the water. */
+const HOME_TALL = new Track([
+  { at: 21.7, eye: [-5.0, 2.8, -135.5], target: [-2.6, 3.7, -180], fov: 38 },
+  { at: 22.8, eye: [-5.75, 2.5, -142.2], target: [-3.6, 3.5, -186], fov: 38 },
 ]);
 
 const SHIP_Z = new Track([
@@ -286,7 +292,7 @@ export class Film {
         const z = lerp(-520, -330, smooth(21.7, 22.8, p)), yaw = Math.PI + 0.10;
         add('unum', float(30, z, yaw, 124, 18, 0.6));
         wakes.a.set([30, z, -yaw, 124]); wakes.b.set([18, 0.7, 0, 0]);
-        cam = HOME.at(p);
+        cam = (tall ? HOME_TALL : HOME).at(p);
         v.shadow = { at: [GIRL[0], 1.6, GIRL[2]], radius: 7 };
         v.gulls = { at: [6, 18, -240], range: [90, 16, 90], share: 0.6 };
       }

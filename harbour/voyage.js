@@ -131,7 +131,7 @@ function photographs() {
   front.after(back);
   let two = back, now = '';
   const show = (name) => {
-    const src = `${base}${name}${tall.matches ? '-tall' : ''}.jpg`;
+    const src = `${base}${name}${tall.matches ? '-tall' : ''}.webp`;
     if (src === now) return;
     now = src;
     two.onload = () => { two.style.opacity = 1; front.style.opacity = 0; [front, two] = [two, front]; };

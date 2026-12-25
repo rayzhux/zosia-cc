@@ -650,8 +650,12 @@ export function tallShip(gl) {
     P.colour(0x2a241d).material(MAT.metal);
     for (const x of [-1, 1]) for (let k = 0; k < 3; k++) P.bar([x * B * 0.47, H.rail(s) - 0.3, z + 1 + k * 1.4], [0, y + h * (0.5 + 0.18 * k), z], 0.05);
     if (m === 0) for (let k = 0; k < 3; k++) {
-      const a = [0, y + h * (0.9 - k * 0.2), z], b = [0, H.rail(1) + 4.6 - k * 1.4, H.zAt(1.15 - k * 0.05)], c = [0, y + 5, z - 2 - k];
-      P.colour(0xf1e9d6).material(MAT.cloth).face([a, b, c]).face([c, b, a]).colour(0x2a241d).material(MAT.metal);
+      // Jibs: each hangs on its own stay from the foremast to the bowsprit, with sky between them.
+      const top = [0, y + h * (0.97 - k * 0.19), z], foot = [0, H.rail(1) + 4.9 - k * 1.5, H.zAt(1.165 - k * 0.062)];
+      const head = v3.lerp(top, foot, 0.12), tack = v3.lerp(top, foot, 0.94), clew = [0, tack[1] + 2.6, lerp(tack[2], z, 0.40)], rows = [];
+      for (let r = 0; r <= 6; r++) { const v = r / 6, a = []; for (let c = 0; c <= 4; c++) { const u = c / 4, q = v3.lerp(v3.lerp(tack, head, v), v3.lerp(clew, head, v), u); a.push([1.5 * sin(u * PI) * (1 - v), q[1], q[2]]); } rows.push(a); }
+      P.colour(0xf1e9d6).material(MAT.cloth).sheet(rows); P.sheet(rows, { flip: true });
+      P.colour(0x2a241d).material(MAT.metal).bar(top, foot, 0.05);
     }
   });
   running(P, H, 12, 6.5, H.zAt(0.72), [[0, H.deckY(0.76) + 37.4, H.zAt(0.76)]], L);
