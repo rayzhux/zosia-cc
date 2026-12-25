@@ -253,8 +253,12 @@ async function watch() {
   const hail = $('#hail'), box = $('#pagesContainer');
   box.addEventListener('pointerover', (e) => { const r = e.pointerType === 'mouse' && e.target.closest('.row'); if (r) over = rows.indexOf(r); });
   box.addEventListener('pointerleave', () => { over = null; });
-  box.addEventListener('focusin', (e) => { const r = e.target.closest('.row'); if (r && r.matches(':focus-visible')) over = rows.indexOf(r); });
+  // Tabbing through the rows turns the beam too, until the next scroll by hand.
+  let tabbing = false;
+  addEventListener('keydown', (e) => { tabbing = e.key === 'Tab'; });
+  box.addEventListener('focusin', (e) => { const r = tabbing && e.target.closest('.row'); if (r) over = rows.indexOf(r); });
   box.addEventListener('focusout', () => { over = null; });
+  for (const by of ['wheel', 'touchmove']) addEventListener(by, () => { if (tabbing) { tabbing = false; over = null; } }, { passive: true });
   const seaward = (e) => !e.target.closest('a, button, input, select, .row, .helm');
   addEventListener('pointermove', (e) => {
     stirred = performance.now();
@@ -272,7 +276,7 @@ async function watch() {
     if (!hit) return;
     const k = hit.slot ?? sea.order.indexOf(hit.page);
     if (hit.slot !== undefined && Math.abs(sea.s - k) < 0.4) rows[k]?.click();
-    else rows[k]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    else rows[k]?.scrollIntoView({ behavior: 'smooth' });
   });
 
   /* going aboard */

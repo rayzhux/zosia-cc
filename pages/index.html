@@ -1140,7 +1140,7 @@
     renderPages();
     hold();
     // Coming back from a page: /pages#its-slug finds the ship you left.
-    if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: "center" });
+    if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   </script>
 </body>
 </html>

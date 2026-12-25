@@ -44,6 +44,7 @@ h1 { font: 400 clamp(52px, 6.3vw, 112px)/.96 var(--serif); letter-spacing: -.025
 /* The list */
 .pages-list, .pages-grid { list-style: none; padding: 1.2svh 0 0; }
 .row { position: relative; display: block; padding: 15px 0 17px; text-decoration: none; opacity: .68; transition: opacity .35s; }
+.row { scroll-margin-top: calc(46svh - 72px); } /* sent to a row, you land with it on the line you are reading */
 .row > span { display: block; }
 .row .t { font: 400 clamp(22px, 1.78vw, 30px)/1.16 var(--serif); letter-spacing: -.006em; text-wrap: balance; }
 .row .d { margin-top: 5px; font-size: 16.5px; line-height: 1.42; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
@@ -93,7 +94,7 @@ h1 { font: 400 clamp(52px, 6.3vw, 112px)/.96 var(--serif); letter-spacing: -.025
   .search-wrap { flex: 1 1 100%; }
   .search-input { font-size: 20px; }
   .sort-select { margin-left: auto; }
-  .row { padding: 13px 0 15px; }
+  .row { padding: 13px 0 15px; scroll-margin-top: calc(67svh - 72px); }
   .row .t { font-size: 23px; }
   .row::before { left: -15px; top: 23px; width: 7px; height: 7px; }
   .gridded .shade { background-color: transparent; }

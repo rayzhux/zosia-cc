@@ -6,9 +6,6 @@
 :root { --zosia-band: clamp(92px, 13svh, 148px); padding-top: var(--zosia-band); }
 .zosia-sea { display: block; }
 
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-}
 @media print {
   :root { padding-top: 0; }
   .zosia-sea { display: none; }
