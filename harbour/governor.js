@@ -21,6 +21,8 @@ export class Governor {
       this.best = stage.scale * 1.12; // do not climb straight back to where it hurt
       this.wait = 20;
       this.#apply();
+    } else if (ms > 24 && stage.q.domeTiles < 128) {
+      stage.q.domeTiles *= 2; // as small as it gets and still slow: let the clouds take their time
     } else if (ms < 14.5 && stage.scale < Math.min(1, this.best) && --this.wait < 0) {
       stage.scale = Math.min(1, this.best, stage.scale * 1.12);
       this.wait = 12;
