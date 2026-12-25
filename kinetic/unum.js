@@ -87,6 +87,7 @@ export function initUnum(crowd) {
   function frame(dt, _, rect) {
     const p = -rect.top / H;
     t += dt;
+    if (crowd.pace()) { layout(); act = ''; }
     go(ACTS.findLast(a => p >= a[1])[0]);
     const at = ACTS.findIndex(a => a[0] === act);
     caps.forEach((c, i) => c.classList.toggle('on', i === at && (i > 0 || p > -0.35)));
@@ -100,8 +101,8 @@ export function initUnum(crowd) {
     crowd.canvas.style.transform = shake > 0.01 ? `translate(${Math.sin(t * 90) * 7 * shake}px, ${Math.cos(t * 75) * 16 * shake}px)` : '';
   }
 
-  if (calm.matches) root.classList.add('still', 'done');
-  else {
+  if (!calm.matches) {
+    root.classList.remove('flat');
     root.style.height = (END + 1) * 100 + 'vh';
     root.style.height = (END + 1) * 100 + 'lvh';
     layout();

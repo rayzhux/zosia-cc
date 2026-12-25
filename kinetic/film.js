@@ -18,8 +18,11 @@ export function initFilm(crowd) {
   const caps = $$('.cap', root), { T } = crowd;
   let W, H, F, act = '', said = '', held = false, script = [], clock = 0, boat = null, sailed = 0, eye = null, dpr = 0;
 
-  root.style.height = (END + 1) * 100 + 'vh';
-  root.style.height = (END + 1) * 100 + 'lvh';
+  if (!calm.matches) {
+    root.classList.remove('flat');
+    root.style.height = (END + 1) * 100 + 'vh';
+    root.style.height = (END + 1) * 100 + 'lvh';
+  }
 
   // ---------------------------------------------------------------- formations
   const tall = () => W / H < 0.85;
@@ -27,16 +30,17 @@ export function initFilm(crowd) {
     const g = h * gap, rh = (h - g * (rows.length - 1)) / rows.length;
     return rows.flatMap((r, i) => fitWord(T, r, x, y + i * (rh + g), w, rh));
   };
-  // Whatever is written here, the I in it is black.
-  const own = letters => { for (const l of letters) if (l.c === 'I') l.black = true; return letters; };
+  // Whatever is written here, the I in it is black. 我 is I too.
+  const own = letters => { for (const l of letters) if (l.c === 'I' || l.c === '我') l.black = true; return letters; };
 
   function layout() {
     W = stage.clientWidth;
-    H = stage.clientHeight;
+    H = crowd.canvas.clientHeight;
     dpr = Math.min(devicePixelRatio || 1, 2);
     crowd.resize(W, H, dpr);
     justify(lead, W < 560 ? 3 : W < 900 ? 2 : 1);
-    const m = Math.round(Math.max(12, W * 0.018)), hero = [m, m, W - 2 * m, Math.max(160, poster.offsetTop - m * 2)];
+    const m = Math.round(Math.max(12, W * 0.018)), floor = calm.matches ? poster.getBoundingClientRect().top - stage.getBoundingClientRect().top : poster.offsetTop;
+    const hero = [m, m, W - 2 * m, Math.max(160, floor - m * 2)];
     const ih = H * (tall() ? 0.6 : 0.76), iw = Math.min(ih * 0.27, W * 0.42);
     const bar = { c: 'I', x: (W - iw) / 2, y: (H - ih) / 2, w: iw, h: ih, black: true };
     const sh = hero[3] * (tall() ? 0.8 : 0.94), solo = { ...bar, w: Math.min(sh * 0.27, W * 0.42), h: sh };
@@ -85,7 +89,7 @@ export function initFilm(crowd) {
   }
 
   // ------------------------------------------------------------------- the acts
-  const at = (t, fn) => script.push([clock + t, fn]);
+  const at = (t, fn) => { script.push([clock + t, fn]); script.sort((a, b) => a[0] - b[0]); };
 
   function intro() {
     F.we; F.clash; F.solo; F.zosia; // set all the type before anything moves
@@ -143,11 +147,61 @@ export function initFilm(crowd) {
     }
     return spelled.get(text);
   }
+  // Chinese names need a heavy Chinese face. It is only fetched if someone types one.
+  let han = null;
+  function chinese(text) {
+    if (!/\p{Script=Han}/u.test(text)) return;
+    han ||= new Promise(ok => {
+      const l = document.createElement('link');
+      l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@900&display=swap';
+      l.onload = l.onerror = ok;
+      document.head.append(l);
+    });
+    han.then(() => Promise.all(['"Noto Sans SC"', '"Zosia Han"'].map(f => document.fonts.load(`900 40px ${f}`, text)))).then(([f]) => { if (f.length && said === text) { spelled.delete(text); if (act === 'zosia') crowd.form(word(), { dur: 0.5, spread: 0.1, heat: 0.3 }); } }).catch(() => {});
+  }
   function say(text) {
-    said = text.slice(0, 24);
-    root.dispatchEvent(new CustomEvent('said', { detail: said }));
-    if (act === 'intro') { script = []; }
+    said = [...text.replace(/\s+/g, ' ')].slice(0, 24).join('').trimStart();
+    const self = /[iı我]/i.test(said), name = said.trim().toUpperCase();
+    hint.textContent = name ? (self ? `There is an I in ${name}.` : `There is no I in ${name}.`) : ask0;
+    if (box.value.trim() !== said.trim()) box.value = said;
+    form.classList.toggle('said', !!name);
+    chinese(said);
+    try { history.replaceState(null, '', name ? link() : location.pathname); } catch { /* not allowed inside some frames */ }
+    if (act === 'intro') script = [];
     if (act === 'intro' || act === 'zosia') { act = 'zosia'; root.classList.add('ready'); crowd.form(word(), { dur: 0.6, spread: 0.15, heat: 0.7 }); }
+  }
+
+  // Send it to someone.
+  const link = () => `${location.pathname}?say=${encodeURIComponent(said.trim())}`;
+  const hint = $('.hint', root), ask0 = hint.textContent, form = $('.ask', root), box = $('input', form), tools = $$('button', form);
+  box.addEventListener('input', () => { if (!touch.matches) say(box.value); });
+  form.addEventListener('submit', e => { e.preventDefault(); box.blur(); if (touch.matches) at(0.4, () => { crowd.hit(F.mid.x, F.mid.y, 900); say(box.value); }); });
+  tools[0].addEventListener('click', async () => {
+    const url = new URL(link(), location.origin).href;
+    if (touch.matches && navigator.share) return navigator.share({ url }).catch(() => {});
+    try { await navigator.clipboard.writeText(url); flash(tools[0], 'Copied'); } catch { hint.textContent = url; }
+  });
+  tools[1].addEventListener('click', () => picture(async blob => {
+    const file = new File([blob], `${said.trim().replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '') || 'zosia'}.png`, { type: 'image/png' });
+    if (touch.matches && navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 9e3);
+  }));
+  const flash = (b, text) => { const was = b.textContent; b.textContent = text; setTimeout(() => { b.textContent = was; }, 1600); };
+  function picture(done) {
+    const [m, y, , h] = F.hero, foot = Math.max(30, W * 0.045), out = document.createElement('canvas'), g = out.getContext('2d');
+    out.width = W * crowd.dpr; out.height = (y + h + foot + m) * crowd.dpr;
+    crowd.render(); // drawn and copied in one breath, before the browser clears it
+    g.fillStyle = '#fff'; g.fillRect(0, 0, out.width, out.height);
+    g.drawImage(crowd.canvas, 0, 0);
+    g.scale(crowd.dpr, crowd.dpr);
+    g.fillStyle = '#fff'; g.fillRect(0, y + h + 2, W, foot + m);
+    g.fillStyle = '#000'; g.font = `900 ${foot * 0.62}px "Zosia Gothic"`; g.textBaseline = 'alphabetic';
+    g.fillText('zosia.cc', m, y + h + foot * 0.86);
+    out.toBlob(done, 'image/png');
   }
 
   let press = 0;
@@ -188,10 +242,11 @@ export function initFilm(crowd) {
   let asked = 0;
   function frame(dt, _, rect) {
     const p = -rect.top / H, t = (clock += dt);
+    if (crowd.pace()) relayout();
     while (script.length && script[0][0] <= clock) script.shift()[1]();
     if (!held) go(ACTS.findLast(a => p >= a[1])?.[0] || 'zosia');
     caps.forEach((c, i) => c.classList.toggle('on', p > CAPTIONS[i][0] && p < CAPTIONS[i][1]));
-    root.classList.toggle('away', p > 0.25);
+    root.classList.toggle('away', p > 0.25 && document.activeElement !== box);
 
     if (p >= VOICE[1]) { if (!crowd.dark) { crowd.black(); } return; }
     crowd.dark = false;
@@ -221,32 +276,33 @@ export function initFilm(crowd) {
     if (w) { tag.textContent = w.l; tag.style.transform = `translate(${Math.min(x + 14, W - 130)}px, ${y + 18}px)`; }
   }
 
-  // -------------------------------------------------------------------- curtain up
+  // ---------------------------------------------------------------- curtain up
+  root.classList.add('printed');
   layout();
-  const start = -root.getBoundingClientRect().top / H;
-  if (calm.matches) return still();
-  if (start < 0.3) intro();
-  else { crowd.arrive(); root.classList.add('ready'); }
-  scene(root, { frame, enter() { if (crowd.canvas.parentNode !== stage) { crowd.move(stage); act = ''; } } });
+  const start = -root.getBoundingClientRect().top / H, asked4 = new URLSearchParams(location.search).get('say');
+  if (calm.matches) still();
+  else {
+    if (start < 0.3) intro();
+    else { crowd.arrive(); root.classList.add('ready'); }
+    scene(root, { frame, enter() { if (crowd.canvas.parentNode !== stage) { crowd.move(stage); act = ''; } } });
+  }
+  if (asked4) { const playing = act; act = ''; say(asked4); act = playing; if (calm.matches) still(); }
 
   // Motion off: the same poster, printed once.
   function still() {
     root.classList.add('ready');
-    crowd.form(F.zosia, { instant: true });
+    crowd.form(word(), { instant: true });
     crowd.render();
   }
 
-  return {
-    say,
-    get said() { return said; },
-    relayout() {
-      layout();
-      spelled.clear();
-      if (calm.matches) return still();
-      const now = act;
-      act = '';
-      script = [];
-      go(now === 'intro' ? 'zosia' : now || 'zosia');
-    },
-  };
+  function relayout() {
+    layout();
+    spelled.clear();
+    if (calm.matches) return still();
+    const now = act;
+    act = '';
+    script = [];
+    go(now === 'intro' ? 'zosia' : now || 'zosia');
+  }
+  return { say, relayout };
 }

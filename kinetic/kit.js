@@ -156,7 +156,7 @@ export function fitWord(T, word, x, y, w, h, { gap = 0.045, weight = 900 } = {})
   const want = w / sy - G * (chars.length - 1);
   let lo = 50, hi = 200;
   for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2; ink(m) < want ? (lo = m) : (hi = m); }
-  const wd = (lo + hi) / 2, sx = sy * (want / ink(wd));
+  const wd = (lo + hi) / 2, sx = w / (ink(wd) + G * (chars.length - 1));
   let cx = x;
   return chars.map((c, i) => {
     const box = { c, x: cx, y, h, path: new Path2D() };

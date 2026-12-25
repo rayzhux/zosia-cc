@@ -41,14 +41,9 @@ void main() {
 
 export class Crowd {
   constructor(canvas, T, n, atlas) {
-    const gl = canvas.getContext('webgl2', {
-      alpha: false, antialias: false, depth: false, stencil: false,
-      powerPreference: 'high-performance', preserveDrawingBuffer: !!window.__keep,
-    });
+    const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('no webgl2');
-    Object.assign(this, { canvas, gl, T, n, words: T.voices });
-    this.#atlas(atlas);
-    this.#program();
+    Object.assign(this, { canvas, gl, T, n, n0: n, size: atlas, words: T.voices });
     for (const k of ['x', 'y', 'vx', 'vy', 'h', 'w', 'a', 'tx', 'ty', 'th', 'tw', 'drift', 'wrap', 'delay', 'stiff', 'r1', 'r2']) this[k] = new Float32Array(n);
     this.word = new Uint8Array(n);
     this.next = new Uint8Array(n);
@@ -61,15 +56,9 @@ export class Crowd {
       this.byInk[i % 3].push(i);
     }
     this.dyn = new Float32Array((n + 1) * 6);
-    this.buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
-    gl.bufferData(gl.ARRAY_BUFFER, this.dyn.byteLength, gl.DYNAMIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 24, 0);
-    gl.vertexAttribDivisor(0, 1);
-    gl.enableVertexAttribArray(1);
-    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 16);
-    gl.vertexAttribDivisor(1, 1);
+    this.#setup();
+    canvas.addEventListener('webglcontextlost', e => e.preventDefault());
+    canvas.addEventListener('webglcontextrestored', () => { this.#setup(); this.resize(this.W, this.H, this.dpr); });
 
     this.t = this.t0 = 0;
     this.dur = 1;
@@ -80,9 +69,24 @@ export class Crowd {
     this.pointer = { x: -1e4, y: -1e4, r: 120, p: 0 };
     this.hand = { x: -1e4, y: -1e4, v: 0 };
     this.shout = 2;
+    this.late = 16; this.frames = this.eased = 0;   // how well we are keeping up
     this.tilt = 0;                                  // turns every word at once
     this.shift = Array.from({ length: 32 }, () => [0, 0]); // whole letters can bob or sail
     this.flow = new Float32Array(GX * GY * 2);
+  }
+
+  #setup() {
+    const { gl } = this;
+    this.#atlas(this.size);
+    this.#program();
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, this.dyn.byteLength, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 24, 0);
+    gl.vertexAttribDivisor(0, 1);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 16);
+    gl.vertexAttribDivisor(1, 1);
   }
 
   // Every word is rasterised once from its outline. Mipmaps and a sharpening step
@@ -147,7 +151,22 @@ export class Crowd {
     this.canvas.width = Math.round(W * dpr);
     this.canvas.height = Math.round(H * dpr);
     this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-    this.q = clamp(Math.sqrt((W * H) / 1.25e6), 0.66, 1.7); // words grow with the window
+    this.q = clamp(Math.sqrt((W * H) / 1.25e6), 0.66, 1.7) * Math.sqrt(this.n0 / this.n); // words grow with the window
+  }
+
+  // Slower machines get fewer pixels first, then fewer words. True means the
+  // formations have to be set again.
+  pace() {
+    const now = performance.now(), d = now - this.seen;
+    this.seen = now;
+    if (!(d < 200)) return false;
+    this.late += (d - this.late) * 0.03;
+    if (++this.frames < 80 || this.late < 25 || this.eased > 2) return false;
+    this.frames = 0;
+    if (!this.eased++ && this.dpr > 1) { this.resize(this.W, this.H, 1); return false; }
+    this.n = Math.round(this.n * 0.62);
+    this.byInk = this.byInk.map(p => p.filter(i => i < this.n));
+    return true;
   }
 
   // ------------------------------------------------------------- typesetting
@@ -163,7 +182,7 @@ export class Crowd {
     g.setTransform(S, 0, 0, S, 0, 0);
     if (L.text) {
       g.save();
-      g.font = '900 100px "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif';
+      g.font = '900 100px "Zosia Gothic", "Zosia Han", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif';
       const m = g.measureText(L.text), mw = m.actualBoundingBoxRight + m.actualBoundingBoxLeft, mh = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
       g.translate(L.x, L.y);
       g.scale(L.w / (mw || 1), L.h / (mh || 1));
@@ -237,13 +256,15 @@ export class Crowd {
   bake(slots, black = []) {
     const S = [[], [], []], area = black.reduce((s, { L }) => s + L.w * L.h, 0);
     for (const s of slots) S[s.ink].push(s);
+    for (const b of black) b.inside = b.L.text ? this.#inside(b.L) : x => x >= b.L.x && x <= b.L.x + b.L.w;
     for (let c = 0; c < 3; c++) {
       const have = this.byInk[c].length, room = black.length ? 0.75 : 1; // a black letter needs a quarter of every ink
       if (S[c].length > have * room) { shuffle(S[c]); S[c].length = have * room; }
-      const spare = have - S[c].length;
-      for (const { L, i } of black) for (let want = Math.floor((spare * L.w * L.h) / area), pass = 0; want > 0;) {
-        const m = Math.min([8, 11, 15, 20, 9, 13][pass++ % 6] * this.q, L.h / 4);
-        const got = this.rows(L, { min: m, max: m * 1.5, lead: 0.98, gap: 0.08, ink: c }, x => x >= L.x && x <= L.x + L.w, i % 32);
+      const spare = have - S[c].length, k = Math.max(1, Math.sqrt(area / (spare * 60 * this.q ** 2))); // enough layers to leave no gaps
+      for (const { L, i, inside } of black) for (let want = Math.floor((spare * L.w * L.h) / area), pass = 0; want > 0;) {
+        const m = Math.min([8, 11, 15, 20, 9, 13][pass++ % 6] * this.q * k, L.h / 4);
+        const got = this.rows(L, { min: m, max: m * 1.5, lead: 0.98, gap: 0.08, ink: c }, inside, i % 32);
+        if (!got.length) break;
         if (got.length > want) got.length = want;
         for (const g of got) g.black = 1;
         S[c].push(...got);

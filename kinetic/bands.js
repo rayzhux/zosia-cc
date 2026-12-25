@@ -127,7 +127,7 @@ export function initBands() {
   }
 
   layout();
-  if (calm.matches) still(); else scene(root, { frame });
+  if (calm.matches) { root.style.height = 'auto'; still(); } else scene(root, { frame });
   function still() {
     let y = top, sum = 0;
     const want = bands.map(b => { if (!awake) b.to = TRUE[b.name]; b.v = b.name === 'servile' ? 0 : b.to; b.vel = 0; const w = b.name === 'opinionated' ? 0.55 + 1.5 * b.v : 1; sum += w; return w; });
