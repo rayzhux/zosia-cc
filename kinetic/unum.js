@@ -108,6 +108,8 @@ export function initUnum(crowd) {
     root.style.height = (END + 1) * 100 + 'lvh';
     layout();
     crowd.listen(stage);
+    // the address is there for the Tab key before the ending has been reached
+    end.addEventListener('focusin', () => { if (act !== 'hi') scrollTo(0, root.offsetTop + END * H); });
     scene(root, {
       frame,
       enter() { crowd.move(stage); layout(); act = ''; crowd.arrive(); },

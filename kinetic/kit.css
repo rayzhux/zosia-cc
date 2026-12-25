@@ -45,7 +45,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   background: var(--paper);
   color: var(--ink);
-  font: 500 17px/1.45 var(--type);
+  font: 500 clamp(17px, 1.06vw, 30px)/1.45 var(--type);
   font-stretch: 82%;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;

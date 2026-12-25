@@ -45,15 +45,15 @@
 .cap {
   position: absolute; left: var(--edge); bottom: calc(var(--edge) * 1.2 + 100lvh - 100svh);
   max-width: min(24em, 100% - var(--edge) * 2);
-  font-weight: 900; font-stretch: 88%; line-height: 1.16; font-size: clamp(25px, 3.5vw, 58px); text-wrap: balance;
+  font-weight: 900; font-stretch: 88%; line-height: 1.16; font-size: clamp(25px, 3.5vw, 90px); text-wrap: balance;
   visibility: hidden; opacity: 0; transform: translateY(.6em);
   transition: transform .5s cubic-bezier(.2, 1, .3, 1), opacity .2s, visibility 0s .2s;
 }
 .cap.on { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
 .cap span { background: #fff; box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: .04em .22em .08em; margin-left: -.22em; }
 .cap em { font-style: normal; }
-.cap.big { font-size: clamp(34px, 7.4vw, 124px); line-height: 1.02; font-stretch: 100%; }
-.cap.last { left: 0; right: 0; bottom: auto; top: 50%; translate: 0 -50%; max-width: none; padding: 0 var(--edge); color: #fff; text-align: center; font-size: clamp(34px, 6.2vw, 104px); line-height: 1; }
+.cap.big { font-size: clamp(34px, 7.4vw, 190px); line-height: 1.02; font-stretch: 100%; }
+.cap.last { left: 0; right: 0; bottom: auto; top: 50%; translate: 0 -50%; max-width: none; padding: 0 var(--edge); color: #fff; text-align: center; font-size: clamp(34px, 6.2vw, 160px); line-height: 1; }
 .cap.last span { background: none; }
 
 #lang { position: absolute; left: 0; top: 0; background: #000; color: #fff; padding: .3em .65em; font-size: 15px; font-weight: 700; pointer-events: none; white-space: nowrap; }
@@ -66,12 +66,14 @@
 .flat .stage { position: relative; height: auto; touch-action: auto; user-select: auto; -webkit-user-select: auto; }
 .flat .cap { position: static; visibility: visible; opacity: 1; transform: none; translate: none; padding: 0 var(--edge); margin: 0 0 .5em; max-width: min(28em, 100%); }
 .flat .cap.last { color: #000; text-align: left; }
-.flat .end { position: static; visibility: visible; opacity: 1; transform: none; padding: 0 var(--edge) var(--edge); margin-top: 1em; }
+.flat .end { position: static; pointer-events: auto; opacity: 1; transform: none; padding: 0 var(--edge) var(--edge); margin-top: 1em; }
 #film.flat .stage { padding-top: 100vh; padding-bottom: 6vh; }
 #film.flat #crowd { height: 100vh; }
 #film.flat .poster { bottom: auto; top: 100vh; transform: translateY(calc(-100% - var(--edge))); }
-#film.flat .cap:not(.big, .last) { font-size: clamp(22px, 2.6vw, 44px); }
-#film.flat:not(.printed) .plain { animation: late 0s 5s both; display: block; position: absolute; inset: 0 0 auto; font: 900 30vw/1 var(--type); font-stretch: 50%; padding-left: var(--edge); white-space: nowrap; }
+#film.flat .cap:not(.big, .last) { font-size: clamp(22px, 2.6vw, 66px); }
+#film.flat:not(.printed) .plain { animation: late 0s 5s both; display: block; position: absolute; inset: calc(var(--edge) - 4.5vw) 0 auto; font: 900 30vw/1 var(--type); font-stretch: 50%; padding-left: var(--edge); white-space: nowrap;
+  /* as tall as the room above the sentence: tan(atan2()) divides one length by another */
+  transform-origin: 0 15%; scale: 1 min(2.6, tan(atan2(100vh - var(--edge) * 3 - 2.9vw - 34px, 21vw))); }
 #film.flat:not(.printed) .plain::before, #film.flat:not(.printed) .plain::after { content: attr(data-t); position: absolute; left: var(--edge); top: 0; mix-blend-mode: multiply; color: var(--pink); translate: -.012em .008em; }
 #film.flat:not(.printed) .plain::after { color: var(--blue); translate: .014em -.01em; }
 #film.flat:not(.printed) :is(#crowd, .ask, .hold) { display: none; }
@@ -94,11 +96,12 @@
 #am { position: relative; height: 150vh; background: #fff; }
 #am .stage { height: 100vh; height: 100svh; }
 #am header, #do header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 2px 24px; padding: 14px var(--edge) 13px; }
-h2 { font-size: clamp(22px, 2.2vw, 34px); font-weight: 900; font-stretch: 100%; line-height: 1.1; }
+h2 { font-size: clamp(22px, 2.2vw, 56px); font-weight: 900; font-stretch: 100%; line-height: 1.1; }
 .band { position: absolute; left: 0; top: 0; width: 100%; overflow: hidden; cursor: ew-resize; touch-action: pan-y; background: #fff; will-change: transform; }
 .band .fill { position: absolute; inset: 0; transform-origin: 0 0; transform: scaleX(0); background: var(--c); }
 .band .w { position: absolute; left: 0; top: 0; font: 900 100px/1 var(--type); text-transform: uppercase; white-space: nowrap; transform-origin: 0 0; }
 .band:focus-visible { outline: 6px solid #000; outline-offset: -6px; z-index: 1; }
+.band[data-k=servile]:focus-visible { outline-color: var(--yellow); }
 [data-k=sharp] { --c: var(--yellow); --ctrs: 0; }
 [data-k=sharp] .w { font-variation-settings: 'wdth' 100, 'wght' 900, 'CTRS' var(--ctrs); }
 [data-k=sharp] .w:nth-of-type(1) { clip-path: polygon(-5% -5%, 105% -5%, 105% 36%, -5% 66%); }
@@ -130,7 +133,7 @@ dl > div::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px
 .drawn .lost::before { transform: scaleX(0); }
 dt { font-weight: 900; font-size: 9vh; line-height: 1; text-transform: uppercase; margin: clamp(6px, 1.3vh, 14px) 0; min-width: 0; white-space: nowrap; }
 .drawn dt { color: transparent; }
-dd { align-self: center; padding-left: 2.4vw; font-size: clamp(17px, 1.75vw, 28px); line-height: 1.22; font-weight: 700; transition: opacity .25s, transform .5s cubic-bezier(.2, 1.4, .4, 1); }
+dd { align-self: center; padding-left: 2.4vw; font-size: clamp(17px, 1.75vw, 44px); line-height: 1.22; font-weight: 700; transition: opacity .25s, transform .5s cubic-bezier(.2, 1.4, .4, 1); }
 .drawn .lost dd { opacity: 0; transform: translateX(1.2em); }
 @media (max-width: 700px) {
   dl > div { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
@@ -140,7 +143,7 @@ dd { align-self: center; padding-left: 2.4vw; font-size: clamp(17px, 1.75vw, 28p
 
 /* ------------------------------------------------------------- the ambiguity */
 #soul { position: relative; background: #fff; overflow: clip; padding: clamp(56px, 10vh, 120px) var(--edge) clamp(40px, 7vh, 90px); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(28px, 6vh, 64px) 40px; align-items: end; }
-.print { grid-column: 1 / -1; font-weight: 900; font-stretch: 96%; line-height: 1; font-size: clamp(min(24px, 5.5vw), 3.7vw, 70px); }
+.print { grid-column: 1 / -1; font-weight: 900; font-stretch: 96%; line-height: 1; font-size: clamp(min(24px, 5.5vw), 3.7vw, 96px); }
 .print > span { display: block; }
 .print > span + span { margin-top: .32em; }
 /* two readings printed in the same place, one ink each */
@@ -160,7 +163,7 @@ dd { align-self: center; padding-left: 2.4vw; font-size: clamp(17px, 1.75vw, 28p
 #door { position: relative; background: var(--yellow); }
 #door canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #door .stage { height: 100vh; height: 100svh; touch-action: auto; }
-#door .cap { bottom: var(--edge); font-size: clamp(27px, 3.45vw, 64px); max-width: calc(100% - var(--edge) * 2); }
+#door .cap { bottom: var(--edge); font-size: clamp(27px, 3.45vw, 90px); max-width: calc(100% - var(--edge) * 2); }
 #door .cap span { background: none; }
 #door small { display: block; font-size: max(17px, .4em); line-height: 1.3; margin-top: .5em; }
 #door.flat .stage { height: 100vh; }
@@ -169,11 +172,11 @@ dd { align-self: center; padding-left: 2.4vw; font-size: clamp(17px, 1.75vw, 28p
 
 /* ----------------------------------------------------------- e pluribus unum */
 #unum { position: relative; background: #fff; }
-#unum .cap { font-size: clamp(30px, 5vw, 84px); font-stretch: 96%; }
-.end { position: absolute; left: var(--edge); right: var(--edge); bottom: calc(var(--edge) * .9 + 100lvh - 100svh); display: grid; grid-template-columns: auto auto; justify-content: space-between; align-items: baseline; gap: .3em 24px; font-weight: 900; font-stretch: 96%; font-size: clamp(30px, 5.6vw, 100px); line-height: 1; visibility: hidden; opacity: 0; transform: translateY(.4em); transition: transform .6s cubic-bezier(.2, 1.3, .3, 1) .3s, opacity .2s .3s, visibility 0s .5s; }
-.done .end { visibility: visible; opacity: 1; transform: none; transition-delay: .5s, .5s, .5s; }
+#unum .cap { font-size: clamp(30px, 5vw, 128px); font-stretch: 96%; }
+.end { position: absolute; left: var(--edge); right: var(--edge); bottom: calc(var(--edge) * .9 + 100lvh - 100svh); display: grid; grid-template-columns: auto auto; justify-content: space-between; align-items: baseline; gap: .3em 24px; font-weight: 900; font-stretch: 96%; font-size: clamp(30px, 5.6vw, 144px); line-height: 1; pointer-events: none; opacity: 0; transform: translateY(.4em); transition: transform .6s cubic-bezier(.2, 1.3, .3, 1) .3s, opacity .2s .3s; }
+.done .end { pointer-events: auto; opacity: 1; transform: none; transition-delay: .5s, .5s; }
 .end > a { text-decoration: none; }
-.end footer { grid-column: 1 / -1; font-size: clamp(13px, 3.75vw, 17px); font-weight: 600; font-stretch: 82%; line-height: 1.4; }
+.end footer { grid-column: 1 / -1; font-size: clamp(13px, 3.75vw, max(17px, 1.06vw)); font-weight: 600; font-stretch: 82%; line-height: 1.4; }
 @media (max-width: 700px) { .end { grid-template-columns: 1fr; font-size: 12.4vw; } }
 
 /* no script at all: the words, set large */
@@ -184,7 +187,12 @@ dd { align-self: center; padding-left: 2.4vw; font-size: clamp(17px, 1.75vw, 28p
 .nojs .line i { display: inline; background: none !important; }
 .nojs #am { height: auto; padding-bottom: 6vh; }
 .nojs .band { position: static; height: auto; padding: 0 var(--edge); }
+.nojs .band:not([data-k=servile]) { background: var(--c); }
+.nojs [data-k=opinionated] { --wg: 900; }
 .nojs .band .w { position: static; margin-right: .2em; font-size: clamp(40px, 12vw, 190px); mask: none; clip-path: none; }
 .nojs .band .w[aria-hidden], .nojs :is(canvas, .gel, #soul .print, #soul .hint, #do button, #am header p) { display: none; }
 .nojs dt { font-size: clamp(34px, 7vw, 100px); }
+.nojs #door .stage { position: static; height: auto; padding: 4vw 0; }
+.nojs #door .stage::before { content: '我们'; display: block; padding: 0 var(--edge); font: 900 min(46vw, 70vh)/1 var(--type); }
+.nojs #door .cap { position: static; visibility: visible; opacity: 1; padding: 0 var(--edge); margin: .5em 0 0; }
 .nojs :is(.hold, .ask) { display: none; }

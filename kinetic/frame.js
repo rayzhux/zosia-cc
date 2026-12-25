@@ -56,7 +56,8 @@
   addEventListener('resize', wake);
 
   addEventListener('DOMContentLoaded', () => {
-    foot = host('zosia-wall', 'display: block; position: relative; z-index: 1; height: 64vh; min-height: 400px; clear: both; background: #000;', '');
+    // the link holds the place of the wall for the Tab key until the wall is built
+    foot = host('zosia-wall', 'display: block; position: relative; z-index: 1; height: 64vh; min-height: 400px; clear: both; background: #000;', `<a href="/pages" style="position: absolute; left: max(16px, 1.8vw); bottom: 20px; color: #fff; text-decoration: none; font: 900 18px/1.2 'Zosia Narrow', 'Arial Black', sans-serif;">All pages</a>`);
     root.append(foot);
     new FontFace('Zosia Narrow', `url(${here}fonts/zosia-narrow.woff2)`, { weight: '900' }).load().then(f => document.fonts.add(f), () => {});
     new IntersectionObserver((e, io) => {

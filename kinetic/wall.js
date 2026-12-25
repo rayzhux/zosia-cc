@@ -95,7 +95,11 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') { search.value = ''; search.blur(); choose(); }
   if (view !== 'wall' || e.ctrlKey || e.metaKey || e.altKey || document.activeElement === sort) return;
   const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 10, PageUp: -10 }[e.key];
-  if (step) { e.preventDefault(); wall.aim(wall.at + step); }
+  if (step) {
+    e.preventDefault();
+    wall.aim(wall.at + step);
+    if (list.contains(document.activeElement)) $('a', wall.hot.li).focus({ preventScroll: true }); // Enter opens what you see
+  }
   if (e.key === 'Enter' && wall.hot && (typing || document.activeElement === document.body)) location.href = wall.hot.url;
 });
 
