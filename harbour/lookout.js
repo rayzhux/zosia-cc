@@ -276,13 +276,13 @@ async function watch() {
     if (!hit) return;
     const k = hit.slot ?? sea.order.indexOf(hit.page);
     if (hit.slot !== undefined && Math.abs(sea.s - k) < 0.4) rows[k]?.click();
-    else rows[k]?.scrollIntoView({ behavior: 'smooth' });
+    else rows[k]?.parentElement.scrollIntoView({ behavior: 'smooth' });
   });
 
   /* going aboard */
   box.addEventListener('click', (e) => {
     const a = e.target.closest('a.row');
-    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !root.classList.contains('live')) return;
+    if (!a || a.target || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !root.classList.contains('live')) return;
     e.preventDefault();
     sea.gone = 0.001;
     setTimeout(() => { location.href = a.href; }, 520);

@@ -1071,7 +1071,7 @@
 
     function row(p) {
       const fresh = p.updated && p.updated !== p.created ? "updated " + ago(p.updated) : ago(p.created);
-      return `<li><a class="row" id="${p.slug}" href="${container.dataset.link.replace("{slug}", p.slug)}">
+      return `<li id="${p.slug}"><a class="row" href="${container.dataset.link.replace("{slug}", p.slug)}">
         <span class="t">${p.title}</span>
         <span class="d">${p.desc}</span>
         <span class="m"><span class="c">${catLabels[p.cat]}</span><span>${formatDate(p.created)}</span><span>${fresh}</span><span class="g">${p.tags.join(", ")}</span></span>

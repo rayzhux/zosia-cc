@@ -154,7 +154,7 @@ const above = float('above', `<div class="band"><img src="${picture(`band-${hour
   <div class="course" aria-hidden="true"><i></i>${SHIP}</div>`);
 water(above, { horizon: BAND, swell: 1.6 });
 
-let below = null;
+let below = null, near = false;
 /* A third of the pages are wider than a phone. The sea is as wide as the page; its words stay where they can be seen. */
 function widen() {
   const seas = [above, below].filter(Boolean).map((r) => r.host.style), page = document.documentElement;
@@ -170,6 +170,7 @@ addEventListener('resize', widen);
 const course = above.querySelector('.course');
 function steer() {
   const end = document.documentElement.scrollHeight - innerHeight - (below ? below.host.offsetHeight : 0), p = Math.min(1, Math.max(0, scrollY / Math.max(1, end)));
+  if (!near && end - scrollY < 1800) { near = true; comeAbout(); }
   course.style.setProperty('--p', p.toFixed(4));
   course.classList.toggle('on', scrollY > 140 && end > innerHeight * 0.6 && p < 0.999);
 }
@@ -177,10 +178,7 @@ addEventListener('scroll', steer, { passive: true });
 addEventListener('resize', steer);
 
 /* What comes next, once the reader is close to the end. The gallery already knows; ask it. */
-const mark = float('below', '<b></b>');
-const near = new IntersectionObserver(async ([e]) => {
-  if (!e.isIntersecting) return;
-  near.disconnect();
+async function comeAbout() {
   let pages = [];
   try { pages = JSON.parse((await (await fetch(me.pages)).text()).match(/const pages = (\[[\s\S]*?\]);\s*\n/)[1]); } catch { /* the sea alone will do */ }
   const i = pages.findIndex((p) => p.slug === slug), cat = pages[i]?.cat || document.querySelector('meta[name="x-category"]')?.content || '';
@@ -190,10 +188,8 @@ const near = new IntersectionObserver(async ([e]) => {
   below = float('below', `<section class="wake" aria-label="More pages"><img src="${picture(`wake-${kind}${/-am$/.test(slug) ? '-am' : ''}`)}" alt=""><canvas aria-hidden="true"></canvas>
     <div class="on">${link(next, 'next', 'Next')}</div>
     <div class="off">${link(prev, 'prev', 'Previous')}${all}</div></section>`);
-  mark.host.remove();
   water(below, { horizon: HORIZON, keep: KEEP });
   widen();
   steer();
-}, { rootMargin: '0px 0px 1800px 0px' });
-near.observe(mark.host);
+}
 steer();

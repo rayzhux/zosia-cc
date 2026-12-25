@@ -125,11 +125,12 @@ function photographs() {
   live = false;
   const tall = matchMedia('(max-aspect-ratio: 4/5)'), base = $('#poster img').src.replace(/[^/]+$/, '');
   let front = $('#poster img');
+  front.src = front.currentSrc || front.src;
   $('#poster').replaceWith(front);
   const back = front.cloneNode();
   back.style.opacity = 0;
   front.after(back);
-  let two = back, now = '';
+  let two = back, now = front.src;
   const show = (name) => {
     const src = `${base}${name}${tall.matches ? '-tall' : ''}.webp`;
     if (src === now) return;
@@ -137,10 +138,17 @@ function photographs() {
     two.onload = () => { two.style.opacity = 1; front.style.opacity = 0; [front, two] = [two, front]; };
     two.src = src;
   };
-  const seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) show(e.target.dataset.still); }, { rootMargin: '-49% 0px -49% 0px' });
-  scenes.forEach((s) => seen.observe(s.el));
+  // The photograph belongs to whichever scene holds the middle of the window.
+  const turn = () => {
+    let s = scenes[0];
+    for (const q of scenes) if (q.el.offsetTop <= scrollY + innerHeight / 2) s = q;
+    show(s.el.dataset.still);
+    root.classList.toggle('under-way', scrollY > innerHeight * 0.6);
+  };
   measure();
-  addEventListener('scroll', () => root.classList.toggle('under-way', scrollY > innerHeight * 0.6), { passive: true });
+  turn();
+  addEventListener('scroll', turn, { passive: true });
+  addEventListener('resize', () => { measure(); turn(); });
 }
 
 /* --------------------------------------------------------------- the film */
