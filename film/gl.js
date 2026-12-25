@@ -30,6 +30,10 @@ export function open(canvas, attrs = {}) {
   return gl;
 }
 
+/**
+ * Compile a program without waiting for it. Drivers can work on several at once, but only
+ * if nobody asks how the first one went, so the asking is put off until it is first used.
+ */
 export function program(gl, frag, vert = TRI) {
   const compile = (type, src) => {
     const s = gl.createShader(type);
@@ -37,21 +41,37 @@ export function program(gl, frag, vert = TRI) {
     gl.compileShader(s);
     return s;
   };
-  const p = gl.createProgram();
-  const v = compile(gl.VERTEX_SHADER, vert), f = compile(gl.FRAGMENT_SHADER, frag);
+  const p = gl.createProgram(), v = compile(gl.VERTEX_SHADER, vert), f = compile(gl.FRAGMENT_SHADER, frag);
   gl.attachShader(p, v); gl.attachShader(p, f);
   gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) {
-    const log = [gl.getShaderInfoLog(v), gl.getShaderInfoLog(f), gl.getProgramInfoLog(p)].filter(Boolean).join('\n');
-    throw new Error('shader: ' + log);
-  }
-  gl.deleteShader(v); gl.deleteShader(f);
-  const u = {};
-  for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0; i < n; i++) {
-    const { name } = gl.getActiveUniform(p, i);
-    u[name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, name);
-  }
-  return { p, u };
+  const khr = gl.getExtension('KHR_parallel_shader_compile');
+  let u = null;
+  const made = {
+    p,
+    /** True once using it would not hold up the page. */
+    get ready() { return !!u || !khr || gl.isContextLost() || gl.getProgramParameter(p, khr.COMPLETION_STATUS_KHR); },
+    get u() {
+      if (u) return u;
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) {
+        const log = [gl.getShaderInfoLog(v), gl.getShaderInfoLog(f), gl.getProgramInfoLog(p)].filter(Boolean).join('\n');
+        throw new Error('shader: ' + log);
+      }
+      gl.deleteShader(v); gl.deleteShader(f);
+      u = {};
+      for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0; i < n; i++) {
+        const { name } = gl.getActiveUniform(p, i);
+        u[name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, name);
+      }
+      return u;
+    },
+  };
+  (gl.programs ??= []).push(made);
+  return made;
+}
+
+/** Call back once everything asked for so far has compiled. */
+export function whenCompiled(gl, then) {
+  if (gl.programs.every(p => p.ready)) then(); else setTimeout(whenCompiled, 24, gl, then);
 }
 
 const FORMATS = gl => ({

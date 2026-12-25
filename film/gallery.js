@@ -6,13 +6,14 @@
  * its film, so the colours are the dates.
  */
 
-import { open } from './gl.js';
+import { open, whenCompiled } from './gl.js';
 import { FilmSim } from './sim.js';
 import { Stage, defaults } from './stage.js';
 import { Foam } from './foam.js';
 import { pack, heart } from './raft.js';
 import { reflect } from './optics.js';
 import { Voice } from './sound.js';
+import { Pace } from './pace.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -195,13 +196,13 @@ function fit() {
 function dress() {
   sim = new FilmSim(gl, { film: 384, flow: 112, wave: 64, iterations: 12 });
   sim.seed = 11; sim.reset();
-  for (let i = 0; i < 70; i++) { if (i > 8) sim.poke(0.28 + i * 0.007, 0.56 + 0.12 * Math.sin(i * 0.13), 0.7, 0.3 * Math.cos(i * 0.13), { r: 0.04 }); sim.step(1 / 50); }
   stage = new Stage(gl, sim, { skyW: 768, shoreW: 2048, scene: false });
   foam = new Foam(gl, stage);
   s = defaults();
   s.ships.set([-0.16, 0.10, 0, 1, 0.14, 0.055, 1, -1, 0.3, 0.035, 2, -1]);
   skyAt = 0;
 }
+const stir = () => { for (let i = 0; i < 70; i++) { if (i > 8) sim.poke(0.28 + i * 0.007, 0.56 + 0.12 * Math.sin(i * 0.13), 0.7, 0.3 * Math.cos(i * 0.13), { r: 0.04 }); sim.step(1 / 50); } };
 
 function start() {
   canvas = Object.assign(document.createElement('canvas'), { id: 'film' });
@@ -212,7 +213,8 @@ function start() {
   $('.view').hidden = false;
   $('#sound').hidden = calm;
 
-  let last = 0, sum = 0, n = 0, tries = 0, gust = 0;
+  let last = 0, gust = 0;
+  const pace = new Pace(), plain = () => { show('list'); $('.view').hidden = true; };
   const frame = t => {
     const raw = (t - last) / 1000; last = t;
     if (view === 'list') { asleep = true; return; }
@@ -221,8 +223,9 @@ function start() {
     const dt = Math.min(raw, 0.05), moving = step(dt);
     if ((gust -= dt) < 0) { const a = Math.random() * 6.28; sim.poke(0.5 + Math.cos(a) * 0.2, 0.5 + Math.sin(a) * 0.2, -Math.sin(a) * 0.7, Math.cos(a) * 0.7, { r: 0.07 }); gust = 0.5; }
     sim.step(dt); draw(moving);
-    if (raw < 0.2) { sum += raw; n++; }
-    if (n >= 40) { const ms = (sum / n) * 1000; sum = n = 0; if (ms > 21 && quality > 0.45) { quality *= 0.8; fit(); } else if (ms < 11 && quality < 1 && tries++ < 3) { quality = Math.min(1, quality * 1.15); fit(); } }
+    if (!pace.tick(raw)) return;
+    if (pace.hopeless) { plain(); return; }
+    quality = pace.scale; fit();
   };
   let asleep = true;
   wake = calm
@@ -230,8 +233,8 @@ function start() {
     : () => { if (asleep) { asleep = false; requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); }); } };
   if (calm) addEventListener('scroll', () => wake(), { passive: true });
   addEventListener('resize', () => { if (view !== 'foam') return; const w = list.clientWidth; fit(); if (Math.abs(w - W) > 1) arrange(); wake(); });
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); show('list'); $('.view').hidden = true; });
-  canvas.addEventListener('webglcontextrestored', () => { dress(); $('.view').hidden = false; show('foam'); });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); plain(); });
+  canvas.addEventListener('webglcontextrestored', () => { gl.programs = []; dress(); whenCompiled(gl, () => { stir(); $('.view').hidden = false; show('foam'); }); });
 
   for (const p of items) {
     p.a.addEventListener('pointerenter', e => { if (view === 'foam' && e.pointerType === 'mouse') lean(p); });
@@ -271,4 +274,4 @@ paper.addEventListener('change', () => { key(); skyAt = 0; wake(); });
 const stuck = () => document.documentElement.classList.toggle('stuck', $('.find').getBoundingClientRect().top <= 0 && scrollY > 0);
 addEventListener('scroll', stuck, { passive: true }); stuck();
 $('.tools').hidden = false;
-if (start()) document.fonts.ready.then(() => show('foam')); else choose();
+if (start()) document.fonts.ready.then(() => whenCompiled(gl, () => { stir(); show('foam'); })); else choose();

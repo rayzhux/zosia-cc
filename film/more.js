@@ -6,11 +6,12 @@
  * above it; it is one more block after </body>, in its own shadow root.
  */
 
-import { open } from './gl.js';
+import { open, whenCompiled } from './gl.js';
 import { FilmSim } from './sim.js';
 import { Stage, defaults } from './stage.js';
 import { Foam } from './foam.js';
 import { pack, heart } from './raft.js';
+import { Pace } from './pace.js';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -77,13 +78,14 @@ time{display:block;margin-top:5px;font-size:max(13px,.68em);color:var(--d)}
   canvas.setAttribute('aria-hidden', 'true'); ul.prepend(canvas);
   const sim = new FilmSim(gl, { film: 320, flow: 96, wave: 32, iterations: 10 });
   sim.seed = 11; sim.reset();
-  for (let i = 0; i < 60; i++) { sim.poke(0.28 + i * 0.007, 0.56 + 0.12 * Math.sin(i * 0.13), 0.7, 0.3 * Math.cos(i * 0.13), { r: 0.04 }); sim.step(1 / 50); }
+  const stir = () => { for (let i = 0; i < 60; i++) { sim.poke(0.28 + i * 0.007, 0.56 + 0.12 * Math.sin(i * 0.13), 0.7, 0.3 * Math.cos(i * 0.13), { r: 0.04 }); sim.step(1 / 50); } };
   const stage = new Stage(gl, sim, { skyW: 512, shoreW: 2048, scene: false }), foam = new Foam(gl, stage, 16), s = defaults();
   s.ships.set([-0.16, 0.10, 0, 1, 0.14, 0.055, 1, -1, 0.3, 0.035, 2, -1]);
+  const pace = new Pace(0.5);
   let W = 0, H = 0, dpr = 1, narrow = false, now = 0, last = 0, seen = false, going = false;
 
   function layout() {
-    W = ul.clientWidth; narrow = W < 700; dpr = Math.min(devicePixelRatio || 1, 2);
+    W = ul.clientWidth; narrow = W < 700; dpr = Math.min(devicePixelRatio || 1, 2) * pace.scale;
     const base = cells.map(c => Math.max(narrow ? 74 : 104, Math.sqrt((c.n * (narrow ? 6.6 : 8.2) * (narrow ? 17 : 21) + 2500) / 0.8)));
     const pad = narrow ? 17 : 12;
     let best;
@@ -120,11 +122,14 @@ time{display:block;margin-top:5px;font-size:max(13px,.68em);color:var(--d)}
   function frame(t) {
     if (!seen || document.hidden) { going = false; return; }
     requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    const raw = (t - last) / 1000, dt = Math.min(0.05, raw); last = t;
     if (dt <= 0) return;
+    if (pace.tick(raw)) { if (pace.hopeless) { plain(); return; } layout(); }
     if (Math.random() < dt * 1.6) { const a = Math.random() * 6.28; sim.poke(0.5 + Math.cos(a) * 0.2, 0.5 + Math.sin(a) * 0.2, -Math.sin(a) * 0.7, Math.cos(a) * 0.7, { r: 0.07 }); }
     sim.step(dt); paint(dt);
   }
+  const plain = () => { seen = false; canvas.remove(); ul.removeAttribute('style'); for (const c of cells) c.li.removeAttribute('style'); root.querySelector('div').className = 'plain'; };
+  canvas.addEventListener('webglcontextlost', plain);
   const go = () => { if (going || !seen || document.hidden) return; if (calm) { paint(0.001); return; } going = true; last = performance.now(); requestAnimationFrame(frame); };
   for (const c of cells) {
     const on = v => { c.hot = v; c.swell = v && !calm ? 1.10 : 1; };
@@ -135,5 +140,8 @@ time{display:block;margin-top:5px;font-size:max(13px,.68em);color:var(--d)}
   document.fonts.ready.then(() => { layout(); if (calm && seen) paint(0.001); });
   addEventListener('resize', () => { if (ul.clientWidth !== W) { layout(); if (calm) paint(0.001); } });
   document.addEventListener('visibilitychange', go);
-  new IntersectionObserver(e => { seen = e.at(-1).isIntersecting; host.classList.toggle('light', light()); go(); }, { rootMargin: '80px' }).observe(host);
+  whenCompiled(gl, () => {
+    stir();
+    new IntersectionObserver(e => { seen = canvas.isConnected && e.at(-1).isIntersecting; host.classList.toggle('light', light()); go(); }, { rootMargin: '80px' }).observe(host);
+  });
 }

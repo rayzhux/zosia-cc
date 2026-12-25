@@ -46,6 +46,8 @@ main > section { position: relative; min-height: var(--view); }
 h2 { font: 500 clamp(34px, 4.4vw, 68px)/1.05 var(--voice); letter-spacing: -.02em; }
 
 /* name */
+.js:not(.on, .still) #name > * { animation: late 1ms 4s both; }          /* wait for the bubble, but not for ever */
+@keyframes late { from { opacity: 0; } }
 #name { height: var(--view); padding: 0 var(--m); display: flex; flex-direction: column; justify-content: center; gap: 14px; }
 h1 { font: 500 clamp(84px, 24vw, 340px)/.9 var(--voice); letter-spacing: -.045em; }
 h1 span { font-size: .4em; letter-spacing: 0; }

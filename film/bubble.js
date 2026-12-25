@@ -102,7 +102,8 @@ export class Bubble {
 
     // size: blown, or springing up off the ring
     const goal = (this.cm / REST) ** 0.62;
-    if (this.phase === 'forming') this.size = this.still ? 1 : Math.max(0.02, 1 - Math.exp(-3.4 * this.t) * Math.cos(6.6 * this.t));
+    const f = Math.max(0, this.t);                                      // it may be told to wait: t starts below zero
+    if (this.phase === 'forming') this.size = this.still ? 1 : Math.max(0.02, 1 - Math.exp(-3.4 * f) * Math.cos(6.6 * f));
     else this.size += (goal - this.size) * (1 - Math.exp(-dt * 7));
 
     if (this.still) { this.x = tx + this.dx; this.y = ty + this.dy; this.r = tr * this.size; this.vx = this.vy = 0; return; }

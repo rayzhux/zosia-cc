@@ -3,7 +3,8 @@
  * keeping the air moving, and keeping it smooth.
  */
 
-import { open } from './gl.js';
+import { open, whenCompiled } from './gl.js';
+import { Pace } from './pace.js';
 import { FilmSim } from './sim.js';
 import { Stage, defaults } from './stage.js';
 
@@ -19,7 +20,7 @@ export class Film {
   /** Check .ok before anything else: false means this browser cannot run it. */
   constructor(canvas) {
     this.canvas = canvas; this.gl = open(canvas); this.ok = !!this.gl;
-    this.quality = 1; this.gust = 1.5; this.breeze = null; this.time = 0;
+    this.quality = 1; this.gust = 1.5; this.breeze = null; this.lost = () => {};
     if (this.ok) this.build();
   }
 
@@ -28,13 +29,19 @@ export class Film {
     this.sim = new FilmSim(gl, coarse ? { film: 448, flow: 128, wave: 192, iterations: 14 } : {});
     this.stage = new Stage(gl, this.sim, { shoreW: Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), coarse ? 2048 : 4096), skyW: coarse ? 768 : 1024 });
     this.state = defaults();
-    const sim = this.sim;
-    sim.seed = 8 + Math.random() * 3; sim.reset();
-    // stir it before anyone sees it, so the first frame already has swirls
-    for (let i = 0; i < (calm ? 90 : 40); i++) {
-      if (i > 8) sim.poke(0.28 + i * 0.011, 0.56 + 0.12 * Math.sin(i * 0.13), 0.7, 0.3 * Math.cos(i * 0.13), { r: 0.036 });
-      sim.step(1 / 50);
-    }
+    this.sim.seed = 8 + Math.random() * 3; this.sim.reset();
+  }
+
+  /** Call back when the first frame can be drawn without holding up the page. */
+  when(then) {
+    whenCompiled(this.gl, () => {
+      // stir it before anyone sees it, so the first frame already has swirls
+      for (let i = 0; i < (calm ? 90 : 40); i++) {
+        if (i > 8) this.sim.poke(0.28 + i * 0.011, 0.56 + 0.12 * Math.sin(i * 0.13), 0.7, 0.3 * Math.cos(i * 0.13), { r: 0.036 });
+        this.sim.step(1 / 50);
+      }
+      then();
+    });
   }
 
   /** Fit the drawing buffer to the canvas. Returns [width, height] in CSS pixels. */
@@ -61,18 +68,18 @@ export class Film {
 
   /** Call frame(dt) for every frame, trading sharpness for smoothness and never the other way round. */
   run(frame) {
-    let last = 0, sum = 0, n = 0, tries = 0;
+    const pace = new Pace();
+    let last = 0;
     const loop = t => {
-      requestAnimationFrame(loop);
       const raw = (t - last) / 1000; last = t;
+      if (this.over) return;
+      requestAnimationFrame(loop);
       if (raw <= 0) return;
       frame(Math.min(raw, 0.05));
-      if (raw < 0.2) { sum += raw; n++; }
-      if (n < 45) return;
-      const ms = (sum / n) * 1000, was = this.quality; sum = n = 0;
-      if (ms > 21 && was > 0.5) this.quality = Math.max(0.5, was * 0.82);
-      else if (ms < 11 && was < 1 && tries < 3) this.quality = Math.min(1, was * 1.15);
-      if (this.quality !== was) { tries++; this.stage.resize(this.canvas.width, this.canvas.height, this.quality); }
+      if (!pace.tick(raw)) return;
+      if (pace.hopeless) { this.over = true; this.lost(); return; }
+      this.quality = pace.scale;
+      this.stage.resize(this.canvas.width, this.canvas.height, this.quality);
     };
     requestAnimationFrame(t => { last = t; requestAnimationFrame(loop); });
   }
@@ -87,10 +94,11 @@ export class Film {
     return ask;
   }
 
-  /** The graphics driver can take the canvas away. Give the page its plain clothes back until it returns. */
+  /** The graphics driver can take the canvas away, or turn out to be far too slow. Either way the page goes back to its plain clothes. */
   onlost(lost, back) {
+    this.lost = lost;
     this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost(); });
-    this.canvas.addEventListener('webglcontextrestored', () => { this.build(); back(); });
+    this.canvas.addEventListener('webglcontextrestored', () => { if (!back || this.over) return; this.gl.programs = []; this.build(); this.when(back); });
   }
 }
 

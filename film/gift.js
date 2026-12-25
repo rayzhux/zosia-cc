@@ -29,11 +29,13 @@ function reveal(byKey) {
 }
 
 const film = new Film($('#film')), sound = new Voice(), ball = new Bubble();
+const drops = film.ok && new Drops(film.gl, 1900), crowd = film.ok && new Crowd(film.gl);
 ball.still = calm;
 
-if (!film.ok) { root.classList.add('still'); reveal(); root.classList.remove('read'); hint.hidden = true; } else {
+const plain = () => { root.classList.remove('on'); root.classList.add('still'); reveal(); root.classList.remove('read'); hint.hidden = true; };
+if (!film.ok) plain(); else film.when(() => {
   let W, H, A, now = 0, tiny = [];
-  const { stage, sim, state: s } = film, drops = new Drops(film.gl, 1900), crowd = new Crowd(film.gl);
+  const { stage, sim, state: s } = film;
   stage.layers = [crowd.draw, drops.draw];
   stage.sharpen();
   Object.assign(s, { split: 2, day: 0.5, yaw: Math.PI, bright: 0.32, gain: 6, glow: 0.03, vig: 0.1, close: true, noteOn: 1, wordOn: 1, drawn: 1.1, wordInk: [0.016, 0.018, 0.034] });
@@ -90,4 +92,5 @@ if (!film.ok) { root.classList.add('still'); reveal(); root.classList.remove('re
     stage.render(s);
   };
   if (calm) film.hold(frame, () => ball.busy && ball.phase !== 'gone'); else film.run(frame);
-}
+  film.onlost(plain);
+});

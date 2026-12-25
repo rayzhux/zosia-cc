@@ -448,7 +448,6 @@ function dress() {
 }
 
 function start() {
-  dress();
   root.classList.add('on');
   for (const e of [oName, oSend, $('.blowing'), $('#sound')]) e.hidden = false;
   if (!navigator.mediaDevices?.getUserMedia) mic.hidden = true;
@@ -457,11 +456,11 @@ function start() {
   addEventListener('resize', layout);
   document.fonts.ready.then(() => { wordNow = ''; layout(); });
   film.onlost(() => { root.classList.remove('on'); root.classList.add('still'); },
-    () => { root.classList.remove('still'); root.classList.add('on'); lights = null; dress(); layout(); gather(); });
+    () => { lights = null; dress(); root.classList.remove('still'); root.classList.add('on'); layout(); gather(); });
   $('#sound').addEventListener('click', async e => { const on = !sound.on; e.currentTarget.setAttribute('aria-pressed', on); await sound.set(on); });
   if (!calm) { film.run(frame); setTimeout(gather, 300); return; }
   const redraw = film.hold(frame, () => pressed || breath.on || bubble.busy);
   gather().then(redraw); document.fonts.ready.then(redraw);
 }
 
-if (film.ok) start(); else root.classList.add('still');
+if (film.ok) { dress(); film.when(start); } else root.classList.add('still');

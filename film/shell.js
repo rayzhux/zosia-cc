@@ -8,7 +8,7 @@
  * under /pages are never edited for it.
  */
 
-import { open, program, bind, draw } from './gl.js';
+import { open, program, whenCompiled, bind, draw } from './gl.js';
 import { FilmSim, FILM_UV } from './sim.js';
 import { Stage, FILM, defaults } from './stage.js';
 import { ENV } from './world.js';
@@ -75,8 +75,12 @@ function start() {
   if (!gl) return;
   const sim = new FilmSim(gl, { film: 160, flow: 64, wave: 32, iterations: 8 });
   sim.seed = 8 + Math.random() * 4; sim.reset();
-  for (let i = 0; i < 60; i++) { sim.poke(0.3 + i * 0.007, 0.56 + 0.1 * Math.sin(i * 0.2), 0.7, 0.3 * Math.cos(i * 0.2), { r: 0.06 }); sim.step(1 / 40); }
   const stage = new Stage(gl, sim, { skyW: 256, shoreW: 1024, scene: false }), pr = program(gl, FS), s = defaults();
+  whenCompiled(gl, () => live(gl, sim, stage, pr, s));
+}
+
+function live(gl, sim, stage, pr, s) {
+  for (let i = 0; i < 60; i++) { sim.poke(0.3 + i * 0.007, 0.56 + 0.1 * Math.sin(i * 0.2), 0.7, 0.3 * Math.cos(i * 0.2), { r: 0.06 }); sim.step(1 / 40); }
   s.day = 0.8; stage.bakeSky(3, s.day);
   root.querySelector('i').remove();
 

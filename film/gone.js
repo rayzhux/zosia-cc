@@ -8,11 +8,12 @@ import { Drops } from './layers.js';
 import { Bubble, discOf } from './bubble.js';
 
 const film = new Film(document.querySelector('#film')), ball = new Bubble(), o = document.querySelector('.o');
+const drops = film.ok && new Drops(film.gl, 1900);
 ball.still = calm;
 
-if (film.ok) {
+if (film.ok) film.when(() => {
   document.documentElement.classList.add('on'); o.hidden = false;
-  const { stage, sim, state: s } = film, drops = new Drops(film.gl, 1900), p = { x: 9, y: 9, lx: 9, ly: 9 };
+  const { stage, sim, state: s } = film, p = { x: 9, y: 9, lx: 9, ly: 9 };
   let W, H, at, now = 0, due = calm ? 1e9 : 1.5;
   stage.layers = [drops.draw]; s.gain = 5; s.vig = 0.35;
 
@@ -41,4 +42,5 @@ if (film.ok) {
     stage.render(s);
   };
   if (calm) film.hold(frame, () => ball.busy); else film.run(frame);
-}
+  film.onlost(() => document.documentElement.classList.remove('on'));
+});
