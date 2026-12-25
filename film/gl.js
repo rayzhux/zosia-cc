@@ -1,0 +1,109 @@
+/**
+ * gl.js — the few WebGL2 helpers everything else is built on. No libraries.
+ */
+
+export const TRI = `#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
+
+/** Create a WebGL2 context that can render to float buffers, or null. */
+export function open(canvas, attrs = {}) {
+  let gl = null;
+  try {
+    gl = canvas.getContext('webgl2', {
+      antialias: false, alpha: false, depth: false, stencil: false,
+      powerPreference: 'high-performance', ...attrs,
+    });
+  } catch { /* fall through */ }
+  if (!gl) return null;
+  const full = gl.getExtension('EXT_color_buffer_float');
+  const half = full || gl.getExtension('EXT_color_buffer_half_float');
+  if (!half) return null;
+  gl.getExtension('OES_texture_float_linear');
+  // Interference colours fall outside sRGB. Screens that can show more, get more.
+  gl.space = 'srgb';
+  try {
+    if ('drawingBufferColorSpace' in gl && matchMedia('(color-gamut: p3)').matches) {
+      gl.drawingBufferColorSpace = 'display-p3';
+      gl.space = gl.drawingBufferColorSpace;
+    }
+  } catch { /* keep sRGB */ }
+  return gl;
+}
+
+export function program(gl, frag, vert = TRI) {
+  const compile = (type, src) => {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    return s;
+  };
+  const p = gl.createProgram();
+  const v = compile(gl.VERTEX_SHADER, vert), f = compile(gl.FRAGMENT_SHADER, frag);
+  gl.attachShader(p, v); gl.attachShader(p, f);
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) {
+    const log = [gl.getShaderInfoLog(v), gl.getShaderInfoLog(f), gl.getProgramInfoLog(p)].filter(Boolean).join('\n');
+    throw new Error('shader: ' + log);
+  }
+  gl.deleteShader(v); gl.deleteShader(f);
+  const u = {};
+  for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0; i < n; i++) {
+    const { name } = gl.getActiveUniform(p, i);
+    u[name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, name);
+  }
+  return { p, u };
+}
+
+const FORMATS = gl => ({
+  r: [gl.R16F, gl.RED, gl.HALF_FLOAT],
+  rg: [gl.RG16F, gl.RG, gl.HALF_FLOAT],
+  rgba: [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT],
+  rgba8: [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE],
+});
+
+export function texture(gl, w, h, kind = 'rgba', { filter = gl.LINEAR, wrapS = gl.CLAMP_TO_EDGE, wrapT = gl.CLAMP_TO_EDGE, data = null, type } = {}) {
+  const [internal, format, baseType] = FORMATS(gl)[kind];
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, internal, w, h, 0, format, type || baseType, data);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrapS);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrapT);
+  return t;
+}
+
+/** A texture you can draw into. */
+export function target(gl, w, h, kind = 'rgba', opts) {
+  const tex = texture(gl, w, h, kind, opts);
+  const fbo = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  return { tex, fbo, w, h, free() { gl.deleteTexture(tex); gl.deleteFramebuffer(fbo); } };
+}
+
+/** Two targets that swap roles, for simulations that read their own last frame. */
+export function pair(gl, w, h, kind, opts) {
+  let a = target(gl, w, h, kind, opts), b = target(gl, w, h, kind, opts);
+  return {
+    w, h,
+    get read() { return a; },
+    get write() { return b; },
+    swap() { [a, b] = [b, a]; },
+    free() { a.free(); b.free(); },
+  };
+}
+
+export function bind(gl, unit, tex, loc) {
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  if (loc) gl.uniform1i(loc, unit);
+}
+
+export function draw(gl, dst, w, h) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, dst ? dst.fbo : null);
+  gl.viewport(0, 0, dst ? dst.w : w, dst ? dst.h : h);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
