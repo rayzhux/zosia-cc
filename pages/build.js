@@ -8,6 +8,7 @@
  * - Git-based created/updated dates (with x-created/x-updated meta overrides)
  * - OG/social meta tag injection
  * - Sitemap.xml generation
+ * - index.json: slugs, titles and categories, for the wall at the foot of every page
  */
 
 const fs = require('fs');
@@ -19,6 +20,7 @@ const REPO_ROOT = path.resolve(ROOT, '..');
 const INDEX_PATH = path.join(ROOT, 'index.html');
 const HOME_PATH = path.join(REPO_ROOT, 'index.html');
 const SITEMAP_PATH = path.join(REPO_ROOT, 'sitemap.xml');
+const JSON_PATH = path.join(ROOT, 'index.json');
 const SITE_URL = 'https://zosia.cc';
 
 // Skip these directories
@@ -232,12 +234,6 @@ function injectIntoIndex(pages, categories) {
     `Last updated <span class="num">${lastUpdatedFormatted}</span>`
   );
 
-  // Update daysAgo reference date
-  html = html.replace(
-    /const now = new Date\("[^"]+"\)/,
-    `const now = new Date("${new Date().toISOString().slice(0, 10)}")`
-  );
-
   // Rebuild filter chips
   const chipsHtml = [
     '      <button class="chip active" data-cat="all">All</button>',
@@ -318,6 +314,7 @@ ${urls.map(u => `  <url>
 const pages = discoverPages();
 const categories = discoverCategories(pages);
 const count = injectIntoIndex(pages, categories);
+fs.writeFileSync(JSON_PATH, JSON.stringify(pages.map(({ slug, title, cat }) => ({ slug, title, cat }))) + '\n', 'utf-8');
 const ogCount = injectOGTags(pages);
 const sitemapCount = generateSitemap(pages);
 console.log(`✅ Built index with ${count} pages across ${Object.keys(categories).length} categories`);

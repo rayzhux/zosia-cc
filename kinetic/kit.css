@@ -35,6 +35,11 @@
   --type: 'Zosia Gothic', 'Zosia Han', 'Archivo Black', 'Arial Black', 'Noto Sans SC', 'PingFang SC', sans-serif;
 }
 
+/* going from page to page, whatever was black becomes the next page's I */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+::view-transition-group(zosia-i) { animation-duration: .45s; animation-timing-function: cubic-bezier(.7, 0, .2, 1); }
+::view-transition-old(zosia-i), ::view-transition-new(zosia-i) { width: 100%; height: 100%; }
+
 * { box-sizing: border-box; margin: 0; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {

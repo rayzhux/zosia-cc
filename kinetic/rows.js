@@ -61,7 +61,7 @@ export class Wall {
     if (r === this.hot) return;
     this.hot = r;
     this.link.hidden = !r;
-    if (r) { this.link.href = r.url; this.link.title = r.title; }
+    if (r) { this.link.href = r.url; this.link.title = r.title; this.link.setAttribute('aria-label', r.title); }
     this.onlight?.(r);
   }
 

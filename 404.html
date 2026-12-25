@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>404 — Zosia</title>
+  <link rel="icon" href="/kinetic/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/kinetic/kit.css">
+  <style>
+    body { background: linear-gradient(var(--paper) 58vh, var(--blue) 0); }
+    main { position: relative; height: 100vh; height: 100svh; min-height: 420px; overflow: hidden; }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    div { position: absolute; left: var(--edge); right: var(--edge); bottom: calc(var(--edge) * 1.1); display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 12px 32px; font-weight: 900; font-stretch: 92%; font-size: clamp(25px, 3.4vw, 56px); line-height: 1.2; }
+    h1 { font: inherit; max-width: 15em; }
+    span, a { padding: .04em .24em .08em; background: #fff; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+    a { background: #000; color: #fff; text-decoration: none; }
+    a:hover { background: var(--red); }
+  </style>
+</head>
+<body>
+  <main>
+    <canvas aria-hidden="true"></canvas>
+    <div>
+      <h1><span>404. This page has sailed, and I don't know where it was going.</span></h1>
+      <a href="/">Back to shore</a>
+    </div>
+  </main>
+  <script type="module">
+    // The number stands on the horizon and the water writes it upside down.
+    // A page that has left is a small boat, a long way out.
+    import { $, BLUE, NAVY, RED, calm, fitWord, loadType, onResize, scene } from '/kinetic/kit.js';
+
+    const canvas = $('canvas'), ctx = canvas.getContext('2d'), T = await loadType();
+    let W, H, d, sea, word, wet, t = 0;
+
+    function layout() {
+      W = canvas.clientWidth; H = canvas.clientHeight; d = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = W * d; canvas.height = H * d;
+      sea = H * 0.58;
+      const m = Math.max(12, W * 0.018), h = Math.min(sea - m * 2, W * 0.62);
+      const letters = fitWord(T, '404', m, 0, W - m * 2, h);
+      [word, wet] = ['#000', NAVY].map(ink => {
+        const c = document.createElement('canvas'), g = c.getContext('2d');
+        c.width = W * d; c.height = h * d;
+        g.scale(d, d);
+        g.fillStyle = ink;
+        for (const l of letters) g.fill(l.path);
+        return c;
+      });
+    }
+    function boat(x, y, s, a) {
+      ctx.save();
+      ctx.translate(x, y); ctx.rotate(a); ctx.scale(s, s);
+      ctx.fillStyle = RED;
+      ctx.beginPath(); ctx.moveTo(-30, -9); ctx.lineTo(30, -9); ctx.lineTo(20, 4); ctx.lineTo(-22, 4); ctx.fill(); // hull
+      ctx.beginPath(); ctx.moveTo(-3, -12); ctx.lineTo(9, -58); ctx.lineTo(24, -52); ctx.lineTo(6, -12); ctx.fill(); // the accent from Gdańsk
+      ctx.restore();
+    }
+    function draw() {
+      const h = word.height / d, deep = H - sea, rows = Math.ceil(deep / 3);
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      ctx.drawImage(word, 0, sea - h, W, h);
+      ctx.fillStyle = BLUE;
+      ctx.fillRect(0, sea, W, deep);
+      for (let i = 0; i < rows; i++) { // the further down, the looser the water
+        const k = i / rows, y = i * 3, sy = h - y * 1.12 - 3 + Math.sin(i * 0.9 - t * 2.1) * 9 * k;
+        if (sy < 0) break;
+        const x = (Math.sin(i * 0.42 - t * 2.4) * 26 + Math.sin(i * 0.17 + t * 1.3) * 34) * k;
+        ctx.drawImage(wet, 0, sy * d, W * d, 3.4 * d, x, sea + y, W, 3.2);
+      }
+      const x = ((t * 0.02 + 0.3) % 1.3) * W - W * 0.1;
+      boat(x, sea + 5 + Math.sin(t * 1.7) * 2, Math.max(0.7, W / 1100), Math.sin(t * 1.3) * 0.06);
+    }
+    layout(); draw();
+    onResize(() => { layout(); draw(); });
+    if (!calm.matches) scene($('main'), { frame(dt) { t += dt; draw(); } });
+  </script>
+</body>
+</html>

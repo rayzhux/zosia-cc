@@ -4,6 +4,8 @@
  * - Static assets served via the ASSETS binding (Workers Static Assets).
  * - Bot blocker on /pages/* — returns 403 for AI training crawlers.
  * - Adds security + indexing headers to every response.
+ * - Joins the explainer pages to the rest of the site: one script and one style
+ *   rule are added to /pages/<slug> on the way out. The files stay as written.
  */
 
 interface Env {
@@ -17,6 +19,12 @@ const BLOCKED_BODY =
   "403 — Access Denied\n\n" +
   "This site does not permit automated crawling or AI training data collection.\n" +
   "See /robots.txt, /ai.txt, and /.well-known/tdmrep.json for our data mining policy.\n";
+
+const FRAME =
+  "<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto } }" +
+  "::view-transition-group(zosia-i) { animation-duration: .45s; animation-timing-function: cubic-bezier(.7, 0, .2, 1) }" +
+  "::view-transition-old(zosia-i), ::view-transition-new(zosia-i) { width: 100%; height: 100% }</style>" +
+  '<script src="/kinetic/frame.js"></script>';
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -44,10 +52,14 @@ export default {
       );
     }
 
-    return new Response(upstream.body, {
+    const res = new Response(upstream.body, {
       status: upstream.status,
       statusText: upstream.statusText,
       headers,
     });
+    const isExplainer = /^\/pages\/[^/]+$/.test(url.pathname) && upstream.status === 200 && (headers.get("content-type") ?? "").startsWith("text/html");
+    return isExplainer
+      ? new HTMLRewriter().on("head", { element(head) { head.append(FRAME, { html: true }); } }).transform(res)
+      : res;
   },
 };

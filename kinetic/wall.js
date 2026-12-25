@@ -100,6 +100,13 @@ addEventListener('keydown', e => {
   if (e.key === 'Enter' && wall.hot && (typing || document.activeElement === document.body)) location.href = wall.hot.url;
 });
 
+// Leaving for a page, the row you picked folds up into that page's I.
+addEventListener('pageswap', e => {
+  if (!e.viewTransition || view !== 'wall') return;
+  Object.assign(wall.link.style, { viewTransitionName: 'zosia-i', background: '#000' });
+});
+addEventListener('pageshow', () => Object.assign(wall.link.style, { viewTransitionName: '', background: '' }));
+
 // Coming back from a page, the wall is open where you left it.
 let from = '';
 try { from = new URL(document.referrer).pathname; } catch { /* no referrer */ }
