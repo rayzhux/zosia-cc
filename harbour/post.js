@@ -54,7 +54,7 @@ export const AIR_FS = `
 ${ENV_GLSL}
 ${BEAM_GLSL}
 uniform sampler2D uScene; uniform sampler3D uNoise;
-uniform mat4 uInvVP; uniform vec3 uCam; uniform float uTime, uAir;
+uniform mat4 uInvVP; uniform vec3 uCam; uniform float uTime, uAir, uThin; // uThin: how soon the beam spends itself on the air
 in vec2 vUV; out vec4 o;
 void main() {
   vec4 q = uInvVP * vec4(vUV * 2.0 - 1.0, 1, 1); vec3 d = normalize(q.xyz / q.w - uCam);
@@ -74,7 +74,7 @@ void main() {
     vec3 L = P - uBeam.xyz; float r = length(L);
     float n = textureLod(uNoise, P * vec3(0.004, 0.009, 0.004) + vec3(uTime * 0.006, 0, 0), 0.0).r;
     float g = 0.35 + 0.65 * pow(max(dot(d, L / r), 0.0), 3.0) + 0.9 * pow(max(-dot(d, L / r), 0.0), 8.0);
-    sum += beamAt(P) * g * (0.35 + n * 1.1) * exp(-r * 0.0011) * dt;
+    sum += beamAt(P) * g * (0.35 + n * 1.1) * (1.0 + r * r * 0.00004) / (1.0 + r * r * uThin) * exp(-r * 0.002) * dt;
   }
   o = vec4(sum * uAir, 1);
 }`;
@@ -85,7 +85,7 @@ uniform sampler2DArray uDisp;
 uniform vec3 uL, uCam, uLift, uGain, uShaftColour, uDeep, uAbsorb, uMurk;
 uniform vec2 uRes, uSrcPx;
 uniform mat4 uInvVP;
-uniform float uTime, uBloomK, uSat, uContrast, uVignette, uGrain, uDrops, uUnder, uFadeOut, uSharp, uAberr, uShaftK;
+uniform float uTime, uBloomK, uSat, uContrast, uVignette, uGrain, uDrops, uUnder, uFadeOut, uSharp, uAberr, uShaftK, uRays, uWhite;
 in vec2 vUV; out vec4 o;
 
 vec3 hash3(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
@@ -147,6 +147,7 @@ void main() {
   vec2 cc = uv - 0.5; float r2 = dot(cc, cc);
   if (uAberr > 0.0) { c.r = mix(c.r, texture(uScene, uv - cc * r2 * uAberr).r, 0.8); c.b = mix(c.b, texture(uScene, uv + cc * r2 * uAberr).b, 0.8); }
 
+  float dry = 1.0;
   if (uUnder > 0.5) {
     // Each pixel asks whether its own ray starts below the waterline.
     vec4 q = uInvVP * vec4(vUV * 2.0 - 1.0, 1, 1); vec3 d = normalize(q.xyz / q.w - uCam), P = uCam + d * 0.32;
@@ -155,15 +156,26 @@ void main() {
     vec3 T = exp(-uAbsorb * len);
     float glow = pow(max(d.y, 0.0), 1.5);
     vec3 murk = uMurk * (0.35 + 1.5 * glow + 0.25 * max(d.y + 0.3, 0.0));
+    if (uRays > 0.0) {
+      // Light the waves have gathered into columns, leaning the way the sun does.
+      float ray = 0.0, jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+      for (int i = 0; i < 9; i++) {
+        float t = (float(i) + jit) * min(len, 34.0) / 9.0; vec3 X = uCam + d * t; float down = max(-X.y, 0.0);
+        vec2 s = X.xz + down * vec2(0.22, 0.34);
+        float a = texture(uGrainTex, s * 0.021 + uTime * 0.0065).r * texture(uGrainTex, s * 0.034 - uTime * 0.0052).g;
+        ray += smoothstep(0.24, 0.52, a) * exp(-down * 0.055 - t * 0.055) * step(X.y, 0.4);
+      }
+      murk += uMurk * ray * uRays * (0.9 + 1.6 * max(d.y, 0.0));
+    }
     vec3 below = c * T + murk * (1.0 - T);
-    c = mix(c, below, edge);
+    c = mix(c, below, edge); dry = 1.0 - edge;
     c *= 1.0 - 0.75 * exp(-pow((h - 0.004) / 0.006, 2.0));
     c += exp(-pow((h + 0.010) / 0.005, 2.0)) * (uMurk * 1.5 + 0.02);
   }
 
-  c += texture(uShafts, uv).rgb * uShaftColour * uShaftK;
+  c += texture(uShafts, uv).rgb * uShaftColour * uShaftK * (0.22 + 0.78 * smoothstep(3.0, 160.0, src.a));
   c += texture(uAir, uv).rgb;
-  c = mix(c, texture(uBloom, uv).rgb, uBloomK);
+  c = mix(c, texture(uBloom, uv).rgb, uBloomK * dry);
   c *= 1.0 + dot(dn, dn) * 60.0;
 
   c = c * uGain + uLift * 0.02;
@@ -175,6 +187,7 @@ void main() {
   c = agxOut(c);
   float g = hash3(gl_FragCoord.xy + fract(uTime * 7.13) * 311.0).x - 0.5;
   c += g * uGrain * (1.0 - 0.6 * l);
+  c = mix(c, vec3(1.0, 0.965, 0.90), uWhite);
   c *= uFadeOut;
   o = vec4(clamp(c, 0.0, 1.0), 1);
 }`;

@@ -70,6 +70,42 @@ void main() {
   oDeriv = vec4(b.xy, uChop * b.zw);
 }`;
 
+/** Sea foam, tiling: a lace of burst bubbles in r, froth in g. Coverage decides how much of the lace shows. */
+const FOAM_FS = `
+in vec2 vUV; out vec4 o;
+vec2 h2(vec2 p, float f) { p = mod(p, f); return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))) + f) * 43758.5453); }
+vec2 cells(vec2 p, float f) {
+  p *= f; vec2 c = floor(p), u = fract(p); float a = 9.0, b = 9.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 g = vec2(x, y), r = g + 0.12 + 0.76 * h2(c + g, f) - u; float d = dot(r, r);
+    if (d < a) { b = a; a = d; } else if (d < b) b = d;
+  }
+  return sqrt(vec2(a, b));
+}
+float wall(vec2 p, float f) { vec2 c = cells(p, f); return 1.0 - smoothstep(0.0, 0.42, c.y - c.x); }
+void main() {
+  vec2 p = vUV, q = p * 6.28318530718;
+  p += vec2(sin(q.y * 2.0 + 1.0) + 0.6 * sin(q.x * 3.0 + q.y * 5.0), cos(q.x * 2.0) + 0.6 * sin(q.y * 4.0 - q.x * 3.0 + 2.0)) * 0.016;
+  vec2 k = p + vec2(sin(q.y * 11.0 + q.x * 3.0), sin(q.x * 9.0 - q.y * 5.0)) * 0.0035;
+  float patchy = 0.5 + 0.25 * (sin(q.x + 1.7 * sin(q.y)) + sin(q.y * 2.0 + 1.3 * sin(q.x * 2.0 + 0.6)));
+  float lace = wall(p, 7.0) * 0.42 + wall(k + 0.31, 17.0) * 0.30 + wall(k + 0.77, 41.0) * 0.18 + patchy * 0.16;
+  float froth = 1.0 - cells(k, 61.0).x * 0.8;
+  o = vec4(clamp(lace, 0.0, 1.0), froth * 0.6 + wall(k, 97.0) * 0.4, patchy, 1);
+}`;
+
+/** The hump a moving hull pushes up in front of itself, and the arms that trail away from it. */
+const WAKE_GLSL = `
+uniform vec4 uWakeA[2], uWakeB[2]; // x, z, heading, length / beam, strength
+/** Position in the ship's own terms: distance off the keel, distance behind the bow. */
+vec2 abeam(vec2 P, vec4 a) {
+  vec2 q = P - a.xy; float c = cos(a.z), s = sin(a.z);
+  return vec2(q.x * c + q.y * s, a.w * 0.5 - (q.x * s - q.y * c));
+}
+float armWidth(float aft) { return 1.7 + max(aft, 0.0) * 0.035; }
+float armOffset(float w, float aft, vec4 a, vec4 b) { return w - (b.x * 0.44 * smoothstep(-5.0, a.w * 0.22, aft) + max(aft, 0.0) * 0.27 + 0.4); }
+float armHeight(float aft, vec4 a) { return smoothstep(-6.0, 7.0, aft) * exp(-max(aft - 6.0, 0.0) / (a.w * 0.75)); }
+`;
+
 /** How the surface looks from anywhere: shared by the sea and by things that float in it. */
 export const SURFACE_GLSL = `
 uniform sampler2DArray uDisp;
@@ -87,20 +123,27 @@ float surfaceAt(vec2 P) {
 
 const SEA_VS = `
 ${SURFACE_GLSL}
+${WAKE_GLSL}
 layout(location=0) in vec2 aUV;
 uniform mat4 uVP;
 uniform vec3 uCam;
 uniform vec4 uFan;  // heading, half width, growth, inner radius
 uniform vec2 uGrid; // angular step, radial step
+uniform vec2 uOrigin; // the still water that has drifted to the camera's feet
 out vec2 vX; out vec3 vP; out float vH;
 void main() {
   float a = uFan.x + (aUV.x * 2.0 - 1.0) * uFan.y;
   float g = exp(aUV.y * uFan.z), r = uFan.w * (g - 1.0);
-  vec2 X = uCam.xz + vec2(cos(a), sin(a)) * r;
+  vec2 X = uOrigin + vec2(cos(a), sin(a)) * r;
   float step_ = max(r * uGrid.x, uFan.w * g * uGrid.y);
   vec3 lod = max(vec3(0), log2(step_ * float(SIZE) / uL) + 0.4);
   vec3 D = displacement(X, lod);
   vX = X; vP = vec3(X.x, 0, X.y) + D; vH = D.y;
+  for (int i = 0; i < 2; i++) {
+    if (uWakeB[i].y <= 0.0) continue;
+    vec2 q = abeam(vP.xz, uWakeA[i]); float w = abs(q.x), arm = armOffset(w, q.y, uWakeA[i], uWakeB[i]) / armWidth(q.y);
+    vP.y += (exp(-arm * arm) * 1.15 * armHeight(q.y, uWakeA[i]) - 0.35 * smoothstep(-2.0, 10.0, q.y) * smoothstep(uWakeA[i].w * 1.3, uWakeA[i].w * 0.7, q.y) * smoothstep(uWakeB[i].x, 0.0, w)) * uWakeB[i].y;
+  }
   gl_Position = uVP * vec4(vP, 1);
 }`;
 
@@ -115,18 +158,25 @@ vec3 beamAt(vec3 P) {
   float core = exp(-(1.0 - c) * uBeamDir.w) + exp(-(1.0 - max(-c, 0.0)) * uBeamDir.w) * step(c, 0.0);
   return vec3(1.0, 0.86, 0.62) * uBeam.w * core / (1.0 + r * r * 0.00004);
 }
+/** What the beam does to a thing it lands on: a hot centre in a much wider pool. */
+vec3 beamOn(vec3 P) {
+  if (uBeam.w <= 0.0) return vec3(0);
+  vec3 d = P - uBeam.xyz; float r = length(d); d.y *= 0.35; d = normalize(d);
+  float c = dot(d, normalize(vec3(uBeamDir.x, 0.0, uBeamDir.z)));
+  return beamAt(P) * 0.7 + vec3(1.0, 0.84, 0.60) * uBeam.w * 0.42 * exp(-(1.0 - c) * uBeamDir.w * 0.055) * smoothstep(8.0, 60.0, r) / (1.0 + r * r * 0.00004);
+}
 `;
 
 const SEA_FS = `
 ${ENV_GLSL}
 ${BEAM_GLSL}
 uniform sampler2DArray uDisp, uDeriv;
-uniform sampler2D uMirror, uGrain;
+uniform sampler2D uMirror, uGrain, uFoamTex;
 uniform vec3 uL, uCam, uSunDir, uSunLight, uMoonDir, uMoonLight, uDeep, uScatter;
 uniform vec3 uTail[9];
 uniform mat4 uVP;
-uniform vec4 uWakeA[2], uWakeB[2]; // x, z, heading, length / beam, strength, stern offset, -
-uniform float uTime, uExposure, uFoam, uRain, uGust, uUnder, uGlow;
+${WAKE_GLSL}
+uniform float uTime, uExposure, uFoam, uRain, uGust, uUnder, uGlow, uStreaks, uGlass;
 in vec2 vX; in vec3 vP; in float vH;
 out vec4 o;
 
@@ -154,29 +204,32 @@ vec2 rainRings(vec2 p, float t) {
 }
 
 /** Bow wave, the vee behind it, and the churned water astern. */
-void wakes(vec2 P, inout vec2 slope, inout float foam) {
+void wakes(vec2 P, inout vec2 slope, inout float foam, inout float aerated, inout float shade) {
   for (int i = 0; i < 2; i++) {
     vec4 a = uWakeA[i], b = uWakeB[i];
     if (b.y <= 0.0) continue;
-    vec2 q = P - a.xy; float c = cos(a.z), s = sin(a.z);
-    vec2 l = vec2(q.x * c + q.y * s, q.x * s - q.y * c); // starboard, ahead
-    float aft = a.w * 0.5 - l.y, w = abs(l.x), side = sign(l.x);
-    if (aft < -6.0 || w > 40.0 + aft * 0.5) continue;
-    float n = texture(uGrain, P * 0.045 + vec2(0, uTime * 0.01)).r, n2 = texture(uGrain, P * 0.19).g;
-    float decay = exp(-max(aft, 0.0) / (a.w * 1.8));
-    float arm = w - (b.x * 0.42 * smoothstep(-4.0, a.w * 0.25, aft) + max(aft, 0.0) * 0.30);
-    float crest = exp(-pow(arm / (1.6 + max(aft, 0.0) * 0.03), 2.0)) * smoothstep(-5.0, 6.0, aft);
-    float waves = sin((aft * 0.42 - w * 0.9)) * smoothstep(3.0, -14.0, arm) * smoothstep(-10.0, 30.0, aft);
-    slope += vec2(c * side, s * side) * (crest * 0.5 + waves * 0.1) * decay * b.y;
-    foam += crest * decay * b.y * smoothstep(0.25, 0.75, n + n2 * 0.4) * 1.5 * exp(-max(aft, 0.0) / (a.w * 0.6));
-    float hull = smoothstep(0.0, 6.0, aft) * smoothstep(a.w + 4.0, a.w - 8.0, aft) * exp(-max(w - b.x * 0.5, 0.0) / 1.6);
-    foam += hull * b.y * smoothstep(0.35, 0.8, n * 0.6 + n2 * 0.6);
-    float astern = aft - a.w * 0.97;
+    vec2 q = abeam(P, a); float aft = q.y, w = abs(q.x), side = sign(q.x), c = cos(a.z), s = sin(a.z);
+    if (aft < -8.0 || w > 46.0 + aft * 0.5) continue;
+    vec2 star = vec2(c, s), along = vec2(-s, c), lp = vec2(dot(P, star), dot(P, along));
+    float patchy = texture(uGrain, lp * vec2(0.021, 0.008)).r, streak = texture(uGrain, lp * vec2(0.13, 0.017)).g;
+    float wide = armWidth(aft), arm = armOffset(w, aft, a, b) / wide, h = armHeight(aft, a), crest = exp(-arm * arm);
+    slope += star * side * (-2.0 * arm / wide) * crest * 1.15 * h * b.y * 0.8;
+    // The feathered waves inside the vee.
+    float waves = sin(aft * 0.42 - w * 0.9 + patchy * 2.0) * smoothstep(0.0, -3.0, arm) * smoothstep(-8.0, 30.0, aft) * exp(-max(aft, 0.0) / (a.w * 2.6));
+    slope += (star * side * 0.8 - along * 0.6) * waves * 0.10 * b.y;
+    // White water: rolled off the bow, dragged along the plates, boiling out astern.
+    foam += b.y * crest * h * (1.25 * exp(-max(aft, 0.0) / (a.w * 0.34)) + 0.35 * patchy);
+    float along_ = smoothstep(-3.0, 5.0, aft) * smoothstep(a.w + 3.0, a.w - 6.0, aft);
+    foam += b.y * along_ * exp(-max(w - b.x * 0.48, 0.0) / (1.2 + aft * 0.012)) * (0.45 + 0.55 * streak);
+    // The plates lean over the water beside them and keep the sky off it.
+    shade *= 1.0 - 0.75 * smoothstep(b.x * 0.5 + 2.6, b.x * 0.42, w) * smoothstep(-2.0, 3.0, aft) * smoothstep(a.w + 4.5, a.w - 1.0, aft);
+    float astern = aft - a.w * 0.965;
     if (astern > 0.0) {
-      float ww = b.x * 0.42 + astern * 0.05;
-      float churn = smoothstep(ww, ww * 0.35, w) * exp(-astern / (a.w * 2.4));
-      foam += churn * b.y * (smoothstep(0.3, 0.8, n * 0.7 + n2 * 0.5 + 0.35 * exp(-astern / 40.0)));
-      slope *= mix(1.0, 0.45, churn * smoothstep(20.0, 80.0, astern));
+      float ww = b.x * 0.50 + astern * 0.055, core = smoothstep(ww * 1.1, ww * 0.35, w + (streak - 0.5) * 3.0), boil = exp(-astern / (a.w * 0.5));
+      foam += b.y * core * (0.95 * boil + (0.18 + 0.50 * streak) * exp(-astern / (a.w * 2.2)));
+      aerated += b.y * core * exp(-astern / (a.w * 1.6));
+      slope *= mix(1.0, 0.45, core * smoothstep(30.0, 110.0, astern));
+      slope += (texture(uGrain, P * 0.09 + uTime * 0.03).rg - 0.5) * core * boil * 0.9;
     }
   }
 }
@@ -212,8 +265,10 @@ void main() {
   float foam = 0.0;
   float fa = texture(uDisp, vec3(vX / uL.x, 0)).a, fb = texture(uDisp, vec3(vX / uL.y, 1)).a;
   foam = (fa * 1.0 + fb * 0.7) * uFoam;
-  float wakeFoam = 0.0;
-  wakes(vP.xz, slope, wakeFoam);
+  float aerated = 0.0, shade = 1.0;
+  wakes(vP.xz, slope, foam, aerated, shade);
+  // A gale combs the foam into lines.
+  if (uStreaks > 0.0) { vec2 g = mat2(0.94, 0.34, -0.34, 0.94) * vX; foam += uStreaks * smoothstep(0.50, 0.86, texture(uGrain, g * vec2(0.085, 0.0075)).r + 0.25 * (fa + fb)) * 0.62; }
 
   vec3 N = normalize(vec3(-slope.x, 1.0, -slope.y));
 
@@ -234,7 +289,7 @@ void main() {
   float nv = dot(N, V);
   if (nv < 0.03) { N = normalize(N + V * (0.03 - nv)); nv = 0.03; }
   float rough = sqrt(s2);
-  float F = fresnel(nv, rough);
+  float F = mix(fresnel(nv, rough), 0.93, uGlass); // glass: for the one sea that must be a mirror
   vec3 R = reflect(-V, N); R.y = abs(R.y);
   R = normalize(R + vec3(0, rough * 0.55 * (1.0 - R.y), 0));
 
@@ -267,25 +322,28 @@ void main() {
   float through = pow(max(dot(uSunDir, -V), 0.0), 4.0) * pow(0.5 - 0.5 * dot(uSunDir, N), 3.0);
   vec3 body = uDeep * (amb * 1.0 + uSunLight * max(uSunDir.y, 0.0) * 0.5)
     + uScatter * (uSunLight * (0.55 * crest * through + 0.02 * pow(nv, 2.0)) + amb * (0.05 + 0.035 * clamp(vH, 0.0, 6.0)) * nv);
+  body += (amb * 0.30 + uSunLight * 0.05) * vec3(0.10, 0.42, 0.40) * clamp(aerated, 0.0, 1.0);
   body += uGlow * vec3(0.10, 0.55, 0.62) * smoothstep(0.35, 0.9, texture(uGrain, vX * 0.02 + uTime * 0.01).r) * 0.25;
 
   vec3 col = mix(body, refl, F);
   col += glitter(uSunDir, uSunLight, V, N, s2 * 1.3 + 0.0016) * open;
   col += glitter(uMoonDir, uMoonLight, V, N, s2 * 1.3 + 0.0016) * open;
+  col *= mix(0.6, 1.0, shade);
 
-  // Foam: torn, not painted on.
-  float n1 = texture(uGrain, vX * 0.11).r, n2 = texture(uGrain, vX * 0.41 + 0.3).g;
-  float tear = n1 * 0.62 + n2 * 0.38;
-  float cover = smoothstep(1.0 - foam, 1.25 - foam, tear) * step(0.01, foam) + clamp(wakeFoam, 0.0, 1.0) * (0.55 + 0.45 * tear);
-  cover = clamp(cover, 0.0, 1.0);
-  vec3 beam = beamAt(vP);
-  vec3 foamLit = 0.82 * (amb * 0.9 + uSunLight * (0.18 + 0.4 * max(dot(N, uSunDir), 0.0)) * smoothstep(-0.02, 0.1, uSunDir.y) + uMoonLight * 0.4 + beam * 0.9);
+  // Foam: torn, not painted on. More of the lace shows as there is more of it, until it closes over.
+  float l1 = texture(uFoamTex, vX * 0.075).r, l2 = texture(uFoamTex, mat2(0.8, 0.6, -0.6, 0.8) * vX * 0.27).r, close = exp(-dist / 60.0);
+  float tear = mix(l1, l1 * 0.55 + l2 * 0.45, close), froth = texture(uFoamTex, vX * 0.5).g;
+  foam = clamp(foam, 0.0, 1.7);
+  float cover = foam > 0.01 ? smoothstep(0.98 - foam * 0.86, 1.30 - foam * 0.80, tear + 0.12) : 0.0;
+  vec3 beam = beamOn(vP);
+  float lump = 0.62 + 0.30 * tear + 0.22 * (froth - 0.5) * close;
+  vec3 foamLit = lump * shade * (amb * 0.9 + uSunLight * (0.18 + 0.4 * max(dot(N, uSunDir), 0.0)) * smoothstep(-0.02, 0.1, uSunDir.y) + uMoonLight * 0.4 + beam * 0.9);
   col = mix(col, foamLit, cover * 0.92);
 
   // The beam itself on the water: a sheen, and sparks where a facet catches it.
   if (uBeam.w > 0.0) {
     vec3 L = normalize(uBeam.xyz - vP);
-    col += beam * (uScatter * 0.10 + 0.012) + glitter(L, beam * 2.2, V, N, s2 * 1.3 + 0.004) * smoothstep(-0.01, 0.0, L.y);
+    col += beam * (uScatter * 0.018 + 0.004) + glitter(L, beam * 2.2, V, N, s2 * 1.3 + 0.004) * smoothstep(-0.01, 0.0, L.y);
   }
 
   float f = fogAmount(uCam, -toCam, dist);
@@ -340,7 +398,9 @@ export class Ocean {
       fft: new Program(gl, 'fft', SCREEN_VS, FFT_FS, D),
       merge: new Program(gl, 'surface', SCREEN_VS, MERGE_FS, D),
       sea: new Program(gl, 'sea', SEA_VS, SEA_FS, D),
+      foam: new Program(gl, 'foam', SCREEN_VS, FOAM_FS),
     };
+    this.foam = texture(gl, { w: 1024, h: 1024, format: 'rgba8', wrap: 'repeat', mips: true, aniso: 4 });
     this.#seed();
 
     const fmt = gl.ext.float ? 'rgba32f' : 'rgba16f';
@@ -353,6 +413,8 @@ export class Ocean {
     this.deriv = layer(q.aniso);
     this.out = this.disp.map((d) => [0, 1, 2].map((c) => framebuffer(gl, [[d, c], [this.deriv, c]])));
     this.flip = 0;
+    this.sea = { a: [0, 0, 0], b: [0, 0, 0], chop: 1 };
+    this.time = 0;
     this.#mesh();
   }
 
@@ -421,6 +483,15 @@ export class Ocean {
     this.time = t;
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
+    if (!this.foamed) {
+      const fb = framebuffer(gl, [this.foam]);
+      bind(gl, fb);
+      P.foam.use();
+      drawScreen(gl);
+      mipmap(gl, this.foam);
+      gl.deleteFramebuffer(fb.fbo);
+      this.foamed = true;
+    }
     bind(gl, pp[0].fb);
     P.evolve.use({ uH0: this.h0, uL: BANDS, uAmpA: sea.a, uAmpB: sea.b, uTime: t });
     drawScreen(gl);
@@ -450,7 +521,7 @@ export class Ocean {
     const { a, b } = this.sea;
     const flat = new Float32Array(27);
     for (let l = 0; l < 9; l++) for (let c = 0; c < 3; c++) flat[l * 3 + c] = this.tail[0][l][c] * a[c] ** 2 + this.tail[1][l][c] * b[c] ** 2;
-    return { uDisp: this.disp[this.flip], uDeriv: this.deriv, uL: BANDS, uTail: flat };
+    return { uDisp: this.disp[this.flip], uDeriv: this.deriv, uL: BANDS, uTail: flat, uFoamTex: this.foam };
   }
 
   /** Displacement of the surface point that started at (x, z). */
@@ -468,16 +539,18 @@ export class Ocean {
     return [dx, h, dz];
   }
 
-  /** Height of the water above a fixed point of the world. */
-  heightAt(x, z) {
+  /** Which bit of still water has drifted over a fixed point of the world, and how high it stands. */
+  rest(x, z) {
     let X = x, Z = z, d = [0, 0, 0];
     for (let i = 0; i < 3; i++) {
       d = this.#displace(X, Z);
       X = x - d[0];
       Z = z - d[2];
     }
-    return d[1];
+    return [X, Z, d[1]];
   }
+
+  heightAt(x, z) { return this.rest(x, z)[2]; }
 
   draw(u) {
     const { gl } = this;

@@ -46,11 +46,14 @@ void main() {
   c.rgb *= 1.0 + (fine - 0.5) * edge * 0.7;
   if (uMilky > 0.0) {
     vec3 g = uGalaxy * s; float lat = asin(clamp(g.y, -1.0, 1.0)), core = 0.55 + 0.45 * g.x;
-    float n = textureLod(uNoise, g * 0.9, 0.0).a * 0.55 + textureLod(uNoise, g * 2.3 + 0.2, 0.0).a * 0.3 + textureLod(uNoise, g * 6.1, 0.0).b * 0.15;
-    float band = exp(-pow(lat / (0.20 + 0.10 * core), 2.0));
-    float dust = smoothstep(0.42, 0.72, textureLod(uNoise, g * vec3(1.6, 3.1, 1.6) + 0.5, 0.0).a * 0.7 + textureLod(uNoise, g * 5.0, 0.0).g * 0.3) * exp(-pow((lat + 0.015) / 0.09, 2.0));
-    vec3 mw = mix(vec3(0.40, 0.50, 0.78), vec3(0.95, 0.80, 0.62), core * exp(-pow(lat / 0.12, 2.0)));
-    air += mw * band * pow(n, 1.7) * (1.0 - dust * 0.85) * uMilky * (0.35 + 0.9 * core) * smoothstep(0.0, 0.22, s.y);
+    float big = textureLod(uNoise, g * 0.9, 0.0).a, mid = textureLod(uNoise, g * 2.6 + 0.2, 0.0).a, small = textureLod(uNoise, g * 7.3, 0.0).b, dustlike = textureLod(uNoise, g * 21.0 + 0.4, 0.0).b;
+    float band = exp(-pow((lat + (big - 0.5) * 0.10) / (0.115 + 0.075 * core), 2.0)) + 0.22 * exp(-pow(lat / 0.42, 2.0));
+    // The Great Rift: dust lanes that split the river of stars in two.
+    float rift = textureLod(uNoise, g * vec3(1.7, 3.6, 1.7) + 0.5, 0.0).a * 0.55 + textureLod(uNoise, g * 5.4, 0.0).g * 0.28 + small * 0.17;
+    float dust = smoothstep(0.44, 0.64, rift) * exp(-pow((lat + 0.012) / 0.085, 2.0));
+    vec3 mw = mix(vec3(0.44, 0.54, 0.80), vec3(1.0, 0.84, 0.66), clamp(core * exp(-pow(lat / 0.11, 2.0)) * 1.15, 0.0, 1.0));
+    float knots = pow(big * 0.45 + mid * 0.40 + small * 0.25, 2.1) * (0.55 + 0.9 * dustlike);
+    air += mw * band * knots * (1.0 - dust * 0.88) * uMilky * (0.35 + 0.9 * core) * smoothstep(0.0, 0.20, s.y);
   }
   vec3 col = air * c.a + lightClouds(s, c, air);
   // The disc, flattened and reddened where the air is thick.
@@ -69,7 +72,7 @@ void main() {
     }
     col += uMoonLight * (0.045 * exp(-(1.0 - cm) * 1400.0) + 0.012 * exp(-(1.0 - cm) * 90.0)) * c.a;
   }
-  o = vec4(min(col, 3000.0), uMirrored > 0.5 ? 0.0 : 60000.0);
+  o = vec4(min(col, 3000.0), uMirrored > 0.5 ? 1.0 : 60000.0);
 }`;
 
 const COPY_FS = 'uniform sampler2D uSrc; in vec2 vUV; out vec4 o; void main() { o = texture(uSrc, vUV); }';
@@ -133,8 +136,8 @@ export class Stage {
       g.save();
       g.font = font.replace('$', '128px');
       const m = g.measureText(w), k = 1000 / m.width;
-      g.translate(512, i * 128 + 120);
-      g.scale(k, 118 / (128 * 0.72));
+      g.translate(512, i * 128 + 123);
+      g.scale(k, 118 / m.actualBoundingBoxAscent); // accents count: Gdańsk is not Gdansk
       g.fillText(w, 0, 0);
       g.restore();
     });
@@ -174,6 +177,7 @@ export class Stage {
   /** Match the canvas to its box, and the render size to the budget. */
   resize(cssW, cssH, dpr = 1) {
     const { gl, q } = this;
+    this.asked = [cssW, cssH, dpr];
     const W = Math.max(2, Math.round(cssW * dpr)), H = Math.max(2, Math.round(cssH * dpr));
     const s = Math.min(1, Math.sqrt((q.pixels * this.scale) / (W * H)));
     const w = Math.max(2, Math.round(W * s)), h = Math.max(2, Math.round(H * s));
@@ -224,6 +228,9 @@ export class Stage {
     const vp = m4.mul(proj, view);
     return { view, proj, vp, inv: m4.invert(vp), fovy, half };
   }
+
+  /** Set the camera without drawing, for working out where things will be. */
+  aim(v) { this.cam = this.#camera(v); }
 
   /** World point to CSS-ish 0..1 screen coordinates, or null behind the lens. */
   project(p) {
@@ -290,6 +297,12 @@ export class Stage {
       uGlowGain: v.glow ?? 1, uLetters: v.letters ?? 0, uNames: this.nameAtlas || this.black, uWindy: v.windy ?? 1, uLamp: this.lamps || new Float32Array(16),
     };
 
+    const back = {
+      ...su, uInvVP: cam.inv, uCam: v.eye, uMoonLight: moonLight, uNoise: sky.noise, uMilky: v.milky ?? 0, uTime: t,
+      uSunDisc: T.map((x) => x * E * 160 * (v.disc ?? 1)), uMoonSize: 0.0125 * (v.moonSize ?? 1), uGalaxy: this.galaxy || new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]),
+      uMirrored: 0,
+    };
+
     /* the world upside down, for the water to show */
     bind(gl, this.mirrorFB);
     gl.clearColor(0, 0, 0, 0);
@@ -304,6 +317,12 @@ export class Stage {
       for (const s of this.solids) if (!s.hidden && s.mirror !== false) this.#drawMesh(P.solid, s);
       gl.frontFace(gl.CCW);
       gl.disable(gl.CULL_FACE);
+      if (v.sea.glass) {
+        gl.depthMask(false);
+        P.backdrop.use({ ...back, uMirrored: 1 });
+        drawScreen(gl);
+        gl.depthMask(true);
+      }
       for (const p of this.passes) if (p.mirror) p.mirror(this, cam, v, t);
     }
     mipmap(gl, this.mirror);
@@ -320,18 +339,13 @@ export class Stage {
     for (const s of this.solids) if (!s.hidden) this.#drawMesh(P.solid, s);
     gl.disable(gl.CULL_FACE);
 
-    const fan = this.#fan(v, fwd, cam);
+    const fan = this.#fan(v, fwd, cam), foot = v.eye[1] < 40 ? ocean.rest(v.eye[0], v.eye[2]) : [v.eye[0], v.eye[2]], rear = fan[1] < 3 ? 3 + 5 * Math.min(1, v.sea.b[0]) : 0;
     ocean.draw({
-      ...common, uVP: cam.vp, uMirror: this.mirror, uFan: fan, uGrid: [(fan[1] * 2) / q.seaGrid[0], fan[2] / q.seaGrid[1]],
-      uFoam: v.sea.foam ?? 1, uGust: v.sea.gust ?? 0.8, uRain: v.rain ?? 0, uUnder: v.under ? 1 : 0, uGlow: v.sea.glow ?? 0,
+      ...common, uVP: cam.vp, uMirror: this.mirror, uFan: fan, uOrigin: [foot[0] - Math.cos(fan[0]) * rear, foot[1] - Math.sin(fan[0]) * rear], uGrid: [(fan[1] * 2) / q.seaGrid[0], fan[2] / q.seaGrid[1]],
+      uFoam: v.sea.foam ?? 1, uGust: v.sea.gust ?? 0.8, uRain: v.rain ?? 0, uUnder: v.under ? 1 : 0, uGlow: v.sea.glow ?? 0, uStreaks: v.storm ?? 0, uGlass: v.sea.glass ?? 0,
       uFlash: v.flash || 0, uWakeA: this.wakes?.a || new Float32Array(8), uWakeB: this.wakes?.b || new Float32Array(8),
     });
 
-    const back = {
-      ...su, uInvVP: cam.inv, uCam: v.eye, uMoonLight: moonLight, uNoise: sky.noise, uMilky: v.milky ?? 0, uTime: t,
-      uSunDisc: T.map((x) => x * E * 160 * (v.disc ?? 1)), uMoonSize: 0.0125 * (v.moonSize ?? 1), uGalaxy: this.galaxy || new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]),
-      uMirrored: 0,
-    };
     P.backdrop.use(back);
     gl.depthMask(false);
     drawScreen(gl);
@@ -388,7 +402,7 @@ export class Stage {
     let air = this.black;
     if (b && b.power > 0 && b.air > 0) {
       bind(gl, this.airFB);
-      P.air.use({ ...common, uScene: this.scene, uNoise: sky.noise, uInvVP: cam.inv, uAir: b.air });
+      P.air.use({ ...common, uScene: this.scene, uNoise: sky.noise, uInvVP: cam.inv, uAir: b.air, uThin: b.thin ?? 0.0009 });
       drawScreen(gl);
       air = this.airT;
     }
@@ -406,7 +420,7 @@ export class Stage {
       ...ou, uScene: this.scene, uBloom: this.bloom[0].t, uShafts: shaft, uAir: air, uCam: v.eye, uInvVP: cam.inv,
       uBloomK: v.bloom ?? 0.06, uSat: v.sat ?? 1.15, uContrast: v.contrast ?? 1.12, uVignette: v.vignette ?? 0.55, uGrain: v.grain ?? 0.035,
       uLift: v.lift || [0, 0, 0], uGain: v.gain || [1, 1, 1], uDrops: v.drops || 0, uUnder: v.under ? 1 : 0, uFadeOut: v.fade ?? 1,
-      uDeep: v.deep, uAbsorb: v.absorb || [0.22, 0.07, 0.055], uMurk: v.murk || [0.01, 0.05, 0.06], uTime: t,
+      uDeep: v.deep, uAbsorb: v.absorb || [0.22, 0.07, 0.055], uMurk: v.murk || [0.01, 0.05, 0.06], uRays: v.rays ?? 0, uGrainTex: this.grain, uTime: t, uWhite: v.white || 0,
       uRes: [this.W, this.H], uSrcPx: [1 / this.w, 1 / this.h], uSharp: clamp(0.18 + (up - 1) * 0.5, 0, 0.7), uAberr: v.aberration ?? 0.006,
       uShaftK: shaftK, uShaftColour: v.shaftColour || [1, 1, 1],
     });

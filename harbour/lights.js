@@ -36,9 +36,9 @@ void main() {
   float clear = mix(textureLod(uDomeA, uv, 0.0).a, textureLod(uDomeB, uv, 0.0).a, uDomeMix);
   // Low stars burn through more air: dimmer, and they shiver.
   float air = exp(-0.16 / max(up + 0.02, 0.02)), sh = 1.0 + 0.35 * (1.0 - smoothstep(0.0, 0.5, up)) * sin(uTime * (5.0 + aCol.a * 9.0) + aDir.x * 900.0);
-  float m = aCol.a * uGain;
+  float m = aCol.a * uGain * 3.4;
   vC = vec4(aCol.rgb, step(0.0, up) * m * clear * clear * air * sh);
-  gl_PointSize = uPx * clamp(1.6 + sqrt(aCol.a) * 1.1, 1.6, 4.6);
+  gl_PointSize = max(uPx, 0.8) * clamp(1.7 + sqrt(aCol.a) * 1.25, 1.7, 5.4);
 }`;
 
 /** Turns the sky of a place and moment into the film's axes: -z out to sea, y up. */
@@ -52,11 +52,14 @@ function horizontal(lst, lat, bearing) {
 }
 
 export class Stars {
-  /** Defaults: the last week of December, early evening, with the Plough lying on the horizon. */
-  constructor(gl, { lst = 0.75 * 15 * DEG, lat = 54.35 * DEG, bearing = 20 * DEG } = {}) {
+  /**
+   * Defaults: Christmas night at half past eight, local time. The Plough stands on its handle to the
+   * north, where the lighthouse is, and the Northern Cross stands upright on the horizon to the west.
+   */
+  constructor(gl, { lst = 3 * 15 * DEG, lat = 54.35 * DEG, bearing = 20 * DEG } = {}) {
     this.gl = gl;
     const raw = Uint8Array.from(atob(STARS), (c) => c.charCodeAt(0)), v = new DataView(raw.buffer), n = raw.length / 6;
-    const F = horizontal(lst, lat, bearing), R = rng(54), faint = 5200;
+    const F = horizontal(lst, lat, bearing), R = rng(54), faint = 15000;
     const dir = new Float32Array((n + faint) * 3), col = new Float32Array((n + faint) * 4);
     const put = (i, e, mag, bv) => {
       dir.set([F.x[0] * e[0] + F.x[1] * e[1] + F.x[2] * e[2], F.y[0] * e[0] + F.y[1] * e[1] + F.y[2] * e[2], F.z[0] * e[0] + F.z[1] * e[1] + F.z[2] * e[2]], i * 3);
@@ -67,15 +70,17 @@ export class Stars {
       const ra = (v.getUint16(i * 6, true) / 65535) * TAU, dec = (v.getUint16(i * 6 + 2, true) / 65535 - 0.5) * Math.PI;
       put(i, [Math.cos(ra) * Math.cos(dec), Math.sin(ra) * Math.cos(dec), Math.sin(dec)], raw[i * 6 + 4] / 36 - 1.5, raw[i * 6 + 5] / 100 - 0.4);
     }
-    for (let i = n; i < n + faint; i++) { // fainter than the catalogue goes
-      const z = R() * 2 - 1, a = R() * TAU, r = Math.sqrt(1 - z * z);
-      put(i, [Math.cos(a) * r, Math.sin(a) * r, z], 5.4 + R() * 1.1, R() * 1.4);
+    const pole = eq(192.859, 27.128);
+    for (let i = n; i < n + faint; i++) { // fainter than the catalogue goes, and thicker along the galaxy
+      let e;
+      do { const z = R() * 2 - 1, a = R() * TAU, r = Math.sqrt(1 - z * z); e = [Math.cos(a) * r, Math.sin(a) * r, z]; } while (R() > 0.16 + 0.84 * Math.exp(-((dot(e, pole) / 0.17) ** 2)));
+      put(i, e, 5.2 + 1.7 * Math.sqrt(R()), R() * 1.4);
     }
     this.n = n + faint;
     this.vao = vertexArray(gl, [{ loc: 0, size: 3, data: dir }, { loc: 1, size: 4, data: col }]);
     this.programs = { stars: new Program(gl, 'stars', STAR_VS, POINT_FS) };
     // Galactic axes, so the Milky Way runs through the right constellations.
-    const pole = eq(192.859, 27.128), centre = eq(266.405, -28.936), side = cross(pole, centre);
+    const centre = eq(266.405, -28.936), side = cross(pole, centre);
     const row = (g) => [dot(F.x, g), dot(F.y, g), dot(F.z, g)];
     const [gx, gy, gz] = [row(centre), row(pole), row(side)];
     this.galaxy = new Float32Array([gx[0], gy[0], gz[0], gx[1], gy[1], gz[1], gx[2], gy[2], gz[2]]);
@@ -86,11 +91,11 @@ export class Stars {
     const { gl } = this, u = stage.sky.uniforms();
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
-    this.programs.stars.use({ ...u, uVP: cam.vp, uCam: v.eye, uGain: v.stars, uPx: (mirrored ? stage.mirror.h : stage.h) / 900, uTime: t, uMirrored: mirrored ? 1 : 0 });
+    this.programs.stars.use({ ...u, uVP: cam.vp, uCam: v.eye, uGain: v.stars * (mirrored ? 0.4 : 1), uPx: (mirrored ? stage.mirror.h : stage.h) / 900, uTime: t, uMirrored: mirrored ? 1 : 0 });
     gl.bindVertexArray(this.vao);
     gl.drawArrays(gl.POINTS, 0, this.n);
   }
-  draw(stage, cam, v, t) { stage.galaxy = this.galaxy; this.#go(stage, cam, v, t, false); }
+  draw(stage, cam, v, t) { this.#go(stage, cam, v, t, false); }
   mirror(stage, cam, v, t) {
     this.gl.depthMask(false);
     this.#go(stage, cam, v, t, true);
@@ -160,7 +165,7 @@ void main() {
   float lum = min(px * px, 1.0) * tw * uGain * mix(1.0, 0.62, g) * mix(1.0, 0.8, k) * uCrowd.w;
   if (uBelow > 0.5) {
     if (sea < 0.5) lum = 0.0;
-    col = mix(col, vec3(0.45, 0.95, 0.95), 0.55) * exp(-uAbsorb * dist * 0.55); px *= 1.7; lum *= 2.2;
+    col = mix(col, vec3(0.45, 0.95, 0.95), 0.55) * exp(-uAbsorb * dist * 0.55); px = px * 2.6 + 1.2; lum *= 1.5;
   } else if (sea > 0.5) lum *= exp(p.y * 0.35) * 0.35;
   lum *= smoothstep(0.6, 3.0, dist);
   vC = vec4(col * 3.4, lum);
@@ -207,6 +212,65 @@ export class Crowd {
   }
   /** Seen through water: drawn after the water has taken its share of the light. */
   air(stage, cam, v, t) { if (v.under) this.#go(stage, cam, v, t, { below: 1, share: 0.5, h: stage.airT.h }); }
+}
+
+/* --------------------------------------------------------------- lanterns */
+
+const LANTERN_VS = `
+${ENV_GLSL}
+layout(location=0) in vec4 aPos; layout(location=1) in vec4 aCol; layout(location=2) in vec4 aBeat;
+uniform mat4 uVP; uniform vec3 uCam; uniform float uTime, uPx, uMin, uMirrored, uGain, uNow, uHot;
+out vec4 vC;
+void main() {
+  vec3 p = aPos.xyz; float d = length(p - uCam);
+  // aBeat: when it is lit, period, share of the period spent dark, phase.
+  float on = smoothstep(aBeat.x, aBeat.x + 0.10, uNow), wink = 1.0 + 1.6 * exp(-pow((uNow - aBeat.x - 0.10) / 0.10, 2.0));
+  float ph = fract(uTime / aBeat.y + aBeat.w), dark = aBeat.z > 0.0 ? smoothstep(0.0, 0.05, ph) * smoothstep(aBeat.z + 0.05, aBeat.z, ph) : 0.0;
+  float hot = abs(float(gl_VertexID) - uHot) < 0.5 ? 1.0 : 0.0;
+  if (uMirrored > 0.5) p.y = -p.y;
+  gl_Position = uVP * vec4(p, 1);
+  float px = aPos.w * uPx / max(gl_Position.w, 0.1), size = max(px, uMin) * (1.0 + hot * 1.2);
+  float lum = min(1.0, pow(px / size, 0.8)) * on * wink * (1.0 - 0.9 * dark) * uGain * (1.0 + hot * 1.5);
+  vC = vec4(mix(aCol.rgb, vec3(1.0, 0.95, 0.85), hot * 0.4) * (1.0 - fogAmount(uCam, p - uCam, d)), lum);
+  gl_PointSize = clamp(size, 1.0, 64.0);
+  if (lum < 0.003) gl_Position = vec4(2, 2, 2, 1);
+}`;
+const LANTERN_FS = `
+in vec4 vC; out vec4 o;
+void main() {
+  vec2 q = gl_PointCoord * 2.0 - 1.0; float d = dot(q, q);
+  if (d > 1.0) discard;
+  float k = 1.0 - d, core = smoothstep(0.16, 0.02, d);
+  o = vec4((vC.rgb * (k * k * k * 1.1) + mix(vC.rgb, vec3(1), 0.55) * core * 7.0) * vC.a, 0);
+}`;
+
+/** One light per thing worth finding. items: [{pos, colour: [r,g,b], size, on, period, dark, phase}] */
+export class Lanterns {
+  constructor(gl, items) {
+    this.gl = gl;
+    this.n = items.length;
+    const F = (k) => new Float32Array(items.flatMap(k));
+    this.vao = vertexArray(gl, [
+      { loc: 0, size: 4, data: F((i) => [...i.pos, i.size ?? 2]) },
+      { loc: 1, size: 4, data: F((i) => [...i.colour, 1]) },
+      { loc: 2, size: 4, data: F((i) => [i.on ?? -1, i.period ?? 6, i.dark ?? 0, i.phase ?? 0]) },
+    ]);
+    this.programs = { lantern: new Program(gl, 'lanterns', LANTERN_VS, LANTERN_FS) };
+  }
+  #go(stage, cam, v, t, mirrored) {
+    if (!v.lanterns) return;
+    const { gl } = this, h = mirrored ? stage.mirror.h : stage.h;
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
+    this.programs.lantern.use({
+      ...stage.common, uVP: cam.vp, uTime: t, uPx: h / (2 * cam.half), uMin: Math.max(2.2, h / 300), uMirrored: mirrored ? 1 : 0,
+      uGain: (v.lanterns.gain ?? 1) * (mirrored ? 1.6 : 1), uNow: v.lanterns.now ?? 0, uHot: v.lanterns.hot ?? -1,
+    });
+    gl.bindVertexArray(this.vao);
+    gl.drawArrays(gl.POINTS, 0, this.n);
+  }
+  draw(stage, cam, v, t) { this.#go(stage, cam, v, t, false); }
+  mirror(stage, cam, v, t) { this.gl.depthMask(false); this.#go(stage, cam, v, t, true); this.gl.disable(this.gl.BLEND); this.gl.depthMask(true); }
 }
 
 /* ---------------------------------------------------------------- bubbles */

@@ -104,7 +104,7 @@ export class Flags {
     const { gl } = this;
     gl.disable(gl.BLEND);
     gl.depthMask(true);
-    this.programs.flags.use({ ...stage.common, uVP: cam.vp, uFlags: this.tex, uWindDir: [0.92, 0, -0.39], uMirrored: m, uHoist: v.flags });
+    this.programs.flags.use({ ...stage.common, uVP: cam.vp, uFlags: this.tex, uWindDir: v.wind || [0.92, 0, -0.39], uMirrored: m, uHoist: v.flags });
     gl.bindVertexArray(this.vao);
     gl.drawElementsInstanced(gl.TRIANGLES, this.count, gl.UNSIGNED_SHORT, 0, this.n);
   }

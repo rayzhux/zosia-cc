@@ -274,7 +274,7 @@ vec3 lightClouds(vec3 d, vec4 c, vec3 air) {
   vec3 amb = textureLod(uSkyView, vec2(0.5, 0.8), 5.0).rgb * 0.75 + textureLod(uSkyView, vec2(0.5, 0.56), 5.0).rgb * 0.35;
   vec3 L = sun * (c.r * ps + c.g * 0.055) + moon * (c.r * pm + c.g * 0.055) + amb * c.b;
   L += uFlash * vec3(0.75, 0.85, 1.0) * c.g * (0.06 + 3.0 * exp(-(1.0 - dot(d, uFlashDir)) * 26.0));
-  float haze = exp(-t / 90.0);
+  float haze = exp(-t / (75.0 + 18.0 * uCloudMid));
   return mix(air * (1.0 - c.a), L, haze);
 }
 vec3 sky(vec3 d) {

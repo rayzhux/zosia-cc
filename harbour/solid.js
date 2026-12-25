@@ -13,7 +13,7 @@ vec3 place(out vec3 wn) {
   if (aSway > 0.0) {
     // Hair, scarf, coat hem: pushed by the same wind that moves the water.
     float ph = uTime * 3.1 + p.y * 3.3 + p.x * 2.0, a = aSway * aSway;
-    p.x += a * uWindy * (0.13 + 0.07 * sin(ph) + 0.035 * sin(ph * 2.3 + 1.0));
+    p.x -= a * uWindy * (0.13 + 0.07 * sin(ph) + 0.035 * sin(ph * 2.3 + 1.0));
     p.z += a * uWindy * (0.05 * sin(ph * 1.3 + 2.0));
     p.y += a * uWindy * 0.05 * sin(ph * 1.7);
   }
@@ -78,7 +78,7 @@ void main() {
 
   int mat = int(vMat.x + 0.5);
   vec3 a = pow(vCol.rgb, vec3(2.2)) * uTint;
-  float rough = 0.85, metal = 0.0, wrap = 0.0, glow = vCol.a;
+  float rough = 0.85, metal = 0.0, wrap = 0.0, fuzz = 0.0, glow = vCol.a;
   vec3 ln = normalize(vLN);
   vec3 tan_ = abs(ln.y) > 0.8 ? vec3(1, 0, 0) : normalize(vec3(ln.z, 0, -ln.x));
   vec2 uv = abs(ln.y) > 0.8 ? vL.xz : vec2(dot(vL, tan_), vL.y);
@@ -116,6 +116,7 @@ void main() {
   } else if (mat == 5) {
     float across = vMat.y > 127.0 ? uv.y : uv.x;
     float pl = across * 3.3, k = hash(vec2(floor(pl), 3.0)), gap = rule(pl, 0.035);
+    if (vMat.w > 127.0) k = 0.8, gap = 0.0; // one plank, not a floor of them
     vec2 gu = vMat.y > 127.0 ? uv.xy : uv.yx;
     float grain = texture(uGrain, vec2(gu.x * 0.08 + k, pl * 0.37)).r;
     a *= (0.55 + 0.5 * k) * (0.6 + 0.7 * grain) * (1.0 - 0.85 * gap); rough = 0.75;
@@ -127,6 +128,7 @@ void main() {
     if (vP.y < 1.2) a = mix(a, vec3(0.018, 0.028, 0.014), smoothstep(1.1, 0.1, vP.y) * (0.5 + 0.5 * g2)), rough = 0.5;
   } else if (mat == 8) {
     wrap = 0.45; a *= 0.85 + 0.3 * texture(uGrain, uv * 2.7).g; rough = 0.95;
+    vec3 wool = texture(uGrain, uv * 6.0).rgb - 0.5; N = normalize(N + wool * 0.55 * exp(-dist * 0.16)); fuzz = 0.7;
   } else if (mat == 9) {
     a *= 0.7 + 0.5 * g1; rough = 0.45; metal = vMat.y / 255.0;
     a = mix(a, vec3(0.16, 0.07, 0.03), smoothstep(0.52, 0.75, g2 * 0.6 + g1 * 0.5) * 0.6);
@@ -135,8 +137,9 @@ void main() {
   } else if (mat == 11) {
     a *= 0.88 + 0.2 * g2; rough = 0.55;
     // Floodlights at the foot of each letter, climbing and giving out.
-    float face = 0.35 + 0.65 * abs(ln.z);
-    flood = vec3(1.0, 0.74, 0.46) * a * uLetters * face * (1.15 * exp(-vL.y * 0.16) + 0.26 * exp(-vL.y * 0.035)) * (0.9 + 0.2 * g1);
+    float face = 0.30 + 0.70 * abs(ln.z), pool = pow(0.5 + 0.5 * cos(vL.x * 1.75), 2.0);
+    pool = mix(0.55 + 1.1 * pool, 1.0, smoothstep(0.0, 11.0, vL.y));
+    flood = vec3(1.0, 0.70, 0.40) * a * uLetters * face * (2.3 * exp(-vL.y * 0.20) * pool + 0.22 * exp(-vL.y * 0.045)) * (0.9 + 0.2 * g1);
   } else if (mat == 12) {
     wrap = 0.35; rough = 0.7;
   } else if (mat == 13) {
@@ -164,6 +167,7 @@ void main() {
   col += a * uMoonLight * max((dot(N, uMoonDir) + wrap) / (1.0 + wrap), 0.0) * 0.5;
 
   float nv = clamp(dot(N, V), 0.02, 1.0);
+  if (fuzz > 0.0) { float e = pow(1.0 - nv, 3.0) * fuzz; col += a * e * (amb * 1.6 + uSunLight * pow(max(dot(-V, uSunDir), 0.0), 3.0) * 0.55); }
   float f0 = mix(0.04, 0.6, metal), F = f0 + (1.0 - f0) * pow(1.0 - nv, 5.0) * (1.0 - rough * 0.75);
   vec3 R = reflect(-V, N);
   col += env(normalize(vec3(R.x, max(R.y, 0.0), R.z)), rough * 6.0) * F * ao * smoothstep(-0.4, 0.2, R.y) * mix(vec3(1), a * 1.6, metal);
@@ -177,7 +181,7 @@ void main() {
     col += vec3(1.0, 0.62, 0.30) * uLamp[i].w / (1.0 + d2) * (a * max((dot(N, L) + wrap) / (1.0 + wrap), 0.0) + pow(max(dot(N, HL), 0.0), 40.0) * 0.25 * (1.0 - rough));
   }
 
-  vec3 beam = beamAt(vP);
+  vec3 beam = beamOn(vP);
   if (uBeam.w > 0.0) {
     vec3 L = normalize(uBeam.xyz - vP);
     col += beam * (a * max((dot(N, L) + wrap) / (1.0 + wrap), 0.0) + pow(max(dot(N, normalize(L + V)), 0.0), 30.0) * 0.2 * (1.0 - rough));

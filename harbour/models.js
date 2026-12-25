@@ -357,7 +357,7 @@ export function shipyard(gl) {
 /** The pier where she stands. Its end is the origin; it runs back toward -x. */
 export function pier(gl) {
   const P = new Pencil(9000), R = rng(12), L = 30, W = 3.6, y = 1.72;
-  P.colour(0x7a6a58).material(MAT.wood, 1);
+  P.material(MAT.wood, 0, 0, 1);
   for (let k = 0; k < L / 0.32; k++) {
     P.colour(R.pick([0x7a6a58, 0x6d5d4d, 0x847461, 0x625447]));
     P.box([0.9 - k * 0.32, y + R.range(-0.012, 0.012), R.range(-0.05, 0.05)], [0.285, 0.09, W]);
@@ -370,9 +370,9 @@ export function pier(gl) {
   P.bar([1.08, y - 0.12, -W / 2], [1.08, y - 0.12, W / 2], 0.14, 0.34);
   // Mooring post, coil of rope, and the lamp that keeps her company.
   P.colour(0x22262a).material(MAT.metal);
-  P.push([0.4, y, 1.25]).lathe([[0.17, 0], [0.13, 0.08], [0.12, 0.42], [0.2, 0.5], [0.2, 0.6], [0.05, 0.66]], 14).pop();
+  P.push([-4.4, y, 1.3]).lathe([[0.17, 0], [0.13, 0.08], [0.12, 0.42], [0.2, 0.5], [0.2, 0.6], [0.05, 0.66]], 14).pop();
   P.colour(0x9a8562).material(MAT.cloth);
-  for (let k = 0; k < 4; k++) P.push([-0.9, y + 0.06 + k * 0.055, 1.2], k).lathe([[0.26, 0], [0.31, 0.03], [0.26, 0.06], [0.21, 0.03], [0.26, 0]], 18, { cap: false }).pop();
+  for (let k = 0; k < 4; k++) P.push([-5.3, y + 0.06 + k * 0.055, 1.2], k).lathe([[0.26, 0], [0.31, 0.03], [0.26, 0.06], [0.21, 0.03], [0.26, 0]], 18, { cap: false }).pop();
   P.colour(0x1b2023).material(MAT.metal).push([-2.7, y, -1.4]);
   P.lathe([[0.13, 0], [0.07, 0.4], [0.05, 3.0]], 8, { cap: false });
   P.bar([0, 2.95, 0], [0.42, 3.12, 0], 0.045).bar([0, 2.6, 0], [0.32, 3.05, 0], 0.03);
