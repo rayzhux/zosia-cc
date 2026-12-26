@@ -18,9 +18,15 @@
 <link rel="icon" href="film/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="film/icon.png">
 <script>
-  // the plain page waits four seconds for the film, and no longer
+  // the plain page waits four seconds for the film, and no longer. It is shorter, so whoever is reading already stays with the same words
   document.documentElement.className = 'js';
-  setTimeout(function () { var c = document.documentElement.classList; if (!c.contains('on')) c.add('still'); }, 4000);
+  setTimeout(function () {
+    var c = document.documentElement.classList, all = document.querySelectorAll('main > section'), i = 0;
+    if (c.contains('on') || c.contains('still')) return;
+    while (i < all.length - 1 && all[i].getBoundingClientRect().bottom < innerHeight / 2) i++;
+    c.add('still');
+    if (i) all[i].scrollIntoView({ behavior: 'instant' });
+  }, 4000);
 </script>
 <script src="film/burst.js"></script>
 <link rel="preload" href="film/type/poltawski.woff2" as="font" type="font/woff2" crossorigin>

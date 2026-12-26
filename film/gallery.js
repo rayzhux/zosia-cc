@@ -203,9 +203,10 @@ function dress() {
 }
 /** Without the film, or if it turns out too slow, the list is the whole page. */
 const plain = () => { show('list'); $('.view').hidden = true; };
-const begin = which => whenCompiled(gl, () => {
+const begin = (which, y) => whenCompiled(gl, () => {
   stir(); $('.view').hidden = false;
-  show(performance.now() > 2500 && scrollY > 200 ? 'list' : which);      // it took so long that someone is already reading the list
+  if (y == null) { show(performance.now() > 2500 && scrollY > 200 ? 'list' : which); return; }      // it took so long that someone is already reading the list
+  show(which); scrollTo({ top: y, behavior: 'instant' });
 }, plain);
 const stir = () => { for (let i = 0; i < 70; i++) { if (i > 8) sim.poke(0.28 + i * 0.007, 0.56 + 0.12 * Math.sin(i * 0.13), 0.7, 0.3 * Math.cos(i * 0.13), { r: 0.04 }); sim.step(1 / 50); } };
 
@@ -239,8 +240,9 @@ function start() {
     : () => { if (asleep) { asleep = false; requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); }); } };
   if (calm) addEventListener('scroll', () => wake(), { passive: true });
   addEventListener('resize', () => { if (view !== 'foam') return; const w = list.clientWidth; fit(); if (Math.abs(w - W) > 1) arrange(); wake(); });
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); plain(); });
-  canvas.addEventListener('webglcontextrestored', () => { if (equip(gl)) { dress(); begin('foam'); } });
+  let had, y;                                                            // a phone can take the graphics away while you look elsewhere. When they come back, so does what you were looking at
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); had = view; y = scrollY; plain(); });
+  canvas.addEventListener('webglcontextrestored', () => { if (equip(gl)) { dress(); begin(had, y); } });
 
   for (const p of items) {
     p.a.addEventListener('pointerenter', e => { if (view === 'foam' && e.pointerType === 'mouse') lean(p); });

@@ -12,7 +12,8 @@ export class Voice {
 
   build() {
     const C = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const gain = v => { const g = C.createGain(); g.gain.value = v; return g; };
+    document.addEventListener('visibilitychange', () => { if (this.on) this.play(!document.hidden); });
+    const gain = v =>{ const g = C.createGain(); g.gain.value = v; return g; };
     this.out = gain(0); this.out.connect(C.destination);
     this.dry = gain(0.9); this.dry.connect(this.out);
     // a big soft room, made from noise
@@ -50,18 +51,23 @@ export class Voice {
   async set(on) {
     if (on && !this.ctx) this.build();
     this.on = on;
-    if (!this.ctx) return;
-    if (on) await this.ctx.resume();
-    this.out.gain.setTargetAtTime(on ? 0.8 : 0, this.ctx.currentTime, on ? 0.4 : 0.08);
+    if (this.ctx) await this.play(on && !document.hidden);
+  }
+
+  /** Fade in, or fade out and then send the choir to bed: two dozen voices at no volume are as much work as at full. */
+  async play(loud) {
+    clearTimeout(this.nap); this.loud = loud;
+    if (loud) await this.ctx.resume(); else this.nap = setTimeout(() => this.ctx.suspend(), 700);
+    if (this.loud === loud) this.out.gain.setTargetAtTime(loud ? 0.8 : 0, this.ctx.currentTime, loud ? 0.4 : 0.08);
   }
 
   to(param, v, k = 0.12) { param.setTargetAtTime(v, this.ctx.currentTime, k); }
 
-  /** Called every frame with what the scene wants to sound like. */
-  mix({ sea = 0, breath = 0, choir = 0, one = 0 }) {
+  /** Called every frame with what the scene wants to sound like. Twenty times a second will do, except for the final one. */
+  mix({ sea = 0, breath = 0, choir = 0, one = 0 }, final = false) {
     if (!this.on) return;
     const t = this.ctx.currentTime;
-    if (t - (this.last || 0) < 0.05) return;
+    if (t - (this.last || 0) < 0.05 && !final) return;
     this.last = t;
     this.to(this.sea.g, sea * (0.05 + 0.03 * Math.sin(t * 0.55) + 0.015 * Math.sin(t * 1.3)), 0.4);
     this.to(this.air.g, breath * 0.10, 0.05); this.to(this.air.f, 700 + 900 * breath, 0.1);

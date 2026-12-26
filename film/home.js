@@ -620,12 +620,35 @@ function start() {
   addEventListener('resize', layout);
   document.fonts.ready.then(() => { wordNow = ''; layout(); });
   film.onlost(plain,
-    () => { lights = null; dress(); root.classList.remove('still'); root.classList.add('on'); layout(); wake(); gather().then(wake); });
+    () => { lights = null; dress(); turn(true); wake(); gather().then(wake); });
   $('#sound').addEventListener('click', async e => { const on = !sound.on; e.currentTarget.setAttribute('aria-pressed', on); await sound.set(on); });
   if (!calm) { film.run(frame); setTimeout(gather, 300); return; }
   wake = film.hold(frame, () => pressed || breath.on || you?.on || you?.level || bubble.busy);
   gather().then(wake); document.fonts.ready.then(wake);
 }
 
-const plain = () => { hold(); leave(); hush(); root.classList.remove('on'); root.classList.add('still'); };
+/** What is being read: the section across the middle of the screen, and how far through it. */
+function reading() {
+  const all = $$('main > section'), el = all.find(v => v.getBoundingClientRect().bottom > innerHeight / 2) || all[SEND], b = el.getBoundingClientRect();
+  return { el, share: -b.top / b.height };
+}
+
+/**
+ * From the film to the plain page, or back. The film needs a page three times as long, so every word moves.
+ * Stay with the ones being read and, if the film comes back to someone who has not moved, with the moment it was at.
+ */
+let left = null;
+function turn(live) {
+  const was = reading(), back = live && left && Math.abs(scrollY - left.y) < 2, { el, share } = back ? left : was;
+  root.classList.toggle('on', live); root.classList.toggle('still', !live);
+  if (live) layout();
+  const b = el.getBoundingClientRect(), into = back ? share * b.height : live && el.id !== 'name' ? Math.max(0, b.height - vh) / 2 : 0;
+  scrollTo({ top: scrollY + b.top + into, behavior: 'instant' });
+  left = live ? null : { ...was, y: scrollY };
+}
+
+const plain = () => {
+  hold(); leave(); hush(); sound.mix({ sea: 0.5 }, true);
+  if (root.classList.contains('on')) turn(false); else root.classList.add('still');
+};
 if (film.ok) { dress(); film.when(start, plain); } else plain();
