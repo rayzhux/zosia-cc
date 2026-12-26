@@ -29,7 +29,7 @@ export class Film {
     this.sim = new FilmSim(gl, coarse ? { film: 448, flow: 128, wave: 192, iterations: 14 } : {});
     this.stage = new Stage(gl, this.sim, { shoreW: Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), coarse ? 2048 : 4096), skyW: coarse ? 768 : 1024 });
     this.state = defaults();
-    this.sim.seed = 8 + Math.random() * 3; this.sim.reset();
+    this.sim.seed = 8 + Math.random() * 3;
   }
 
   /** Call then() when the first frame can be drawn without holding up the page, or fail() if there will not be one. */

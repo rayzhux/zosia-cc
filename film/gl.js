@@ -18,6 +18,7 @@ export function open(canvas, attrs = {}) {
   const full = gl.getExtension('EXT_color_buffer_float');
   const half = full || gl.getExtension('EXT_color_buffer_half_float');
   if (!half) return null;
+  gl.packed = !!full;
   gl.getExtension('OES_texture_float_linear');
   // Interference colours fall outside sRGB. Screens that can show more, get more.
   gl.space = 'srgb';
@@ -80,6 +81,8 @@ const FORMATS = gl => ({
   rg: [gl.RG16F, gl.RG, gl.HALF_FLOAT],
   rgba: [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT],
   rgba8: [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE],
+  // light with no alpha in half the memory, where the driver can draw into it
+  light: gl.packed ? [gl.R11F_G11F_B10F, gl.RGB, gl.HALF_FLOAT] : [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT],
 });
 
 export function texture(gl, w, h, kind = 'rgba', { filter = gl.LINEAR, wrapS = gl.CLAMP_TO_EDGE, wrapT = gl.CLAMP_TO_EDGE, data = null, type } = {}) {
@@ -123,8 +126,24 @@ export function bind(gl, unit, tex, loc) {
   if (loc) gl.uniform1i(loc, unit);
 }
 
-export function draw(gl, dst, w, h) {
+/**
+ * Run the current program over a whole target. A phone draws in tiles and first fetches back what was in each one,
+ * unless it is told that nobody needs it: hence the clear. Pass `over` to add to what is there.
+ */
+export function draw(gl, dst, w, h, over = false) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, dst ? dst.fbo : null);
   gl.viewport(0, 0, dst ? dst.w : w, dst ? dst.h : h);
+  if (dst && !over) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
   gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+/** For what changes slowly: redraw this share of a target, a band at a time, round and round. The rest stays as it was. */
+export function drawSome(gl, dst, share) {
+  if (share >= 1) { dst.row = 0; draw(gl, dst); return; }
+  const from = dst.row || 0, to = Math.min(dst.h, from + Math.ceil(dst.h * share));
+  if (to <= from) return;
+  gl.enable(gl.SCISSOR_TEST); gl.scissor(0, from, dst.w, to - from);
+  draw(gl, dst, 0, 0, true);
+  gl.disable(gl.SCISSOR_TEST);
+  dst.row = to < dst.h ? to : 0;
 }

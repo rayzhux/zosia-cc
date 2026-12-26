@@ -5,8 +5,8 @@
  * -> additive extras (crowd, lights, droplets) -> glow -> tone, grain, screen.
  */
 
-import { program, texture, target, bind, draw } from './gl.js';
-import { filmTable, MAX_NM } from './optics.js';
+import { program, texture, target, bind, draw, drawSome } from './gl.js';
+import { TABLE, spectrum, MAX_NM } from './optics.js';
 import { FILM_UV } from './sim.js';
 import { drawShore, drawShips, SKY_FS, ENV, NEAR, NEAR_EL, STRIP } from './world.js';
 
@@ -29,7 +29,7 @@ out vec4 o;
 uniform vec2 res;uniform vec3 camP;uniform mat3 camR;uniform float focal;uniform vec2 shift;
 uniform vec4 ball;uniform float ballOn,thin,gain,backGain;
 uniform vec3 ax[4],am[4];
-uniform vec4 bump[5];uniform float bumpW[5];
+uniform vec4 bump[5];uniform float bumpW[5];uniform int bumps,steps;
 uniform vec4 hole;uniform float holeRim,holeSeed;
 uniform sampler2D filmT,waveT;uniform float rip;
 uniform vec4 hum;                       // amplitude, order, phase, twist
@@ -44,13 +44,13 @@ vec3 turn(vec3 d){return vec3(yaw.x*d.x+yaw.y*d.z,d.y,-yaw.y*d.x+yaw.x*d.z);}
 float disp(vec3 n){
   float s=0.;
   for(int i=0;i<4;i++){float c=dot(n,ax[i]),c2=c*c;s+=dot(am[i],vec3(1.5*c2-.5,c*(2.5*c2-1.5),(35.*c2*c2-30.*c2+3.)*.125));}
-  for(int i=0;i<5;i++){if(bump[i].w>1e-3){float g=1.-dot(n,bump[i].xyz);s+=bump[i].w*exp(-g*bumpW[i]);}}
+  for(int i=0;i<bumps;i++){float g=1.-dot(n,bump[i].xyz);s+=bump[i].w*exp(-g*bumpW[i]);}
   return s;
 }
 vec3 dgrad(vec3 n){
   vec3 g=vec3(0.);
   for(int i=0;i<4;i++){float c=dot(n,ax[i]),c2=c*c;g+=ax[i]*dot(am[i],vec3(3.*c,7.5*c2-1.5,c*(17.5*c2-7.5)));}
-  for(int i=0;i<5;i++){if(bump[i].w>1e-3){float q=1.-dot(n,bump[i].xyz);g+=bump[i].xyz*(bump[i].w*bumpW[i]*exp(-q*bumpW[i]));}}
+  for(int i=0;i<bumps;i++){float q=1.-dot(n,bump[i].xyz);g+=bump[i].xyz*(bump[i].w*bumpW[i]*exp(-q*bumpW[i]));}
   return g;
 }
 vec3 normalAt(vec3 n,float D){vec3 g=dgrad(n);g-=n*dot(n,g);return normalize(n*(1.+D)-g);}
@@ -125,7 +125,7 @@ void main(){
     if(cov>0.){
       float h=sqrt(max(R*R*(1.+D)*(1.+D)-d2,1e-5));
       float t0=-b-h,t1=-b+h;vec3 n0=mn,n1=mn;float D0=D,D1=D;
-      for(int i=0;i<4;i++){
+      for(int i=0;i<steps;i++){
         vec3 p=oc+rd*t0;float r=length(p);n0=p/r;D0=disp(n0);t0+=(r-R*(1.+D0))/max(-dot(rd,n0),.35);
         p=oc+rd*t1;r=length(p);n1=p/r;D1=disp(n1);t1-=(r-R*(1.+D1))/max(dot(rd,n1),.35);
       }
@@ -230,13 +230,7 @@ export class Stage {
   /** scene: false gives just the world and the colours, for pages that draw their own bubbles. */
   constructor(gl, sim, { skyW = 1024, shoreW = 4096, scene = true } = {}) {
     this.gl = gl; this.sim = sim;
-    const t = filmTable(LUT_W, LUT_H, gl.space);
-    // Keep out-of-gamut interference colours inside the display's gamut without shifting their hue.
-    for (let i = 0; i < t.px.length; i += 4) {
-      const y = t.px[i + 3], m = Math.min(t.px[i], t.px[i + 1], t.px[i + 2]);
-      if (m < 0) { const k = y / (y - m); for (let j = 0; j < 3; j++) t.px[i + j] = y + (t.px[i + j] - y) * k; }
-    }
-    this.lut = texture(gl, LUT_W, LUT_H, 'rgba', { data: t.px, type: gl.FLOAT });
+    this.pTable = program(gl, TABLE);
     this.sky = target(gl, skyW, skyW / 2, 'rgba', { wrapS: gl.REPEAT });
     const sprite = (cv, repeat) => {
       const x = gl.createTexture();
@@ -273,7 +267,7 @@ export class Stage {
     let gw = sw, gh = sh;
     for (let i = 0; i < 6 && Math.min(gw, gh) > 12; i++) {
       gw = Math.ceil(gw / 2); gh = Math.ceil(gh / 2);
-      this.glow.push(target(gl, gw, gh, 'rgba'));
+      this.glow.push(target(gl, gw, gh, 'light'));
     }
   }
 
@@ -296,16 +290,30 @@ export class Stage {
     this.nearOn = 1;
   }
 
+  /** Clouds and water take their time, so each frame redraws a band of the sky, unless the light has moved on too far for that. */
   bakeSky(time, day, close) {
     const gl = this.gl, { p, u } = this.pSky;
+    if (!this.lut) this.bakeTable();
     gl.useProgram(p);
     gl.uniform1f(u.time, time); gl.uniform1f(u.day, day);
-    gl.uniform2f(u.res, this.sky.w, this.sky.h); gl.uniform4f(u.win, 0, 0, Math.PI * 2, Math.PI);
-    draw(gl, this.sky);
-    if (!close) return;
-    this.skyN ??= target(gl, 1024, 640, 'rgba');
-    gl.uniform2f(u.res, this.skyN.w, this.skyN.h); gl.uniform4f(u.win, 0, 0, 2 * NEAR, 2 * NEAR_EL);
-    draw(gl, this.skyN);
+    const paint = (map, w, h, seconds) => {
+      const dt = time - map.time, near = dt >= 0 && dt < 0.4 && Math.abs(day - map.day) <= (dt ? 0.04 : 0);
+      if (!near || !map.row) map.day = day;
+      map.time = time;
+      gl.uniform2f(u.res, map.w, map.h); gl.uniform4f(u.win, 0, 0, w, h);
+      drawSome(gl, map, near ? dt / seconds : 1);
+    };
+    paint(this.sky, Math.PI * 2, Math.PI, 0.13);
+    if (close) paint(this.skyN ??= target(gl, 1024, 640, 'rgba'), 2 * NEAR, 2 * NEAR_EL, 0.07);
+  }
+
+  /** Every colour a film can have. Once is enough. */
+  bakeTable() {
+    const gl = this.gl, { p, u } = this.pTable, { band, rgb } = spectrum(gl.space), table = target(gl, LUT_W, LUT_H, 'rgba');
+    gl.useProgram(p);
+    gl.uniform2f(u.size, LUT_W, LUT_H); gl.uniform3fv(u.band, band); gl.uniformMatrix3fv(u.rgb, false, rgb);
+    draw(gl, table);
+    this.lut = table.tex;
   }
 
   /** Everything env() needs. Returns the next free texture unit. */
@@ -335,7 +343,12 @@ export class Stage {
     gl.uniform3fv(u.camP, s.camP); gl.uniformMatrix3fv(u.camR, false, s.camR); gl.uniform1f(u.focal, s.focal); gl.uniform2fv(u.shift, s.shift);
     gl.uniform4fv(u.ball, s.ball); gl.uniform1f(u.ballOn, s.ballOn); gl.uniform1f(u.thin, s.thin); gl.uniform1f(u.gain, s.gain); gl.uniform1f(u.backGain, s.backGain);
     gl.uniform3fv(u.ax, s.axes); gl.uniform3fv(u.am, s.modes);
-    gl.uniform4fv(u.bump, s.bumps); gl.uniform1fv(u.bumpW, s.bumpW);
+    // The rounder it is, the fewer steps a ray needs to land on it: always to well under a tenth of a pixel.
+    let bend = 0;
+    for (const m of s.modes) bend += Math.abs(m);
+    for (let i = 0; i < s.dents; i++) bend += 3 * Math.abs(s.bumps[i * 4 + 3]);
+    gl.uniform1i(u.steps, bend < 0.012 ? 1 : bend < 0.05 ? 2 : bend < 0.1 ? 3 : 4);
+    gl.uniform1i(u.bumps, s.dents); gl.uniform4fv(u.bump, s.bumps); gl.uniform1fv(u.bumpW, s.bumpW);
     gl.uniform4fv(u.hole, s.hole); gl.uniform1f(u.holeRim, s.holeRim); gl.uniform1f(u.holeSeed, s.holeSeed);
     gl.uniform1f(u.rip, s.ripple); gl.uniform4fv(u.hum, s.hum); gl.uniform4fv(u.veil, s.veil); gl.uniform1f(u.veilOn, s.veilOn);
     gl.uniform3fv(u.bgA, s.bgA); gl.uniform3fv(u.bgB, s.bgB);
@@ -360,7 +373,7 @@ export class Stage {
     for (let i = this.glow.length - 1; i > 0; i--) {
       const d = this.glow[i - 1];
       gl.uniform2f(this.pUp.u.px, 1 / d.w, 1 / d.h); gl.uniform1f(this.pUp.u.k, 0.86);
-      bind(gl, 0, this.glow[i].tex, this.pUp.u.s); draw(gl, d);
+      bind(gl, 0, this.glow[i].tex, this.pUp.u.s); draw(gl, d, 0, 0, true);
     }
     gl.disable(gl.BLEND);
 
@@ -379,7 +392,7 @@ export const defaults = () => ({
   camP: [0, 0, 4.6], camR: [1, 0, 0, 0, 1, 0, 0, 0, 1], focal: 1.9, shift: [0, 0],
   ball: [0, 0, 0, 1], ballOn: 1, thin: 1, gain: 5, backGain: 0.6,
   axes: new Float32Array([0, 1, 0, 1, 0, 0, 0, 0, 1, 0.577, 0.577, 0.577]), modes: new Float32Array(12),
-  bumps: new Float32Array(20), bumpW: new Float32Array(5).fill(20),
+  bumps: new Float32Array(20), bumpW: new Float32Array(5).fill(20), dents: 0,
   hole: [0, 0, 1, 0], holeRim: 0, holeSeed: 0,
   ripple: 1, hum: [0, 12, 0, 0], veil: [1, 0, 0, 0.3], veilOn: 0,
   bgA: [0.0010, 0.0013, 0.0036], bgB: [0.0052, 0.0060, 0.0150], split: -1, bright: 0.42, horizon: -0.10, wide: 1.05, grade: 1.75, close: false, noteOn: 0, noteBlur: 0,

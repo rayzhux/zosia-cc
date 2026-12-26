@@ -78,7 +78,7 @@ time{display:block;margin-top:5px;font-size:max(13px,.68em);color:var(--d)}
   if (!gl) { root.querySelector('div').className = 'plain'; return; }
   canvas.setAttribute('aria-hidden', 'true'); ul.prepend(canvas);
   const sim = new FilmSim(gl, { film: 320, flow: 96, wave: 32, iterations: 10 });
-  sim.seed = 11; sim.reset();
+  sim.seed = 11;
   const stir = () => { for (let i = 0; i < 60; i++) { sim.poke(0.28 + i * 0.007, 0.56 + 0.12 * Math.sin(i * 0.13), 0.7, 0.3 * Math.cos(i * 0.13), { r: 0.04 }); sim.step(1 / 50); } };
   const stage = new Stage(gl, sim, { skyW: 512, shoreW: 2048, scene: false }), foam = new Foam(gl, stage, 16), s = defaults();
   s.ships.set([-0.16, 0.10, 0, 1, 0.14, 0.055, 1, -1, 0.3, 0.035, 2, -1]);

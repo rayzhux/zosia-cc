@@ -7,7 +7,8 @@
  *
  * We integrate that over the visible spectrum (Airy reflectance of a water film
  * in air, both polarisations, water's dispersion, D65 daylight, the CIE 1931
- * observer) into a lookup table: film thickness x viewing angle -> colour.
+ * observer). reflect() does it for one colour of text. TABLE does the same sum on the
+ * graphics card, once, for every thickness and angle the bubbles will ever need.
  */
 
 export const MAX_NM = 1400;
@@ -70,17 +71,30 @@ export function reflect(nm, cosI, space = 'srgb') {
   ];
 }
 
-/** RGBA float table: x = thickness 0..MAX_NM, y = cos(angle) 0..1. Alpha carries luminance. */
-export function filmTable(w = 512, h = 48, space = 'srgb') {
-  const px = new Float32Array(w * h * 4);
-  for (let j = 0; j < h; j++) {
-    const cosI = Math.max((j + 0.5) / h, 1e-3);
-    for (let i = 0; i < w; i++) {
-      const c = reflect((i / (w - 1)) * MAX_NM, cosI, space);
-      const k = (j * w + i) * 4;
-      px[k] = c[0]; px[k + 1] = c[1]; px[k + 2] = c[2];
-      px[k + 3] = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-    }
+/** Fragment shader for the lookup table: x = thickness 0..MAX_NM, y = cos(angle) 0..1. Alpha carries luminance. */
+export const TABLE = `#version 300 es
+precision highp float;out vec4 o;
+uniform vec2 size;uniform vec3 band[${BANDS.length}];uniform mat3 rgb;
+void main(){
+  vec2 p=floor(gl_FragCoord.xy);
+  float nm=p.x/(size.x-1.)*${MAX_NM.toFixed(1)},c=max((p.y+.5)/size.y,.001);
+  vec3 sum=vec3(0.);
+  for(int i=0;i<${BANDS.length};i++){
+    float l=380.+10.*float(i),n=1.31848+6.662/(l-129.2),t=sqrt(1.-(1.-c*c)/(n*n));
+    vec2 r=vec2((c-n*t)/(c+n*t),(n*c-t)/(n*c+t)),R=r*r;
+    float w=sin(6.28318531*n*nm*t/l);
+    vec2 f=4.*R*w*w,airy=f/((1.-R)*(1.-R)+f);
+    sum+=.5*(airy.x+airy.y)*band[i];
   }
-  return { px, w, h };
-}
+  vec3 k=rgb*sum;
+  // some of these colours are outside what the screen can show: bring them in without shifting their hue
+  float y=dot(k,vec3(.2126,.7152,.0722)),m=min(k.r,min(k.g,k.b));
+  if(m<0.)k=y+(k-y)*y/(y-m);
+  o=vec4(k,y);
+}`;
+
+/** The numbers TABLE needs. */
+export const spectrum = space => ({
+  band: new Float32Array(BANDS.flatMap(([, , x, y, z]) => [(x * D65_XYZ[0]) / WHITE[0], y, (z * D65_XYZ[2]) / WHITE[2]])),
+  rgb: new Float32Array([0, 3, 6, 1, 4, 7, 2, 5, 8].map(i => TO_RGB[space][i])),
+});

@@ -130,7 +130,12 @@ export class Bubble {
   /** Copy the shape into the renderer's state. */
   write(s) {
     s.axes = this.axes; s.modes = this.amp;
-    this.bumps.forEach((b, i) => { s.bumps.set([b.x, b.y, b.z, b.a ? b.a * Math.exp(-b.t * 5.5) * Math.max(0, Math.cos(b.t * 9)) : 0], i * 4); s.bumpW[i] = b.w; });
+    s.dents = 0;                                                        // most of the time there are none
+    for (const b of this.bumps) {
+      const a = b.a * Math.exp(-b.t * 5.5) * Math.max(0, Math.cos(b.t * 9)), i = s.dents;
+      if (Math.abs(a) < 1e-3) continue;
+      s.bumps[i * 4] = b.x; s.bumps[i * 4 + 1] = b.y; s.bumps[i * 4 + 2] = b.z; s.bumps[i * 4 + 3] = a; s.bumpW[i] = b.w; s.dents++;
+    }
     s.hole = this.hole; s.holeSeed = this.seed; s.holeRim = clamp(this.hole[3] / 2.4);
     s.drops = this.drops;
     const r = Math.max(this.r, 0.002);

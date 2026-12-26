@@ -181,10 +181,10 @@ function draw(moving) {
   foam.load(cells);
   const light = paper.matches;
   s.time = T; s.day = light ? 1.1 : 0.62;
-  if (skyAt < T - 0.12 || !skyAt) { stage.bakeSky(T, s.day); skyAt = T + 1e-4; }
+  stage.bakeSky(T, s.day);
   foam.draw(s, { w: W, h, scale: dpr * quality, light, soft: W < 700 ? 6.5 : 8.5, menis: W < 700 ? 30 : 42, paper: light ? [0.855, 0.871, 0.922] : [0.0015, 0.0018, 0.0037], origin: from });
 }
-let was = NaN, skyAt = 0, dpr = 1;
+let was = NaN, dpr = 1;
 
 function fit() {
   dpr = Math.min(devicePixelRatio || 1, 2);
@@ -195,12 +195,11 @@ function fit() {
 
 function dress() {
   sim = new FilmSim(gl, { film: 384, flow: 112, wave: 64, iterations: 12 });
-  sim.seed = 11; sim.reset();
+  sim.seed = 11;
   stage = new Stage(gl, sim, { skyW: 768, shoreW: 2048, scene: false });
   foam = new Foam(gl, stage);
   s = defaults();
   s.ships.set([-0.16, 0.10, 0, 1, 0.14, 0.055, 1, -1, 0.3, 0.035, 2, -1]);
-  skyAt = 0;
 }
 /** Without the film, or if it turns out too slow, the list is the whole page. */
 const plain = () => { show('list'); $('.view').hidden = true; };
@@ -274,7 +273,7 @@ document.addEventListener('keydown', e => {
   if (e.key === '/' && document.activeElement !== search && !e.metaKey && !e.ctrlKey) { e.preventDefault(); search.focus(); }
   if (e.key === 'Escape' && (search.value || document.activeElement === search)) { search.value = ''; search.blur(); choose(); }
 });
-paper.addEventListener('change', () => { key(); skyAt = 0; wake(); });
+paper.addEventListener('change', () => { key(); wake(); });
 
 const stuck = () => document.documentElement.classList.toggle('stuck', $('.find').getBoundingClientRect().top <= 0 && scrollY > 0);
 addEventListener('scroll', stuck, { passive: true }); stuck();

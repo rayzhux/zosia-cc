@@ -74,7 +74,7 @@ function start() {
   const gl = open(canvas, { alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' });
   if (!gl) return;
   const sim = new FilmSim(gl, { film: 160, flow: 64, wave: 32, iterations: 8 });
-  sim.seed = 8 + Math.random() * 4; sim.reset();
+  sim.seed = 8 + Math.random() * 4;
   const stage = new Stage(gl, sim, { skyW: 256, shoreW: 1024, scene: false }), pr = program(gl, FS), s = defaults();
   whenCompiled(gl, () => live(gl, sim, stage, pr, s));
 }
