@@ -50,6 +50,7 @@
   <a class="mark" href="#name" aria-label="Zosia, back to the top">Zosia</a>
   <nav aria-label="Page">
     <a href="#send">Send a bubble</a>
+    <button type="button" id="keep" hidden data-off="Keep a picture|Picture"></button>
     <button type="button" id="sound" aria-pressed="false" hidden>Sound</button>
   </nav>
 </header>
@@ -62,8 +63,9 @@
     <button type="button" class="o" aria-label="The bubble. Press and hold to blow it bigger, tap to pop it." hidden></button>
     <div class="blowing" hidden>
       <p class="gauge" aria-live="polite">Press and hold the bubble to blow. Tap to pop it.</p>
-      <button type="button" class="mic">Blow with your breath</button>
-      <button type="button" class="mic" id="pour" hidden>Tilt to pour</button>
+      <button type="button" class="mic" id="breath" data-off="Blow with your breath|Use breath" data-on="Stop listening|Stop"></button>
+      <button type="button" class="mic" id="you" data-off="See yourself in it|See yourself" data-on="Close the camera|Close"></button>
+      <button type="button" class="mic" id="pour" hidden data-off="Tilt to pour|Tilt"></button>
     </div>
   </section>
 
@@ -80,7 +82,13 @@
     </div>
   </section>
   <section id="voice">
-    <div class="pin"><p class="tale mid">and still found her own voice.</p></div>
+    <div class="pin">
+      <p class="tale mid">and still found her own voice.</p>
+      <div class="yours" hidden>
+        <button type="button" class="mic" id="hum" data-off="Let it hear yours" data-on="Stop listening"></button>
+        <p class="note" id="heard"></p>
+      </div>
+    </div>
   </section>
 
   <section id="chief">

@@ -21,12 +21,12 @@ button { cursor: pointer; background: none; border: 0; -webkit-tap-highlight-col
 /* bar */
 #bar { position: fixed; z-index: 5; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: max(10px, env(safe-area-inset-top)) calc(var(--m) - 12px) 0; pointer-events: none; transition: transform .35s cubic-bezier(.2,.7,.2,1); }
 .tuck #bar:not(:focus-within) { transform: translateY(-110%); }
-#bar a, #bar button { pointer-events: auto; display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; text-decoration: none; font-size: 16px; transition: opacity .3s, color .3s; }
+#bar a, #bar button { pointer-events: auto; display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; text-decoration: none; white-space: nowrap; font-size: 16px; transition: opacity .3s, color .3s; }
 #bar nav { display: flex; gap: 4px; }
 #bar .mark { font: 500 22px/1 var(--voice); }
 #bar nav a:hover, #bar button:hover { text-decoration: underline; }
-#bar button::before { content: ""; width: 9px; height: 9px; margin-right: 9px; border-radius: 50%; border: 1.5px solid currentColor; }
-#bar button[aria-pressed=true]::before { background: currentColor; }
+#bar #sound::before { content: ""; width: 9px; height: 9px; margin-right: 9px; border-radius: 50%; border: 1.5px solid currentColor; }
+#bar #sound[aria-pressed=true]::before { background: currentColor; }
 .on #bar .mark { opacity: 0; }
 .on.gone #bar .mark { opacity: 1; }
 .dawn #bar { color: var(--night); }
@@ -62,15 +62,18 @@ h1 span { font-size: .4em; letter-spacing: 0; }
 .o { position: absolute; left: 0; top: 0; width: 100px; height: 100px; border-radius: 50%; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
 .o:active { cursor: grabbing; }
 .o:focus-visible { outline-offset: 10px; border-radius: 50%; }
-.blowing { position: absolute; inset: auto var(--m) max(22px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 22px; text-align: center; font-size: 16px; }
+.blowing { position: absolute; inset: auto var(--m) max(22px, env(safe-area-inset-bottom)); display: flex; justify-content: center; align-items: center; gap: 4px 22px; text-align: center; font-size: 16px; }
 .blowing p { color: var(--dim); }
 .big .blowing p, .big #bar { color: var(--ink); text-shadow: 0 0 14px rgba(5, 6, 12, .8), 0 0 3px rgba(5, 6, 12, .5); }
 .big .mic { background: rgba(5, 6, 12, .42); }
 .gauge b { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
 .gauge a { color: var(--ink); }
-.mic { min-height: 44px; padding: 0 20px; border-radius: 22px; box-shadow: inset 0 0 0 1px rgba(244, 241, 234, .34); transition: box-shadow .2s, background .2s; }
+.mic { flex: none; min-height: 44px; padding: 0 20px; border-radius: 22px; box-shadow: inset 0 0 0 1px rgba(244, 241, 234, .34); transition: box-shadow .2s, background .2s; }
 .mic:hover { box-shadow: inset 0 0 0 1px var(--ink); }
 .mic[aria-pressed=true] { background: var(--ink); color: var(--night); }
+.mic span + span, #keep span + span, html:not(.on) #keep { display: none; }
+.yours { display: flex; align-items: center; gap: 20px; margin-top: 1.7em; min-height: 44px; }
+.yours .note { margin: 0; }
 
 /* story */
 #gdansk .pin { justify-content: flex-start; padding-top: 21svh; }
@@ -143,6 +146,8 @@ html:is(.still, :not(.js)) #name::after { content: ""; position: absolute; z-ind
   #inside .note { margin-top: auto; }
   #chief .pin { justify-content: center; }
   .intro { font-size: clamp(19px, 5vw, 30px); }
+  .blowing { flex-wrap: wrap; } .gauge { flex-basis: 100%; }
+  .yours { margin-top: auto; align-self: center; }
   .js:not(.on, .still) #name::before { left: 50%; top: 44svh; }
   #send .pin { justify-content: flex-start; padding-top: 70px; gap: 26px; }
   #send .o { position: relative; order: -1; inset: auto; align-self: center; width: min(76vw, 36svh); height: min(76vw, 36svh); flex: none; }
@@ -151,7 +156,14 @@ html:is(.still, :not(.js)) #name::after { content: ""; position: absolute; z-ind
   form > p { max-width: none; font-size: 18px; }
   #foot { font-size: 16px; gap: 6px 22px; }
 }
-@media (max-width: 380px) { .blowing p { font-size: 15px; } .on #work p { font-size: 14px; } }
+@media (max-width: 700px), (max-height: 540px) {
+  :is(.mic, #keep) span:not(:last-child) { display: none; }
+  .mic span + span, #keep span + span { display: inline; }
+  .blowing { column-gap: 10px; } .mic { padding: 0 17px; }
+  #bar a, #bar button { padding: 0 8px; }
+}
+@media (max-width: 350px) { #bar #keep { display: none; } .blowing .mic { padding: 0 12px; } }
+@media (max-width: 380px) { #bar a, #bar button { padding: 0 7px; font-size: 15px; } #bar #sound::before { margin-right: 7px; } .blowing p { font-size: 15px; } .on #work p { font-size: 14px; } }
 @media (max-height: 540px) and (min-aspect-ratio: 95/100) {
   .pin { padding-top: 58px; padding-bottom: 18px; }
   .on :is(#am, #do) .pin { padding: 12px var(--m); }

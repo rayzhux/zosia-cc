@@ -77,6 +77,17 @@ uniform sampler2D word;uniform vec4 wordA,wordB;uniform float wordOn,wordLod,dra
 uniform vec2 yaw;
 ${ENV}${FILM}${FILM_UV}
 vec3 turn(vec3 d){return vec3(yaw.x*d.x+yaw.y*d.z,d.y,-yaw.y*d.x+yaw.x*d.z);}
+#ifdef YOU
+uniform sampler2D you;uniform float youOn;uniform vec2 reach;
+// You are in front of it and a little above, so the near side has you over the horizon and the far side, which turns
+// everything over, has you under it. d: where the mirror looks. a: how much of what it sees is you.
+vec4 you_(vec3 d){
+  vec2 p=(vec2(atan(d.x,d.z),asin(clamp(d.y,-1.,1.)))-vec2(0.,.60))/reach;
+  float a=smoothstep(1.,.66,length(p*vec2(1.,1.04)))*youOn;
+  vec3 c=textureLod(you,.5+.5*vec2(-p.x,p.y),0.).rgb;
+  return vec4(c*(c*(c*.305306011+.682171111)+.012522878)*2.7,a);
+}
+#endif
 
 // smooth reads of the film: bands are steep, bilinear shows its diamonds
 float filmAt(vec2 uv){
@@ -190,10 +201,15 @@ void main(){
       float w=pow(1.-c0,2.2);
       vec2 bend=-normalize(l0.xy+1e-5)*w*.055*k0;
       vec3 through=ground(q+bend)+letters(q,bend)*(1.-noteOn);
-      vec3 r0=turn(reflect(rd,N0)),r1=turn(reflect(rd,-N1));
+      vec3 m0=reflect(rd,N0),m1=reflect(rd,-N1),r0=turn(m0),r1=turn(m1);
       float foot=2.*max(-b,.2)/(focal*res.y*R)*652.;
       vec3 e0=env(r0,max(0.,log2(foot/sqrt(max(c0,.05)))-.6)),e1=env(r1,max(0.,log2(foot/sqrt(max(c1,.05)))-.2));
       vec3 G0=1.-pow(1.-F0,vec3(gain)),G1=1.-pow(1.-F1,vec3(gain*backGain));
+#ifdef YOU
+      vec4 y0=you_(m0),y1=you_(m1);                                    // a face needs a steadier mirror than a sunrise does
+      e0=mix(e0,y0.rgb,y0.a);G0=mix(G0,vec3(dot(G0,vec3(.33)))*.7+.18,y0.a*.58);
+      e1=mix(e1,y1.rgb,y1.a);G1=mix(G1,vec3(dot(G1,vec3(.33)))*.8+.10,y1.a*.40);
+#endif
       vec3 c=through*(1.-G1)+e1*G1;
       c=c*(1.-G0)+e0*G0;
       if(noteOn>.001)c=mix(c,max(wordInk,0.),bent(wire(q-g0*.02+bend*.4))*noteOn*k0);
@@ -343,6 +359,9 @@ export class Stage {
     return unit + 5;
   }
 
+  /** The same scene with somebody in front of it. Few people ask, so it is not compiled until one does. */
+  face(you) { this.you = you; this.pYou ??= program(this.gl, SCENE_FS.replace('\n', '\n#define YOU\n')); }
+
   /** Everything BODY needs. */
   body(u, s) {
     const gl = this.gl;
@@ -362,10 +381,11 @@ export class Stage {
     gl.disable(gl.BLEND);
     this.bakeSky(s.time, s.day, s.close);
 
-    const { p, u } = this.pScene;
+    const { p, u } = this.you?.level && this.pYou.ready ? this.pYou : this.pScene;
     gl.useProgram(p);
     let k = this.bindEnv(u, s);
     bind(gl, k++, this.lut, u.lut); bind(gl, k++, this.sim.h.read.tex, u.filmT); bind(gl, k++, this.sim.w.read.tex, u.waveT); bind(gl, k++, this.word, u.word);
+    if (u.you) { bind(gl, k++, this.you.tex, u.you); gl.uniform1f(u.youOn, this.you.level); gl.uniform2fv(u.reach, this.you.reach); }
     this.body(u, s);
     gl.uniform1f(u.ballOn, s.ballOn); gl.uniform1f(u.thin, s.thin); gl.uniform1f(u.gain, s.gain); gl.uniform1f(u.backGain, s.backGain);
     gl.uniform4fv(u.hole, s.hole); gl.uniform1f(u.holeRim, s.holeRim); gl.uniform1f(u.holeSeed, s.holeSeed); gl.uniform1f(u.brittle, s.brittle);

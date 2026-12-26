@@ -54,9 +54,12 @@ function layout() {
   if (tall) {
     // Z above, the o in the middle, sia below, and room left for the words underneath
     let r = Math.min(0.405 * A, 0.205), xh = Math.min(0.235 * A, 0.118);
-    const m = Math.max(22 / H, 0.052 * A), k = Math.min(1, ((vh - 170) / H - 0.042) / (3.12 * xh + 2 * r));
+    const m = Math.max(22 / H, 0.052 * A), foot = (W < 350 ? 145 : 122) + 2.48 * clamp(0.05 * W, 19, 30), high = () => 3.12 * xh + 2 * r;      // two lines of words, the hint, a row of buttons
+    const fit = top => Math.min(1, ((vh - foot + 18 - top) / H - 0.042) / high());
+    let k = fit(18);
+    if (m + METRICS.z * xh * k > $('#bar nav').getBoundingClientRect().left / H) k = fit(46);                                        // too wide to stand beside the links, so under them
     r *= k; xh *= k;
-    const y = 0.5 - (k < 1 ? 18 : 56) / H - METRICS.cap * xh - 0.012 - r;
+    const y = 0.5 - clamp(vh - foot + 18 - (high() + 0.042) * H, 18, 56) / H - METRICS.cap * xh - 0.012 - r;
     slot = { x: 0, y, r, xh, zx: -A / 2 + m, zy: y + r + 0.012, sx: A / 2 - m - METRICS.sia * xh, sy: y - r - 1.50 * xh, px: 0.62, py: 0.62 };
   } else {
     let xh = 0.22, r = 0.36, gap = 0.045;
@@ -202,7 +205,7 @@ async function gather() {
 
 /* ---------- blowing ---------- */
 
-const oName = $('#name .o'), oSend = $('#send .o'), gauge = $('.gauge'), mic = $('.mic');
+const oName = $('#name .o'), oSend = $('#send .o'), gauge = $('.gauge'), mic = $('#breath');
 let press = 0, pressed = null, spread = 0, spreadV = 0, room = '', best = 0, idle = gauge.innerHTML;
 try { best = +localStorage.getItem('zosia.best') || 0; } catch { /* private window */ }
 
@@ -231,7 +234,7 @@ function tapped() {
 }
 
 const cmText = v => `${v < 10 ? v.toFixed(1) : Math.round(v)} cm`;
-/** The line under the bubble. While the numbers are running, screen readers are asked to wait for the last one. */
+/** The line under the bubble: one line, so at most 49 letters, or it runs into the words above it on a phone. While the numbers are running, screen readers are asked to wait for the last one. */
 function tell(html, running = false) { if (gauge.innerHTML !== html) { gauge.setAttribute('aria-busy', running); gauge.innerHTML = html; } }
 function record(cm) {
   if (cm <= best) return false;
@@ -249,7 +252,7 @@ bubble.onburst = cm => {
 };
 bubble.onloose = cm => {
   const top = record(cm); blown = cm;
-  tell(`<b>${cmText(cm)}</b> across${top ? ', your biggest yet' : ''}. <a href="#send">Send one to someone</a>`);
+  tell(`<b>${cmText(cm)}</b>${top ? ', your biggest yet' : ' across'}. <a href="#send">Send one to someone</a>`);
 };
 
 function blowing(dt) {
@@ -278,15 +281,98 @@ function blowing(dt) {
   root.classList.toggle('big', bubble.size > 1.35 && bubble.there);
 }
 
+/** A switch says what it will do next, in fewer words on a phone. */
+function label(b, on = false) {
+  b.replaceChildren(...b.dataset[on ? 'on' : 'off'].split('|').map(t => { const e = document.createElement('span'); e.textContent = t; return e; }));
+  if (b.dataset.on) b.setAttribute('aria-pressed', on);
+}
+$$('button[data-off]').forEach(b => label(b));
+
 mic.addEventListener('click', async () => {
-  if (breath.on) { breath.stop(); mic.textContent = 'Blow with your breath'; mic.setAttribute('aria-pressed', 'false'); tell(idle); return; }
+  if (breath.on) { breath.stop(); label(mic); tell(idle); return; }
   try {
     await breath.start();
-    mic.textContent = 'Stop listening'; mic.setAttribute('aria-pressed', 'true');
-    tell('Blow gently on the microphone. Only loudness is read, and nothing is recorded.');
-  } catch { mic.hidden = true; tell('The microphone is not available here. Press and hold the bubble instead.'); }
+    label(mic, true);
+    tell('Blow on the microphone. Nothing is recorded.');
+  } catch { mic.hidden = true; tell('No microphone here. Press and hold instead.'); }
 });
 const micHere = () => at.i === NAME || at.i === SEND;
+
+/* ---------- a mirror, twice over ---------- */
+
+const mirror = $('#you');
+let you = null;
+function leave() {
+  if (!you?.on) return;
+  you.stop(); label(mirror); tell(idle);
+}
+mirror.addEventListener('click', async () => {
+  if (you?.on) { leave(); return; }
+  try {
+    const { You } = await import('./you.js');
+    if (you?.gl !== film.gl) you = new You(film.gl);
+    stage.face(you);
+    await you.start();
+    label(mirror, true);
+    tell('That is you, twice. Nobody else can see this.');
+  } catch { you?.stop(); mirror.hidden = true; tell('There is no camera to look through here.'); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); hush(); } });
+
+/* ---------- your voice ---------- */
+
+const hum = $('#hum'), heard = $('#heard');
+let ear = null, nameOf;
+function hush() {
+  if (!ear?.on) return;
+  ear.stop(); label(hum); heard.textContent = '';
+}
+hum.addEventListener('click', async () => {
+  if (ear?.on) { hush(); return; }
+  try {
+    const m = await import('./ear.js');
+    nameOf = m.nameOf; ear ??= Object.assign(new m.Ear(), { note: 7.6, hold: 0, share: 0, told: 0 });
+    await ear.start();
+    label(hum, true); heard.textContent = 'Hum one note and hold it.';
+  } catch { hum.hidden = true; heard.textContent = 'The microphone is not available here.'; }
+});
+
+/** While you hum, the lights leave the letter and run to wherever your note leaves the film standing still. */
+function listen(dt) {
+  const v = { hum: cur.hum, order: cur.order, drum: cur.drum, letter: cur.letter, thin: cur.thin };
+  if (!ear) return v;
+  if (ear.on && (at.i < INSIDE || at.i > CHIEF)) hush();
+  const hz = ear.on ? ear.read() : 0;
+  if (hz) {
+    ear.note += (Math.log2(hz) - ear.note) * (1 - Math.exp(-dt * (ear.hold > 0 ? 7 : 60)));
+    ear.hold = 0.9;
+    const f = 2 ** ear.note;
+    if (now - ear.told > 0.12) { heard.textContent = nameOf(f) + ', ' + Math.round(f) + ' hertz'; ear.told = now; }
+  } else ear.hold -= dt;
+  ear.share += ((ear.hold > 0 && at.i === VOICE_ ? 1 : 0) - ear.share) * (1 - Math.exp(-dt * 4));
+  const k = ear.share < 0.002 ? 0 : ear.share;
+  v.hum = mix(v.hum, 0.13 + 0.12 * ear.level, k); v.order = mix(v.order, clamp(5 + 7.2 * (ear.note - 6.3), 6, 32), k);      // a higher note, a finer pattern
+  v.drum = mix(v.drum, 1, k); v.letter = mix(v.letter, 0, k); v.thin = mix(v.thin, 0.42, k);
+  return v;
+}
+
+/* ---------- a picture to keep ---------- */
+
+const keep = $('#keep');
+keep.addEventListener('click', async () => {
+  stage.render(s);                                                     // a drawn frame is gone by the next one, so draw it again and copy it at once
+  const from = film.canvas, c = document.createElement('canvas'), g = c.getContext('2d', { colorSpace: film.gl.space });
+  c.width = from.width; c.height = from.height;
+  g.drawImage(from, 0, 0);
+  const px = Math.round(Math.sqrt(c.width * c.height) * 0.025);
+  g.font = `500 ${px}px ${VOICE}`; g.textAlign = 'center'; g.fillStyle = s.split > -0.44 ? '#14161f' : '#f4f1ea'; g.globalAlpha = 0.8;
+  g.fillText('zosia.cc', c.width / 2, c.height - px * 1.5);
+  const blob = await new Promise(done => c.toBlob(done, 'image/jpeg', 0.93)), file = new File([blob], 'zosia-bubble.jpg', { type: blob.type });
+  if (coarse && navigator.canShare?.({ files: [file] })) { navigator.share({ files: [file] }).catch(() => { /* changed their mind */ }); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+});
 
 /* ---------- left alone in the cold ---------- */
 
@@ -432,12 +518,14 @@ function frame(dt) {
   bubble.step(dt, cur.x, cur.y, Math.max(0.002, cur.r), stiff);
   bubble.write(s);
   swarm(); rafts(dt); cold.step(dt);
+  if (you) { if (at.i > GDANSK) leave(); you.step(dt); }
 
+  const voice = listen(dt);
   s.time = now; s.day = cur.day; s.yaw = cur.yaw + (tall ? 0 : clamp(ptr.seen ? ptr.x * 0.05 : 0, -0.05, 0.05));
   s.ballOn = bubble.there && bubble.r > 0.006 && cur.on > 0.02 ? clamp(bubble.phase === 'forming' ? bubble.t * 6 : 1) : 0;
-  s.thin = cur.thin * (bubble.phase === 'forming' ? mix(1.5, 1, clamp(bubble.t / 1.7)) : bubble.nm / 900);
+  s.thin = voice.thin * (bubble.phase === 'forming' ? mix(1.5, 1, clamp(bubble.t / 1.7)) : bubble.nm / 900);
   s.gain = cur.gain; s.backGain = cur.back;
-  s.hum[0] = cur.hum; s.hum[1] = cur.order; s.hum[2] = now * 0.25;
+  s.hum[0] = voice.hum; s.hum[1] = voice.order; s.hum[2] = now * 0.25;
   s.veilOn = clamp(cur.veil); s.veil[0] = Math.cos(cur.va); s.veil[1] = Math.sin(cur.va); s.veil[2] = cur.vo; s.veil[3] = cur.vs;
   s.bright = cur.bright; s.horizon = cur.horizon; s.glow = cur.glow; s.vig = cur.vig;
   sim.top = cur.top; sim.bottom = cur.bottom; sim.stir = cur.stir * (1 - 0.75 * cold.on);
@@ -474,7 +562,7 @@ function frame(dt) {
   if (cur.globe < 0.03) { spin = -1.55; spinV = 0; }                       // most people first: India and China face you
   spin += dt * (0.09 + spinV); spinV *= Math.exp(-dt * 1.6); spinV = clamp(spinV, -3, 3);
   const c = Math.cos(spin), n = Math.sin(spin), T = 0.28, ct = Math.cos(T), st = Math.sin(T);
-  s.lights = lights && { on: cur.lit * (s.hole[3] > 0 ? 0 : 1), x: bubble.x, y: bubble.y, r: bubble.r, spin: [c, st * n, -ct * n, 0, ct, st, n, -st * c, ct * c], form: [0, cur.globe, cur.drum, cur.letter], hum: s.hum, jitter: cur.jitter };
+  s.lights = lights && { on: cur.lit * (s.hole[3] > 0 ? 0 : 1), x: bubble.x, y: bubble.y, r: bubble.r, spin: [c, st * n, -ct * n, 0, ct, st, n, -st * c, ct * c], form: [0, cur.globe, voice.drum, voice.letter], hum: s.hum, jitter: cur.jitter };
   if (spare) { spare.t += dt; if (!s.drops) s.drops = spare; if (spare.t > 1.4) spare = null; }
 
   if (at.i >= DO && at.i <= SEND) ambiguous();
@@ -512,15 +600,15 @@ function dress() {
   ({ sim, stage, state: s } = film);
   crowd = new Crowd(film.gl); drops = new Drops(film.gl); raft = new Cluster(film.gl);
   stage.layers = [raft.draw, crowd.draw, drops.draw];
-  cold.ice = null; cold.on = cold.alone = 0;
+  cold.ice = null; cold.on = cold.alone = 0; you?.stop(); you = null;
   wordmark = drawWordmark(tall ? 0.052 : 0.042); wordNow = '';
 }
 
 function start() {
   if (root.classList.contains('still') && scrollY > 40) { film.over = true; return; }     // it took so long that someone is already reading the plain page
   root.classList.remove('still'); root.classList.add('on');
-  for (const e of [oName, oSend, $('.blowing'), $('#sound')]) e.hidden = false;
-  if (!navigator.mediaDevices?.getUserMedia) mic.hidden = true;
+  for (const e of [oName, oSend, $('.blowing'), $('#sound'), keep]) e.hidden = false;
+  if (!navigator.mediaDevices?.getUserMedia) mic.hidden = mirror.hidden = true; else $('.yours').hidden = calm;
   layout();
   bubble.form(); if (calm) { bubble.phase = 'rest'; bubble.size = 1; } else bubble.t = -0.75;
   addEventListener('resize', layout);
@@ -529,7 +617,7 @@ function start() {
     () => { lights = null; dress(); root.classList.remove('still'); root.classList.add('on'); layout(); gather(); });
   $('#sound').addEventListener('click', async e => { const on = !sound.on; e.currentTarget.setAttribute('aria-pressed', on); await sound.set(on); });
   if (!calm) { film.run(frame); setTimeout(gather, 300); return; }
-  const redraw = film.hold(frame, () => pressed || breath.on || bubble.busy);
+  const redraw = film.hold(frame, () => pressed || breath.on || you?.on || you?.level || bubble.busy);
   gather().then(redraw); document.fonts.ready.then(redraw);
 }
 
