@@ -6,13 +6,25 @@
  * nothing is recorded or sent anywhere.
  */
 
+/**
+ * Borrow the camera or the microphone for someone who may have gone elsewhere by the time it opens.
+ * Their stop() takes the wish back, and nothing opens in a tab that nobody is looking at.
+ */
+export async function borrow(it, what) {
+  it.wanted = true;
+  it.stream = await navigator.mediaDevices.getUserMedia(what);
+  if (!it.wanted || document.hidden) it.stop();
+  return it.wanted;
+}
+
 export class Breath {
-  constructor() { this.level = 0; this.on = false; }
+  constructor() { this.level = 0; this.on = this.wanted = false; }
 
   async start() {
-    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    if (!await borrow(this, { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })) return;
     const C = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-    await C.resume();
+    await C.resume().catch(() => {});
+    if (!this.wanted) return;
     this.an = C.createAnalyser(); this.an.fftSize = 4096; this.an.smoothingTimeConstant = 0.3;
     C.createMediaStreamSource(this.stream).connect(this.an);
     this.bins = new Float32Array(this.an.frequencyBinCount);
@@ -32,5 +44,5 @@ export class Breath {
     return performance.now() - this.t0 < 350 ? 0 : this.level;
   }
 
-  stop() { this.on = false; this.level = 0; this.stream?.getTracks().forEach(t => t.stop()); this.ctx?.close(); this.stream = this.ctx = null; }
+  stop() { this.on = this.wanted = false; this.level = 0; this.stream?.getTracks().forEach(t => t.stop()); this.ctx?.close(); this.stream = this.ctx = null; }
 }

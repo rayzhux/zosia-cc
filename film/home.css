@@ -131,6 +131,7 @@ html:is(.still, :not(.js)) #name { height: auto; min-height: min(100svh, 900px);
 html:is(.still, :not(.js)) #name h1 { font-size: clamp(76px, 14.5vw, 232px); }
 html:is(.still, :not(.js)) #name::after { content: ""; position: absolute; z-index: -1; right: var(--m); top: 50%; width: min(41vw, 78svh); aspect-ratio: 1; transform: translateY(-50%); border-radius: 50%; background: url(still.jpg) center/109%; }
 .still :is(p.live, .o, .blowing, .yours, #sound[aria-pressed=false]), html:not(.js) :is(.live, #bar nav) { display: none; }
+.still .raft :is(li, li > *) { transform: none !important; opacity: 1 !important; }      /* wherever the film had carried them */
 .still #note { margin-top: 0; }
 .still textarea { background: rgba(244, 241, 234, .09); box-shadow: inset 0 0 0 1px rgba(244, 241, 234, .34); }
 .still textarea:focus-visible { outline-color: var(--ink); }

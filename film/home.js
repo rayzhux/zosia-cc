@@ -256,11 +256,12 @@ bubble.onloose = cm => {
 };
 
 function blowing(dt) {
-  const here = at.i === NAME || (at.i === GDANSK && at.e < 0.4) || at.i === SEND;
+  const first = at.i === NAME || (at.i === GDANSK && at.e < 0.4), here = first || at.i === SEND;
   if (pressed) {
     press += dt;
     if (press > 0.26 && here) bubble.blow(1);
   }
+  if (!first) hold();                                                  // the switch is out of sight, so it should not be on
   if (breath.on) {
     const v = breath.read();
     if (here && v > 0.10) { bubble.blow(v); breath.quiet = 0; }
@@ -292,33 +293,35 @@ $$('button[data-off]').forEach(b => label(b));
 const once = f => { let busy = null; return () => (busy ??= f().finally(() => { busy = null; wake(); })); };
 let wake = () => {};                                                   // where nothing moves by itself, draw again
 
-function hold() { if (breath.on) { breath.stop(); label(mic); tell(idle); } }
+/* hold, leave and hush switch these off, also while they are still opening */
+function hold() { if (breath.wanted) { breath.stop(); label(mic); tell(idle); if (!pressed) bubble.letGo(); } }
 mic.addEventListener('click', once(async () => {
   if (breath.on) { hold(); return; }
   try {
     await breath.start();
+    if (!breath.on) return;                                            // they went on before it opened
     label(mic, true);
     tell('Blow on the microphone. Nothing is recorded.');
   } catch { breath.stop(); mic.hidden = true; tell('No microphone here. Press and hold instead.'); }
 }));
-const micHere = () => at.i === NAME || at.i === SEND;
 
 /* ---------- a mirror, twice over ---------- */
 
 const mirror = $('#you');
 let you = null;
 function leave() {
-  if (!you?.on) return;
+  if (!you?.wanted) return;
   you.stop(); label(mirror); tell(idle);
 }
 mirror.addEventListener('click', once(async () => {
   if (you?.on) { leave(); return; }
   try {
     const { You } = await import('./you.js');
+    if (!root.classList.contains('on')) return;
     if (you?.gl !== film.gl) you = new You(film.gl);
     stage.face(you);
     await you.start();
-    if (!you.on) return;                                               // they went on before it opened
+    if (!you.on) return;
     label(mirror, true);
     tell('That is you, twice. Nobody else can see this.');
   } catch { you?.stop(); mirror.hidden = true; tell('There is no camera to look through here.'); }
@@ -330,15 +333,17 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { hol
 const hum = $('#hum'), heard = $('#heard');
 let ear = null, nameOf;
 function hush() {
-  if (!ear?.on) return;
+  if (!ear?.wanted) return;
   ear.stop(); label(hum); heard.textContent = '';
 }
 hum.addEventListener('click', once(async () => {
   if (ear?.on) { hush(); return; }
   try {
     const m = await import('./ear.js');
+    if (!root.classList.contains('on')) return;
     nameOf = m.nameOf; ear ??= Object.assign(new m.Ear(), { note: 7.6, hold: 0, share: 0, told: 0 });
     await ear.start();
+    if (!ear.on) return;
     label(hum, true); heard.textContent = 'Hum one note and hold it.';
   } catch { ear?.stop(); hum.hidden = true; heard.textContent = 'The microphone is not available here.'; }
 }));
@@ -347,7 +352,7 @@ hum.addEventListener('click', once(async () => {
 function listen(dt) {
   const v = { hum: cur.hum, order: cur.order, drum: cur.drum, letter: cur.letter, thin: cur.thin };
   if (!ear) return v;
-  if (ear.on && (at.i < INSIDE || at.i > CHIEF)) hush();
+  if (at.i < INSIDE || at.i > CHIEF) hush();
   const hz = ear.on ? ear.read() : 0;
   if (hz) {
     ear.note += (Math.log2(hz) - ear.note) * (1 - Math.exp(-dt * (ear.hold > 0 ? 7 : 60)));
@@ -641,7 +646,7 @@ let left = null;
 function turn(live) {
   const was = reading(), back = live && left && Math.abs(scrollY - left.y) < 2, { el, share } = back ? left : was;
   root.classList.toggle('on', live); root.classList.toggle('still', !live);
-  if (live) layout();
+  if (live) layout(); else root.classList.remove('big', 'dawn', 'gone', 'tuck');
   const b = el.getBoundingClientRect(), into = back ? share * b.height : live && el.id !== 'name' ? Math.max(0, b.height - vh) / 2 : 0;
   scrollTo({ top: scrollY + b.top + into, behavior: 'instant' });
   left = live ? null : { ...was, y: scrollY };

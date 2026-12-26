@@ -6,16 +6,19 @@
  * forgotten: nothing is recorded or sent anywhere.
  */
 
+import { borrow } from './breath.js';
+
 const LOW = 75, HIGH = 1050, STEP = 4;             // hertz, and how many samples are taken together
 const NAMES = ['C', 'C sharp', 'D', 'E flat', 'E', 'F', 'F sharp', 'G', 'A flat', 'A', 'B flat', 'B'];
 
 export class Ear {
-  constructor() { this.on = false; this.hz = 0; this.level = 0; }
+  constructor() { this.on = this.wanted = false; this.hz = 0; this.level = 0; }
 
   async start() {
-    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } });
+    if (!await borrow(this, { audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } })) return;
     const C = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-    await C.resume();
+    await C.resume().catch(() => {});
+    if (!this.wanted) return;
     this.an = C.createAnalyser(); this.an.fftSize = 2048;
     C.createMediaStreamSource(this.stream).connect(this.an);
     this.raw = new Float32Array(this.an.fftSize); this.x = new Float32Array(this.an.fftSize / STEP);
@@ -60,7 +63,7 @@ export class Ear {
     return 0;
   }
 
-  stop() { this.on = false; this.hz = this.level = 0; this.stream?.getTracks().forEach(t => t.stop()); this.ctx?.close(); this.stream = this.ctx = null; }
+  stop() { this.on = this.wanted = false; this.hz = this.level = 0; this.stream?.getTracks().forEach(t => t.stop()); this.ctx?.close(); this.stream = this.ctx = null; }
 }
 
 export const nameOf = hz => NAMES[((Math.round(12 * Math.log2(hz / 440)) + 9) % 12 + 12) % 12];

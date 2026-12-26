@@ -7,9 +7,11 @@
  * never kept or sent.
  */
 
+import { borrow } from './breath.js';
+
 export class You {
   constructor(gl) {
-    this.gl = gl; this.on = false; this.level = 0;
+    this.gl = gl; this.on = this.wanted = false; this.level = 0;
     this.tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
@@ -18,7 +20,7 @@ export class You {
   }
 
   async start() {
-    this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } } });
+    if (!await borrow(this, { video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } } })) return;
     const v = this.video = document.createElement('video');
     v.muted = v.playsInline = true; v.setAttribute('aria-hidden', 'true');
     v.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';   // iPhones only play what is on the page
@@ -43,7 +45,7 @@ export class You {
   }
 
   stop() {
-    this.on = false;
+    this.on = this.wanted = false;
     this.stream?.getTracks().forEach(t => t.stop());
     this.video?.remove();
   }

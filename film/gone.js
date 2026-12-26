@@ -42,5 +42,5 @@ if (film.ok) film.when(() => {
     stage.render(s);
   };
   if (calm) film.hold(frame, () => ball.busy); else film.run(frame);
-  film.onlost(() => document.documentElement.classList.remove('on'));
+  film.onlost(() => { document.documentElement.classList.remove('on'); o.hidden = true; });
 });
