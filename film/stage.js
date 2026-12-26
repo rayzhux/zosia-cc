@@ -23,23 +23,12 @@ uniform sampler2D lut;
 vec3 film(float um,float ci){return textureLod(lut,vec2(clamp(um*${(1000 / MAX_NM).toFixed(6)},0.,1.)*${((LUT_W - 1) / LUT_W).toFixed(6)}+${(0.5 / LUT_W).toFixed(6)},ci),0.).rgb;}
 `;
 
-const SCENE_FS = `#version 300 es
-precision highp float;precision highp sampler2D;
-out vec4 o;
+/** The big bubble's shape, and where a ray through the screen goes in and comes out. Needs Stage.body(). */
+export const BODY = `
 uniform vec2 res;uniform vec3 camP;uniform mat3 camR;uniform float focal;uniform vec2 shift;
-uniform vec4 ball;uniform float ballOn,thin,gain,backGain;
+uniform vec4 ball;
 uniform vec3 ax[4],am[4];
 uniform vec4 bump[5];uniform float bumpW[5];uniform int bumps,steps;
-uniform vec4 hole;uniform float holeRim,holeSeed;
-uniform sampler2D filmT,waveT;uniform float rip;
-uniform vec4 hum;                       // amplitude, order, phase, twist
-uniform vec4 veil;uniform float veilOn; // where the film has drained to black: direction, offset, softness
-uniform vec3 bgA,bgB;uniform float time;
-uniform float split,bright,horizon,wide,grade;      // the dawn: where its edge is, how light, horizon height, lens
-uniform sampler2D word;uniform vec4 wordA,wordB;uniform float wordOn,wordLod,drawn,noteOn,halves;uniform vec3 wordInk;
-uniform vec2 yaw;
-${ENV}${FILM}${FILM_UV}
-vec3 turn(vec3 d){return vec3(yaw.x*d.x+yaw.y*d.z,d.y,-yaw.y*d.x+yaw.x*d.z);}
 
 float disp(vec3 n){
   float s=0.;
@@ -54,6 +43,40 @@ vec3 dgrad(vec3 n){
   return g;
 }
 vec3 normalAt(vec3 n,float D){vec3 g=dgrad(n);g-=n*dot(n,g);return normalize(n*(1.+D)-g);}
+
+// oc: the camera, seen from the middle of the bubble. n0, n1: where the ray goes in and out. Returns how much of the pixel it covers.
+float meet(vec3 oc,vec3 rd,out vec3 n0,out vec3 n1,out float D0,out float D1){
+  float R=ball.w,b=dot(oc,rd),d2=dot(oc,oc)-b*b,reach=R*1.45;
+  n0=n1=vec3(0.,0.,1.);D0=D1=0.;
+  if(d2>=reach*reach)return 0.;
+  // nearest approach decides the outline
+  vec3 mid=oc+rd*(-b);float m=length(mid);vec3 mn=mid/max(m,1e-4);
+  float D=disp(mn),rim=R*(1.+D)-m,px=1.4*max(-b,.2)/(focal*res.y),cov=smoothstep(-px,px,rim);
+  if(cov<=0.)return 0.;
+  float h=sqrt(max(R*R*(1.+D)*(1.+D)-d2,1e-5)),t0=-b-h,t1=-b+h;n0=n1=mn;D0=D1=D;
+  for(int i=0;i<steps;i++){
+    vec3 p=oc+rd*t0;float r=length(p);n0=p/r;D0=disp(n0);t0+=(r-R*(1.+D0))/max(-dot(rd,n0),.35);
+    p=oc+rd*t1;r=length(p);n1=p/r;D1=disp(n1);t1-=(r-R*(1.+D1))/max(dot(rd,n1),.35);
+  }
+  return cov;
+}
+`;
+
+const SCENE_FS = `#version 300 es
+precision highp float;precision highp sampler2D;
+out vec4 o;
+${BODY}
+uniform float ballOn,thin,gain,backGain;
+uniform vec4 hole;uniform float holeRim,holeSeed;
+uniform sampler2D filmT,waveT;uniform float rip;
+uniform vec4 hum;                       // amplitude, order, phase, twist
+uniform vec4 veil;uniform float veilOn; // where the film has drained to black: direction, offset, softness
+uniform vec3 bgA,bgB;uniform float time;
+uniform float split,bright,horizon,wide,grade;      // the dawn: where its edge is, how light, horizon height, lens
+uniform sampler2D word;uniform vec4 wordA,wordB;uniform float wordOn,wordLod,drawn,noteOn,halves;uniform vec3 wordInk;
+uniform vec2 yaw;
+${ENV}${FILM}${FILM_UV}
+vec3 turn(vec3 d){return vec3(yaw.x*d.x+yaw.y*d.z,d.y,-yaw.y*d.x+yaw.x*d.z);}
 
 // smooth reads of the film: bands are steep, bilinear shows its diamonds
 float filmAt(vec2 uv){
@@ -112,23 +135,11 @@ void main(){
   vec2 q=(gl_FragCoord.xy-.5*res)/res.y;
   vec3 rd=normalize(camR*vec3(q+shift,-focal));
   vec3 col=ground(q);
-  vec3 C=ball.xyz;float R=ball.w;
-  vec3 oc=camP-C;float b=dot(oc,rd),d2=dot(oc,oc)-b*b;
-  float reach=R*1.45;
+  float R=ball.w;vec3 oc=camP-ball.xyz;float b=dot(oc,rd);
   bool hit=false;
-  if(ballOn>.001&&d2<reach*reach){
-    // nearest approach decides the outline
-    vec3 mid=oc+rd*(-b);float m=length(mid);vec3 mn=mid/max(m,1e-4);
-    float D=disp(mn),rim=R*(1.+D)-m;
-    float px=1.4*max(-b,.2)/(focal*res.y);
-    float cov=smoothstep(-px,px,rim);
+  if(ballOn>.001){
+    vec3 n0,n1;float D0,D1,cov=meet(oc,rd,n0,n1,D0,D1);
     if(cov>0.){
-      float h=sqrt(max(R*R*(1.+D)*(1.+D)-d2,1e-5));
-      float t0=-b-h,t1=-b+h;vec3 n0=mn,n1=mn;float D0=D,D1=D;
-      for(int i=0;i<steps;i++){
-        vec3 p=oc+rd*t0;float r=length(p);n0=p/r;D0=disp(n0);t0+=(r-R*(1.+D0))/max(-dot(rd,n0),.35);
-        p=oc+rd*t1;r=length(p);n1=p/r;D1=disp(n1);t1-=(r-R*(1.+D1))/max(dot(rd,n1),.35);
-      }
       vec3 N0=normalAt(n0,D0),N1=normalAt(n1,D1);
       vec3 zc=normalize(oc),xc=normalize(cross(vec3(0,1,0),zc)),yc=cross(zc,xc);
       vec3 l0=vec3(dot(n0,xc),dot(n0,yc),dot(n0,zc)),l1=vec3(-dot(n1,xc),dot(n1,yc),abs(dot(n1,zc)));
@@ -332,6 +343,20 @@ export class Stage {
     return unit + 5;
   }
 
+  /** Everything BODY needs. */
+  body(u, s) {
+    const gl = this.gl;
+    gl.uniform2f(u.res, this.hdr.w, this.hdr.h);
+    gl.uniform3fv(u.camP, s.camP); gl.uniformMatrix3fv(u.camR, false, s.camR); gl.uniform1f(u.focal, s.focal); gl.uniform2fv(u.shift, s.shift);
+    gl.uniform4fv(u.ball, s.ball); gl.uniform3fv(u.ax, s.axes); gl.uniform3fv(u.am, s.modes);
+    // The rounder it is, the fewer steps a ray needs to land on it: always to well under a tenth of a pixel.
+    let bend = 0;
+    for (const m of s.modes) bend += Math.abs(m);
+    for (let i = 0; i < s.dents; i++) bend += 3 * Math.abs(s.bumps[i * 4 + 3]);
+    gl.uniform1i(u.steps, bend < 0.012 ? 1 : bend < 0.05 ? 2 : bend < 0.1 ? 3 : 4);
+    gl.uniform1i(u.bumps, s.dents); gl.uniform4fv(u.bump, s.bumps); gl.uniform1fv(u.bumpW, s.bumpW);
+  }
+
   render(s) {
     const gl = this.gl;
     gl.disable(gl.BLEND);
@@ -341,16 +366,8 @@ export class Stage {
     gl.useProgram(p);
     let k = this.bindEnv(u, s);
     bind(gl, k++, this.lut, u.lut); bind(gl, k++, this.sim.h.read.tex, u.filmT); bind(gl, k++, this.sim.w.read.tex, u.waveT); bind(gl, k++, this.word, u.word);
-    gl.uniform2f(u.res, this.hdr.w, this.hdr.h);
-    gl.uniform3fv(u.camP, s.camP); gl.uniformMatrix3fv(u.camR, false, s.camR); gl.uniform1f(u.focal, s.focal); gl.uniform2fv(u.shift, s.shift);
-    gl.uniform4fv(u.ball, s.ball); gl.uniform1f(u.ballOn, s.ballOn); gl.uniform1f(u.thin, s.thin); gl.uniform1f(u.gain, s.gain); gl.uniform1f(u.backGain, s.backGain);
-    gl.uniform3fv(u.ax, s.axes); gl.uniform3fv(u.am, s.modes);
-    // The rounder it is, the fewer steps a ray needs to land on it: always to well under a tenth of a pixel.
-    let bend = 0;
-    for (const m of s.modes) bend += Math.abs(m);
-    for (let i = 0; i < s.dents; i++) bend += 3 * Math.abs(s.bumps[i * 4 + 3]);
-    gl.uniform1i(u.steps, bend < 0.012 ? 1 : bend < 0.05 ? 2 : bend < 0.1 ? 3 : 4);
-    gl.uniform1i(u.bumps, s.dents); gl.uniform4fv(u.bump, s.bumps); gl.uniform1fv(u.bumpW, s.bumpW);
+    this.body(u, s);
+    gl.uniform1f(u.ballOn, s.ballOn); gl.uniform1f(u.thin, s.thin); gl.uniform1f(u.gain, s.gain); gl.uniform1f(u.backGain, s.backGain);
     gl.uniform4fv(u.hole, s.hole); gl.uniform1f(u.holeRim, s.holeRim); gl.uniform1f(u.holeSeed, s.holeSeed);
     gl.uniform1f(u.rip, s.ripple); gl.uniform4fv(u.hum, s.hum); gl.uniform4fv(u.veil, s.veil); gl.uniform1f(u.veilOn, s.veilOn);
     gl.uniform3fv(u.bgA, s.bgA); gl.uniform3fv(u.bgB, s.bgB);
