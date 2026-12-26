@@ -18,7 +18,7 @@ export class Bubble {
     this.bumps = Array.from({ length: 5 }, () => ({ x: 0, y: 0, z: 1, a: 0, w: 20, t: 9 }));
     this.phase = 'rest'; this.t = 0;          // rest, blowing, loose, burst, gone, forming
     this.cm = REST; this.air = 0; this.level = 0; this.size = 1;
-    this.hole = [0, 0, 1, 0]; this.seed = 0;
+    this.hole = [0, 0, 1, 0]; this.seed = 0; this.brittle = false;
     this.dx = 0; this.dy = 0;                 // how far it has drifted off since it was let go
     this.still = false;                       // reduced motion
     this.onburst = this.onloose = this.onform = () => {};
@@ -54,9 +54,10 @@ export class Bubble {
     this.onburst(this.cm);
   }
 
-  speed() { return 6.4 / Math.sqrt(Math.max(0.6, this.size)); }   // slowed right down: the real thing takes two milliseconds
+  /** Slowed right down: the real thing takes two milliseconds. A crack in ice is faster still. */
+  speed() { return (this.brittle ? 11 : 6.4) / Math.sqrt(Math.max(0.6, this.size)); }
 
-  form() { this.phase = 'forming'; this.t = 0; this.cm = REST; this.dx = this.dy = 0; this.hole[3] = 0; this.amp.fill(0); this.vel.fill(0); this.onform(); }
+  form() { this.brittle = false; this.phase = 'forming'; this.t = 0; this.cm = REST; this.dx = this.dy = 0; this.hole[3] = 0; this.amp.fill(0); this.vel.fill(0); this.onform(); }
 
   /** Hit it from a direction; it rings. */
   shake(x, y, z, k) {
@@ -136,7 +137,7 @@ export class Bubble {
       if (Math.abs(a) < 1e-3) continue;
       s.bumps[i * 4] = b.x; s.bumps[i * 4 + 1] = b.y; s.bumps[i * 4 + 2] = b.z; s.bumps[i * 4 + 3] = a; s.bumpW[i] = b.w; s.dents++;
     }
-    s.hole = this.hole; s.holeSeed = this.seed; s.holeRim = clamp(this.hole[3] / 2.4);
+    s.hole = this.hole; s.brittle = +this.brittle; s.holeSeed = this.seed; s.holeRim = clamp(this.hole[3] / 2.4);
     s.drops = this.drops;
     const r = Math.max(this.r, 0.002);
     const D = Math.sqrt((s.focal / r) ** 2 + 1);

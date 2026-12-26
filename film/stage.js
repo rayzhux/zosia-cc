@@ -67,7 +67,7 @@ precision highp float;precision highp sampler2D;
 out vec4 o;
 ${BODY}
 uniform float ballOn,thin,gain,backGain;
-uniform vec4 hole;uniform float holeRim,holeSeed;
+uniform vec4 hole;uniform float holeRim,holeSeed,brittle;
 uniform sampler2D filmT,waveT;uniform float rip;
 uniform vec4 hum;                       // amplitude, order, phase, twist
 uniform vec4 veil;uniform float veilOn; // where the film has drained to black: direction, offset, softness
@@ -197,7 +197,7 @@ void main(){
       vec3 c=through*(1.-G1)+e1*G1;
       c=c*(1.-G0)+e0*G0;
       if(noteOn>.001)c=mix(c,max(wordInk,0.),bent(wire(q-g0*.02+bend*.4))*noteOn*k0);
-      c+=edge*.42*smoothstep(3.1,1.6,hole.w);
+      c+=edge*.42*smoothstep(3.1,1.6,hole.w)*(1.-brittle);
       col=mix(col+letters(q,vec2(0.))*(1.-noteOn),c,cov*ballOn);
       hit=true;
     }
@@ -368,7 +368,7 @@ export class Stage {
     bind(gl, k++, this.lut, u.lut); bind(gl, k++, this.sim.h.read.tex, u.filmT); bind(gl, k++, this.sim.w.read.tex, u.waveT); bind(gl, k++, this.word, u.word);
     this.body(u, s);
     gl.uniform1f(u.ballOn, s.ballOn); gl.uniform1f(u.thin, s.thin); gl.uniform1f(u.gain, s.gain); gl.uniform1f(u.backGain, s.backGain);
-    gl.uniform4fv(u.hole, s.hole); gl.uniform1f(u.holeRim, s.holeRim); gl.uniform1f(u.holeSeed, s.holeSeed);
+    gl.uniform4fv(u.hole, s.hole); gl.uniform1f(u.holeRim, s.holeRim); gl.uniform1f(u.holeSeed, s.holeSeed); gl.uniform1f(u.brittle, s.brittle);
     gl.uniform1f(u.rip, s.ripple); gl.uniform4fv(u.hum, s.hum); gl.uniform4fv(u.veil, s.veil); gl.uniform1f(u.veilOn, s.veilOn);
     gl.uniform3fv(u.bgA, s.bgA); gl.uniform3fv(u.bgB, s.bgB);
     gl.uniform1f(u.split, s.split); gl.uniform1f(u.bright, s.bright); gl.uniform1f(u.horizon, s.horizon); gl.uniform1f(u.wide, s.wide); gl.uniform1f(u.grade, s.grade); gl.uniform1f(u.noteOn, s.noteOn);
@@ -412,7 +412,7 @@ export const defaults = () => ({
   ball: [0, 0, 0, 1], ballOn: 1, thin: 1, gain: 5, backGain: 0.6,
   axes: new Float32Array([0, 1, 0, 1, 0, 0, 0, 0, 1, 0.577, 0.577, 0.577]), modes: new Float32Array(12),
   bumps: new Float32Array(20), bumpW: new Float32Array(5).fill(20), dents: 0,
-  hole: [0, 0, 1, 0], holeRim: 0, holeSeed: 0,
+  hole: [0, 0, 1, 0], holeRim: 0, holeSeed: 0, brittle: 0,
   ripple: 1, hum: [0, 12, 0, 0], veil: [1, 0, 0, 0.3], veilOn: 0,
   bgA: [0.0010, 0.0013, 0.0036], bgB: [0.0052, 0.0060, 0.0150], split: -1, bright: 0.42, horizon: -0.10, wide: 1.05, grade: 1.75, close: false, noteOn: 0, noteBlur: 0,
   wordA: [0, 0, 1, 1], wordB: [0, 0, 1, 1], wordOn: 0, drawn: 1.1, wordInk: [0.86, 0.86, 0.9],

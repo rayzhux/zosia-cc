@@ -241,6 +241,7 @@ function record(cm) {
 }
 let blown = 0;
 bubble.onburst = cm => {
+  if (cold.on > 0.5) { cold.broke(); return; }
   sound.pop(cm, clamp(bubble.x / A * 2, -1, 1));
   if (cm < 8) return;
   const top = record(cm);
@@ -286,6 +287,60 @@ mic.addEventListener('click', async () => {
   } catch { mic.hidden = true; tell('The microphone is not available here. Press and hold the bubble instead.'); }
 });
 const micHere = () => at.i === NAME || at.i === SEND;
+
+/* ---------- left alone in the cold ---------- */
+
+const cold = {
+  on: 0, ice: null, alone: 0, grown: 0, want: 0, next: 0, owed: 0,
+
+  /** A quarter of a minute without a touch, and the first crystal starts at the bottom, where the film is thickest. */
+  begin() {
+    this.ice.clear(); this.ice.on = this.on = 1; this.grown = this.next = this.owed = 0; this.want = 2300;
+    tell('It is freezing. Stroke it to melt, tap to break.');
+  },
+  sprout() {
+    const k = this.next++, a = k ? 2.4 * k - 1.2 : -1.5, d = k ? 0.455 * Math.sqrt((k * 0.618 + 0.2) % 1) * 0.92 : 0.33;
+    this.ice.seed(0.5 + Math.cos(a) * d, 0.5 + Math.sin(a) * d, Math.random() * 1.05);
+    sound.plink(0.5 + Math.random() * 0.5, Math.cos(a) * 0.6);
+  },
+  melt() {
+    if (!this.on || !ptr.seen) return;
+    const n = bubble.under(ptr.x, ptr.y), sp = Math.hypot(ptr.vx, ptr.vy);
+    if (!n || (sp < 0.03 && !ptr.down)) return;
+    const [u, v] = discOf(n);
+    this.ice.warm(u, v, 0.042, 0.55); this.want = Math.max(this.want, this.grown + 900);
+  },
+  /** Ice does not draw back like liquid does. */
+  broke() {
+    const D = Math.sqrt((s.focal / Math.max(bubble.r, 0.002)) ** 2 + 1);
+    this.ice.broken = { t: 0, x: bubble.x, y: bubble.y, far: D, focal: s.focal, hit: bubble.hole.slice(0, 3), speed: bubble.speed(), thin: s.thin };
+    bubble.drops.ice = 1;
+    for (let i = 0; i < 9; i++) sound.tone(2100 + Math.random() * 3900, { at: Math.random() ** 2 * 0.5, dur: 0.10 + Math.random() * 0.3, vol: 0.030 * Math.random() + 0.006, pan: Math.random() * 1.4 - 0.7 });
+    tell('Frozen bubbles break like glass.');
+  },
+
+  step(dt) {
+    if (calm) return;
+    const here = at.i === NAME && scrollY < vh * 0.12, calmly = here && bubble.phase === 'rest' && !pressed && !breath.on;
+    if (this.ice?.broken && (this.ice.broken.t += dt) > 3.4) this.ice.broken = null;
+    if (!this.on) {
+      this.alone = calmly && !ptr.down && Math.hypot(ptr.vx, ptr.vy) < 0.02 ? this.alone + dt : 0;
+      if (this.alone > 6 && this.ice === null) { this.ice = false; import('./frost.js').then(m => { this.ice = new m.Frost(film.gl, coarse ? 352 : 512); stage.layers.unshift(this.ice.draw); }).catch(() => {}); }
+      if (this.alone > 14 && this.ice?.ready && !this.ice.broken) try { this.begin(); } catch (e) { console.error(e); this.ice = false; }
+      return;
+    }
+    const ice = this.ice, whole = bubble.phase === 'rest' || bubble.phase === 'burst';
+    if (!here || !whole) this.on = Math.max(0, this.on - dt * (whole ? 1.1 : 2.6));
+    if (!this.on || bubble.phase === 'gone') { this.on = ice.on = this.alone = 0; if (bubble.phase !== 'gone' && bubble.phase !== 'blowing') tell(idle); return; }
+    ice.on = this.on; bubble.brittle = this.on > 0.5;
+    if (this.next < 9 && this.grown >= this.next * 95) this.sprout();
+    this.melt();
+    if (this.grown >= this.want) return;
+    const n = Math.min(4, Math.floor(this.owed += dt * 165));
+    this.owed = Math.min(1, this.owed - n); this.grown += n;
+    if (n) ice.step(n);
+  },
+};
 
 /* ---------- a message inside ---------- */
 
@@ -366,7 +421,7 @@ function touchFilm(dt) {
   // the scroll
   const v = (scrollY - lastY) / H / Math.max(dt, 1e-3); lastY = scrollY;
   if (Math.abs(v) > 0.25) sim.poke(0.5 + Math.sin(now * 1.9) * 0.24, 0.5 + Math.cos(now * 1.3) * 0.2, 0, clamp(v * 0.28, -0.9, 0.9), { r: 0.10 });
-  film.air(dt);
+  if (!cold.on) film.air(dt);
 }
 
 function frame(dt) {
@@ -376,7 +431,7 @@ function frame(dt) {
   const sending = at.i === SEND, stiff = at.i === CHIEF ? 14 : 9;
   bubble.step(dt, cur.x, cur.y, Math.max(0.002, cur.r), stiff);
   bubble.write(s);
-  swarm(); rafts(dt);
+  swarm(); rafts(dt); cold.step(dt);
 
   s.time = now; s.day = cur.day; s.yaw = cur.yaw + (tall ? 0 : clamp(ptr.seen ? ptr.x * 0.05 : 0, -0.05, 0.05));
   s.ballOn = bubble.there && bubble.r > 0.006 && cur.on > 0.02 ? clamp(bubble.phase === 'forming' ? bubble.t * 6 : 1) : 0;
@@ -385,7 +440,7 @@ function frame(dt) {
   s.hum[0] = cur.hum; s.hum[1] = cur.order; s.hum[2] = now * 0.25;
   s.veilOn = clamp(cur.veil); s.veil[0] = Math.cos(cur.va); s.veil[1] = Math.sin(cur.va); s.veil[2] = cur.vo; s.veil[3] = cur.vs;
   s.bright = cur.bright; s.horizon = cur.horizon; s.glow = cur.glow; s.vig = cur.vig;
-  sim.top = cur.top; sim.bottom = cur.bottom; sim.stir = cur.stir;
+  sim.top = cur.top; sim.bottom = cur.bottom; sim.stir = cur.stir * (1 - 0.75 * cold.on);
   sim.gravity = tilt.on ? [tilt.x, tilt.y] : [0, -1];
 
   // ships: always leaving
@@ -457,6 +512,7 @@ function dress() {
   ({ sim, stage, state: s } = film);
   crowd = new Crowd(film.gl); drops = new Drops(film.gl); raft = new Cluster(film.gl);
   stage.layers = [raft.draw, crowd.draw, drops.draw];
+  cold.ice = null; cold.on = cold.alone = 0;
   wordmark = drawWordmark(tall ? 0.052 : 0.042); wordNow = '';
 }
 

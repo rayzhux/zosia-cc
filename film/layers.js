@@ -156,7 +156,7 @@ export class Drops {
       precision highp float;in vec4 c;out vec4 o;void main(){vec2 p=gl_PointCoord*2.-1.;float d=dot(p,p);if(d>1.)discard;
       float s=smoothstep(.34,.0,length(p-vec2(-.32,-.34)));o=vec4(c.rgb*(exp(-d*1.6)*.55+s*1.6)*c.a,0.);}`, `#version 300 es
       precision highp float;precision highp sampler2D;
-      out vec4 c;uniform vec4 ball,hole;uniform float t,speed,aspect,size,seed;uniform vec2 home;uniform float gather;${FILM}${HASH}
+      out vec4 c;uniform vec4 ball,hole;uniform float t,speed,aspect,size,seed,ice;uniform vec2 home;uniform float gather;${FILM}${HASH}
       void main(){
         float i=float(gl_VertexID)+seed*17.;
         float z=h1(i)*2.-1.,a=h1(i+.31)*6.2831853,s=sqrt(1.-z*z);
@@ -174,9 +174,9 @@ export class Drops {
         q=mix(q,home,smoothstep(0.,1.,clamp(gather*1.6-.6*r2,0.,1.)));
         gl_Position=vec4(q.x*2./aspect,q.y*2.,0.,1.);
         float big=.35+2.6*pow(r2,5.);
-        gl_PointSize=max(1.,size*big*(1.-.4*smoothstep(1.,3.,u)));
+        gl_PointSize=max(1.,size*big*(1.-.4*smoothstep(1.,3.,u))*(1.-.62*ice));
         vec3 f=film(.12+.6*r3,.9);
-        c=vec4(mix(vec3(1.),f/max(max(f.r,max(f.g,f.b)),1e-4),.55),(1.-smoothstep(1.6,3.4,u*(1.-gather)))*(1.-smoothstep(.86,1.,gather)));
+        c=vec4(mix(vec3(1.),f/max(max(f.r,max(f.g,f.b)),1e-4),.55*(1.-ice)),(1.-smoothstep(1.6,3.4,u*(1.-gather)))*(1.-smoothstep(.86,1.,gather)));
       }`);
   }
 
@@ -187,7 +187,7 @@ export class Drops {
     gl.useProgram(p); gl.bindVertexArray(this.vao);
     bind(gl, 0, stage.lut, u.lut);
     gl.uniform4f(u.ball, D.x, D.y, D.r, 0); gl.uniform4f(u.hole, D.dir[0], D.dir[1], D.dir[2], 0);
-    gl.uniform1f(u.t, D.t); gl.uniform1f(u.speed, D.speed); gl.uniform1f(u.seed, D.seed); gl.uniform1f(u.aspect, stage.w / stage.h);
+    gl.uniform1f(u.t, D.t); gl.uniform1f(u.speed, D.speed); gl.uniform1f(u.seed, D.seed); gl.uniform1f(u.ice, D.ice || 0); gl.uniform1f(u.aspect, stage.w / stage.h);
     gl.uniform2f(u.home, D.hx, D.hy); gl.uniform1f(u.gather, D.gather);
     gl.uniform1f(u.size, stage.hdr.h * 0.0085 * Math.min(1.5, D.r / 0.34));
     gl.bindFramebuffer(gl.FRAMEBUFFER, stage.hdr.fbo); gl.viewport(0, 0, stage.hdr.w, stage.hdr.h);
