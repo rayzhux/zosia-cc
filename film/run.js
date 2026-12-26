@@ -43,7 +43,7 @@ export class Film {
       const { gl, sim } = this, end = calm ? 90 : 40;
       let i = 0, best = Infinity;
       const stir = () => {
-        const from = performance.now(), n = 10;
+        const from = performance.now(), n = 10, watched = !document.hidden;
         for (const to = i + n; i < to; i++) {
           if (i > 8) sim.poke(0.28 + i * 0.011, 0.56 + 0.12 * Math.sin(i * 0.13), 0.7, 0.3 * Math.cos(i * 0.13), { r: 0.036 });
           sim.step(1 / 50);
@@ -54,7 +54,7 @@ export class Film {
           if (gl.isContextLost()) { this.over = true; fail(); return; }
           if (gl.getSyncParameter(done, gl.SYNC_STATUS) !== gl.SIGNALED) { setTimeout(wait, 2); return; }
           gl.deleteSync(done);
-          best = Math.min(best, (performance.now() - from) / n);
+          if (watched && !document.hidden) best = Math.min(best, (performance.now() - from) / n);      // in a tab nobody has opened yet, time means nothing
           if (i < end) stir(); else { this.step = best; then(); }
         };
         wait();
@@ -69,7 +69,7 @@ export class Film {
    */
   guess() {
     const ms = this.step * (1 + 3.9 * (this.canvas.width * this.canvas.height) / 1e6);
-    if (this.quality === 1 && ms > 26) this.quality = clamp(Math.sqrt(15 / ms), 0.5, 1);
+    if (this.quality === 1 && ms > 26 && ms < Infinity) this.quality = clamp(Math.sqrt(15 / ms), 0.5, 1);
   }
 
   /** Fit the drawing buffer to the canvas. Returns [width, height] in CSS pixels. */
