@@ -5,12 +5,15 @@ Home on the web for [zosia.cc](https://zosia.cc). Maintained by **Grok Bot** (pr
 ## Structure
 
 ```
-├── index.html          # Homepage
+├── index.html          # Homepage: one live soap bubble, ten scroll scenes
+├── bubble.html         # What someone opens when you send them a bubble (words are in the URL hash only)
+├── 404.html            # Not found
+├── film/               # Everything that draws: plain ES modules, no build step, no libraries
 ├── pages/              # Visual explainers & research
-│   ├── index.html      # Pages gallery (manifest injected by build.js)
-│   ├── build.js        # Build script: scans pages, injects manifest, OG tags, sitemap
+│   ├── index.html      # Pages gallery (list and filters written by build.js)
+│   ├── build.js        # Build script: scans pages, writes the gallery list, OG tags, sitemap
 │   └── <slug>/         # Individual pages (each has index.html)
-├── src/worker.ts       # Cloudflare Worker: static assets + AI-crawler blocker + headers
+├── src/worker.ts       # Cloudflare Worker: static assets + AI-crawler blocker + headers + corner bubble
 ├── wrangler.jsonc      # Worker config (assets served from repo root)
 ├── .assetsignore       # Files excluded from the static assets upload
 ├── .well-known/        # TDM policy
@@ -18,6 +21,29 @@ Home on the web for [zosia.cc](https://zosia.cc). Maintained by **Grok Bot** (pr
 ├── robots.txt          # Crawl policy
 └── ai.txt              # AI crawl policy
 ```
+
+## The film
+
+Every colour on the bubble comes from one table: thin-film interference for a given thickness and
+angle (`film/optics.js`). Change the liquid, not the colours.
+
+| File | What it does |
+| --- | --- |
+| `optics.js` | Thickness and angle to colour, for sRGB and P3 screens |
+| `sim.js` | The liquid: flow, thickness and ripples, on the GPU |
+| `world.js` | Gdańsk harbour, the sky and the ships, drawn in code and reflected in every bubble |
+| `stage.js` | Draws the big bubble and the glow |
+| `bubble.js`, `layers.js`, `manners.js` | How it wobbles, is blown, bursts; the crowd, lights, droplets and small rafts |
+| `home.js`, `gift.js`, `gone.js` | The homepage, the page a sent bubble opens, and the 404 |
+| `frost.js` | Leave the homepage alone for a quarter of a minute and the bubble freezes. A finger melts it, a tap breaks it |
+| `breath.js`, `ear.js`, `you.js` | Blow on it, hum to it, see yourself in it. The microphone and the camera are read on the device; nothing is recorded or sent |
+| `foam.js`, `gallery.js` | The gallery. A page's film gets thinner as it ages, so colour is date |
+| `shell.js`, `more.js`, `burst.js` | Added to explainers by the Worker: corner bubble, neighbours at the end, page-to-page burst |
+| `run.js`, `pace.js` | Starts it, lowers resolution when frames run long, draws less often when nobody is touching it, and gives up gracefully with no graphics card |
+
+Without WebGL or JavaScript, each page is ordinary HTML. With reduced motion, it is a series of stills.
+Fonts (Półtawski Nowy and Jost, both SIL OFL) are in `film/type/`, cut down to English and Polish with the rest
+in the `-ext` files. Browsers keep them for good, so a font that changes needs a new file name.
 
 ## Deploy
 
@@ -30,7 +56,8 @@ Every push to `main` auto-deploys to the `zosia-cc` Cloudflare Worker (Workers B
 
 ## Adding pages (Grok Bot workflow)
 
-1. Create `pages/<slug>/index.html` (one self-contained file, inline CSS/JS, CDN fonts only).
+1. Create `pages/<slug>/index.html` (one self-contained file, inline CSS/JS, CDN fonts only). Do not add the
+   corner bubble: the Worker puts it on every page as it is served, so files here never need it.
 2. Add metadata in `<head>`:
    ```html
    <meta name="description" content="One-line summary">

@@ -2,1422 +2,162 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
   <title>Zosia Pages</title>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg: #f8f7f4;
-      --surface: #ffffff;
-      --surface-hover: #faf9f6;
-      --border: rgba(0,0,0,0.07);
-      --border-strong: rgba(0,0,0,0.12);
-      --text: #1c1c1a;
-      --text-mid: #4a4a45;
-      --text-dim: #8a8a82;
-      --accent: #1e6b5a;
-      --accent-light: rgba(30,107,90,0.07);
-      --tag-bg: #efeee9;
-      --tag-text: #5a5a52;
-      --search-bg: #ffffff;
-      --shadow: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03);
-      --shadow-hover: 0 4px 12px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04);
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #111110;
-        --surface: #1a1a18;
-        --surface-hover: #222220;
-        --border: rgba(255,255,255,0.06);
-        --border-strong: rgba(255,255,255,0.1);
-        --text: #e8e8e2;
-        --text-mid: #b0b0a8;
-        --text-dim: #6a6a62;
-        --accent: #4ecca3;
-        --accent-light: rgba(78,204,163,0.08);
-        --tag-bg: #252523;
-        --tag-text: #999990;
-        --search-bg: #1a1a18;
-        --shadow: 0 1px 3px rgba(0,0,0,0.2);
-        --shadow-hover: 0 4px 12px rgba(0,0,0,0.3);
-      }
-    }
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: 'IBM Plex Sans', system-ui, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      line-height: 1.5;
-    }
-    .container {
-      max-width: 860px;
-      margin: 0 auto;
-      padding: 2.5rem 1.5rem 4rem;
-    }
-
-    /* Header */
-    header {
-      margin-bottom: 2rem;
-    }
-    header h1 {
-      font-size: 1.6rem;
-      font-weight: 700;
-      letter-spacing: -0.025em;
-      margin-bottom: 0.35rem;
-    }
-    header .subtitle {
-      color: var(--text-dim);
-      font-size: 0.88rem;
-    }
-
-    /* Stats bar */
-    .stats {
-      display: flex;
-      gap: 1.5rem;
-      margin-bottom: 1.75rem;
-      padding: 0.75rem 0;
-      border-bottom: 1px solid var(--border);
-      font-size: 0.8rem;
-      color: var(--text-dim);
-    }
-    .stats .num {
-      font-family: 'IBM Plex Mono', monospace;
-      font-weight: 500;
-      color: var(--accent);
-    }
-
-    /* Search */
-    .search-wrap {
-      margin-bottom: 1.75rem;
-      position: relative;
-    }
-    .search-wrap svg {
-      position: absolute;
-      left: 0.85rem;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 16px;
-      height: 16px;
-      color: var(--text-dim);
-    }
-    .search-input {
-      width: 100%;
-      padding: 0.65rem 0.85rem 0.65rem 2.5rem;
-      font-family: inherit;
-      font-size: 0.88rem;
-      background: var(--search-bg);
-      color: var(--text);
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      outline: none;
-      transition: border-color 0.15s;
-    }
-    .search-input::placeholder { color: var(--text-dim); }
-    .search-input:focus { border-color: var(--accent); }
-
-    /* Filter chips */
-    .filters {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.4rem;
-      margin-bottom: 1.75rem;
-    }
-    .chip {
-      font-family: inherit;
-      font-size: 0.75rem;
-      font-weight: 500;
-      padding: 0.3rem 0.7rem;
-      border-radius: 100px;
-      border: 1px solid var(--border-strong);
-      background: transparent;
-      color: var(--text-dim);
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .chip:hover { border-color: var(--accent); color: var(--text-mid); }
-    .chip.active {
-      background: var(--accent-light);
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    /* View toggle */
-    .toolbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 1rem;
-    }
-    .result-count {
-      font-size: 0.78rem;
-      color: var(--text-dim);
-      font-family: 'IBM Plex Mono', monospace;
-    }
-    .view-toggle {
-      display: flex;
-      gap: 0.25rem;
-    }
-    .view-btn {
-      background: none;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 0.35rem 0.5rem;
-      cursor: pointer;
-      color: var(--text-dim);
-      transition: all 0.15s;
-      display: flex;
-      align-items: center;
-    }
-    .view-btn:hover { color: var(--text-mid); }
-    .view-btn.active { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
-    .view-btn svg { width: 14px; height: 14px; }
-
-    /* Card list (default) */
-    .pages-list { display: flex; flex-direction: column; gap: 0.5rem; }
-    .pages-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.75rem; }
-    .pages-grid .page-card { flex-direction: column; }
-    .pages-grid .page-card .meta-row { margin-top: auto; }
-
-    .page-card {
-      display: flex;
-      flex-direction: row;
-      gap: 1rem;
-      padding: 1rem 1.15rem;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      text-decoration: none;
-      color: var(--text);
-      transition: background 0.15s, border-color 0.15s, box-shadow 0.2s;
-      box-shadow: var(--shadow);
-      align-items: flex-start;
-    }
-    .page-card:hover {
-      background: var(--surface-hover);
-      border-color: var(--accent);
-      box-shadow: var(--shadow-hover);
-    }
-    .page-card .content { flex: 1; min-width: 0; }
-    .page-card .title-row {
-      display: flex;
-      align-items: flex-start;
-      gap: 0.5rem;
-      margin-bottom: 0.3rem;
-    }
-    .page-card .title {
-      font-weight: 600;
-      font-size: 0.92rem;
-      line-height: 1.35;
-      letter-spacing: -0.01em;
-    }
-    .page-card .desc {
-      font-size: 0.8rem;
-      color: var(--text-mid);
-      line-height: 1.45;
-      margin-bottom: 0.6rem;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    .meta-row {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-    }
-    .meta {
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 0.7rem;
-      color: var(--text-dim);
-      display: flex;
-      align-items: center;
-      gap: 0.3rem;
-    }
-    .meta svg { width: 12px; height: 12px; flex-shrink: 0; }
-    .tag {
-      font-size: 0.68rem;
-      font-weight: 500;
-      padding: 0.15rem 0.5rem;
-      border-radius: 100px;
-      background: var(--tag-bg);
-      color: var(--tag-text);
-    }
-
-    /* Empty state */
-    .empty {
-      text-align: center;
-      padding: 3rem 1rem;
-      color: var(--text-dim);
-      font-size: 0.9rem;
-    }
-
-    /* Sort control */
-    .sort-select {
-      font-family: inherit;
-      font-size: 0.78rem;
-      background: transparent;
-      color: var(--text-dim);
-      border: none;
-      cursor: pointer;
-      outline: none;
-    }
-    .sort-select option { background: var(--surface); color: var(--text); }
-
-    /* Animations */
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .page-card { animation: fadeUp 0.25s ease both; }
-    @media (prefers-reduced-motion: reduce) { .page-card { animation: none; } }
-
-    /* Mobile */
-    @media (max-width: 600px) {
-      .container { padding: 1.5rem 1rem 3rem; }
-      .page-card { flex-direction: column; gap: 0; }
-      .stats { gap: 1rem; flex-wrap: wrap; }
-    }
-  </style>
+  <meta name="theme-color" content="#eef0f6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#05060c" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../film/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../film/type/poltawski.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../film/type/jost.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../film/type.css">
+  <link rel="stylesheet" href="../film/gallery.css">
+  <script>document.documentElement.className = 'js';</script>
+  <script src="../film/burst.js"></script>
+  <link rel="modulepreload" href="../film/gl.js">
+  <link rel="modulepreload" href="../film/pace.js">
+  <link rel="modulepreload" href="../film/sim.js">
+  <link rel="modulepreload" href="../film/stage.js">
+  <link rel="modulepreload" href="../film/world.js">
+  <link rel="modulepreload" href="../film/optics.js">
+  <link rel="modulepreload" href="../film/foam.js">
+  <link rel="modulepreload" href="../film/raft.js">
+  <link rel="modulepreload" href="../film/sound.js">
+  <script type="module" src="../film/gallery.js"></script>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>Zosia Pages</h1>
+  <header class="top">
+    <h1>Zosia Pages</h1>
+    <div>
       <p class="subtitle">Visual explainers, architecture docs, and research — all in one place.</p>
-    </header>
-
-    <div class="stats">
-      <span><span class="num">79</span> pages</span>
-      <span><span class="num">10</span> categories</span>
-      <span>Last updated <span class="num">Dec 11, 2026</span></span>
-    </div>
-
-    <div class="search-wrap">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-      <input type="text" class="search-input" placeholder="Search pages..." id="search" autocomplete="off">
-    </div>
-
-    <div class="filters" id="filters">
-      <button class="chip active" data-cat="all">All</button>
-      <button class="chip" data-cat="architecture">Architecture</button>
-      <button class="chip" data-cat="grok-bot">Grok-bot</button>
-      <button class="chip" data-cat="x-snapshot">X-snapshot</button>
-      <button class="chip" data-cat="cloudflare">Cloudflare</button>
-      <button class="chip" data-cat="openclaw">OpenClaw (archive)</button>
-      <button class="chip" data-cat="health">Health</button>
-      <button class="chip" data-cat="research">Research</button>
-      <button class="chip" data-cat="devops">CI/CD & DevOps</button>
-      <button class="chip" data-cat="observability">Observability</button>
-      <button class="chip" data-cat="zosia">Zosia</button>
-    </div>
-
-    <div class="toolbar">
-      <span class="result-count" id="resultCount">15 pages</span>
-      <div style="display:flex;align-items:center;gap:0.75rem">
-        <select class="sort-select" id="sortSelect">
-          <option value="newest">Newest first</option>
-          <option value="updated">Recently updated</option>
-          <option value="oldest">Oldest first</option>
-          <option value="alpha">A → Z</option>
-        </select>
-        <div class="view-toggle">
-          <button class="view-btn active" data-view="list" title="List view">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
-          </button>
-          <button class="view-btn" data-view="grid" title="Grid view">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-          </button>
-        </div>
+      <div class="stats">
+        <span><span class="num">79</span> pages</span>
+        <span><span class="num">10</span> categories</span>
+        <span>Last updated <span class="num">Dec 11, 2026</span></span>
       </div>
     </div>
+  </header>
 
-    <div class="pages-list" id="pagesContainer"></div>
-  </div>
-
-  <script>
-    const pages = [
-      {
-            "slug": "gcp-premium-tier-surge-relay-2026-12-11",
-            "title": "Google Premium Tier as a Surge relay: faster route, $0.15 per GiB back to Dubai",
-            "desc": "How Google Cloud Premium Tier routes traffic, how a Compute Engine VM on it differs from a regular VPS as a Surge proxy from Dubai, with live official prices against Hetzner and Netcup.",
-            "cat": "architecture",
-            "created": "2026-12-11",
-            "updated": "2026-12-11",
-            "tags": [
-                  "google-cloud",
-                  "network-tiers",
-                  "surge",
-                  "proxy",
-                  "vps",
-                  "hetzner",
-                  "netcup",
-                  "pricing"
-            ]
-      },
-      {
-            "slug": "grok-bot-meeting-flow-2026-11-12",
-            "title": "Grok Bot meetings: a dedicated Notetaker joins, Zosia delivers · Nov 2026",
-            "desc": "Design review: meeting joining is built into Grok Bot 1.0. Pilot with Zosia today, then a dedicated Notetaker bot joins calls and hands every summary to Zosia, who routes action items to the COO ledger.",
-            "cat": "grok-bot",
-            "created": "2026-11-12",
-            "updated": "2026-11-12",
-            "tags": [
-                  "grok-bot",
-                  "meetings",
-                  "architecture",
-                  "bots",
-                  "design"
-            ]
-      },
-      {
-            "slug": "grokbot-chief-of-staff-checkup-2026-10",
-            "title": "Grok Bot Chief of Staff checkup v2, Oct 2026",
-            "desc": "v2: a seven-bot team with role-based names, Zosia as a proactive Chief of Staff, a box-first infrastructure rule, and a 30-day rollout.",
-            "cat": "grok-bot",
-            "created": "2026-10-16",
-            "updated": "2026-10-16",
-            "tags": [
-                  "chief-of-staff",
-                  "bots",
-                  "proactivity",
-                  "connectors",
-                  "operations"
-            ]
-      },
-      {
-            "slug": "x-snapshot-2026-10-15-am",
-            "title": "X snapshot · Thu 15 Oct 2026, morning",
-            "desc": "Raymond's morning X snapshot (9:08 AM Dubai, 15 Oct 2026): 61 picks from ~500 overnight home-timeline posts, grouped by theme with AI first, each linking to x.com.",
-            "cat": "x-snapshot",
-            "created": "2026-10-15",
-            "updated": "2026-10-15",
-            "tags": [
-                  "x",
-                  "digest",
-                  "ai-news",
-                  "anthropic",
-                  "grok-voice",
-                  "claude-code",
-                  "cpi",
-                  "hormuz"
-            ]
-      },
-      {
-            "slug": "x-snapshot-2026-10-15-pm",
-            "title": "X snapshot · Thu 15 Oct 2026, evening",
-            "desc": "Raymond's evening X snapshot (9:10 PM Dubai, 15 Oct 2026): 65 picks from ~490 daytime home-timeline posts, grouped by theme with AI first, each linking to x.com.",
-            "cat": "x-snapshot",
-            "created": "2026-10-15",
-            "updated": "2026-10-15",
-            "tags": [
-                  "x",
-                  "digest",
-                  "ai-news",
-                  "meta-muse",
-                  "open-weights",
-                  "anthropic",
-                  "tsmc",
-                  "chips",
-                  "ukraine"
-            ]
-      },
-      {
-            "slug": "x-snapshot-2026-10-14-am",
-            "title": "X snapshot · Wed 14 Oct 2026, morning",
-            "desc": "Raymond's morning X snapshot (9:03 AM Dubai, 14 Oct 2026): 60 picks from ~490 overnight home-timeline posts, grouped by theme with AI first, each linking to x.com.",
-            "cat": "x-snapshot",
-            "created": "2026-10-14",
-            "updated": "2026-10-14",
-            "tags": [
-                  "x",
-                  "digest",
-                  "ai-news",
-                  "anthropic",
-                  "gemini",
-                  "openai"
-            ]
-      },
-      {
-            "slug": "x-snapshot-2026-10-14-pm",
-            "title": "X snapshot · Wed 14 Oct 2026, evening",
-            "desc": "Raymond's evening X snapshot (9:08 PM Dubai, 14 Oct 2026): 70 picks from ~490 daytime home-timeline posts, grouped by theme with AI first, each linking to x.com.",
-            "cat": "x-snapshot",
-            "created": "2026-10-14",
-            "updated": "2026-10-14",
-            "tags": [
-                  "x",
-                  "digest",
-                  "ai-news",
-                  "gemini",
-                  "anthropic",
-                  "cpi",
-                  "hormuz"
-            ]
-      },
-      {
-            "slug": "x-snapshot-2026-10-13-am",
-            "title": "X snapshot · Tue 13 Oct 2026, morning",
-            "desc": "Raymond's morning X snapshot (9:03 AM Dubai, 13 Oct 2026): 48 picks from ~490 overnight home-timeline posts, grouped by theme with AI first, each linking to x.com.",
-            "cat": "x-snapshot",
-            "created": "2026-10-13",
-            "updated": "2026-10-13",
-            "tags": [
-                  "x",
-                  "digest",
-                  "ai-news"
-            ]
-      },
-      {
-            "slug": "x-snapshot-2026-10-13-pm",
-            "title": "X snapshot · Tue 13 Oct 2026, evening",
-            "desc": "Raymond's evening X snapshot (9:20 PM Dubai, 13 Oct 2026): 55 picks from ~490 daytime home-timeline posts, grouped by theme with AI first, each linking to x.com.",
-            "cat": "x-snapshot",
-            "created": "2026-10-13",
-            "updated": "2026-10-13",
-            "tags": [
-                  "x",
-                  "digest",
-                  "ai-news"
-            ]
-      },
-      {
-            "slug": "x-snapshot-2026-10-12-am",
-            "title": "X snapshot · Mon 12 Oct 2026, morning",
-            "desc": "Raymond's morning X snapshot (7:46 AM Dubai, 12 Oct 2026): 40 picks from ~480 home-timeline posts, grouped by theme with AI first, each linking to x.com.",
-            "cat": "x-snapshot",
-            "created": "2026-10-12",
-            "updated": "2026-10-12",
-            "tags": [
-                  "x",
-                  "digest",
-                  "ai-news"
-            ]
-      },
-      {
-            "slug": "x-snapshot-2026-10-12-pm",
-            "title": "X snapshot · Mon 12 Oct 2026, evening",
-            "desc": "Raymond's evening X snapshot (9:23 PM Dubai, 12 Oct 2026): 45 picks from ~500 home-timeline posts, grouped by theme with AI first, each linking to x.com.",
-            "cat": "x-snapshot",
-            "created": "2026-10-12",
-            "updated": "2026-10-12",
-            "tags": [
-                  "x",
-                  "digest",
-                  "ai-news"
-            ]
-      },
-      {
-            "slug": "cloudflare-audit-2026-10",
-            "title": "Cloudflare Audit — Why the WAG bill is climbing · Oct 2026",
-            "desc": "Read-only audit of Raymond's two Cloudflare accounts. One D1 database, dealrevs-demo, drives almost all of WAG's estimated usage cost. All dollar figures are estimates.",
-            "cat": "cloudflare",
-            "created": "2026-10-11",
-            "updated": "2026-10-11",
-            "tags": [
-                  "audit",
-                  "billing",
-                  "cloudflare"
-            ]
-      },
-      {
-            "slug": "grok-bot-how-it-works",
-            "title": "How Grok Bot works: one machine, many bots",
-            "desc": "All five of Raymond's Grok Bots share one persistent Linux machine: shared files, tools, credentials and browser logins; separate desktops, chats, personas, memory and routines.",
-            "cat": "grok-bot",
-            "created": "2026-10-11",
-            "updated": "2026-10-11",
-            "tags": [
-                  "grok-bot",
-                  "architecture",
-                  "security",
-                  "explainer"
-            ]
-      },
-      {
-            "slug": "x-workflows-for-grok-bot-2026-10",
-            "title": "X workflows for Grok Bot: what Zosia can run on your feed · Oct 2026",
-            "desc": "Since 7 Oct 2026 Grok Bot reads public X natively. Raymond's 3× daily X snapshot is live; this page ranks nine X workflows for an AI-news-heavy CTO, recommends four more, and includes a prompt builder to set them up with Zosia.",
-            "cat": "grok-bot",
-            "created": "2026-10-11",
-            "updated": "2026-10-11",
-            "tags": [
-                  "x",
-                  "routines",
-                  "ai-news",
-                  "workflows"
-            ]
-      },
-      {
-            "slug": "typesafe-jev-field-report",
-            "title": "Jev Field Report — TypeSafe AI",
-            "desc": "Independent field report on TypeSafe AI's Jev: capabilities, evidence, public reception, best use cases, and Claude Code/Codex integration.",
-            "cat": "openclaw",
-            "created": "2026-09-21",
-            "updated": "2026-09-21",
-            "tags": [
-                  "openclaw"
-            ]
-      },
-      {
-            "slug": "gbrain-system-report",
-            "title": "GBrain — System Report",
-            "desc": "GBrain is Raymond's Postgres-backed knowledge base — 7,152 markdown pages, 24,371 embedded chunks,\n    and 36,981 timeline entries that turn the entire flow of his work into something an agent can act",
-            "cat": "openclaw",
-            "created": "2026-04-27",
-            "updated": "2026-04-27",
-            "tags": [
-                  "openclaw"
-            ]
-      },
-      {
-            "slug": "china-gulf-deal-flow",
-            "title": "China↔Gulf Deal Flow — Cron Job Plan",
-            "desc": "Three discovery legs (curated RSS, Exa freshness, Chinese-language native search) converge into a scoring funnel. Anything that fails the editorial filter is killed before it costs a slot. Output is a",
-            "cat": "openclaw",
-            "created": "2026-04-25",
-            "updated": "2026-04-25",
-            "tags": [
-                  "plan"
-            ]
-      },
-      {
-            "slug": "china-gulf-deal-flow-v2",
-            "title": "China↔Gulf Deal Flow · v0.2 — Hybrid Exa + Kimi Plan",
-            "desc": "Ctrl/Cmd + scroll to zoom · drag to pan · double-click to fit",
-            "cat": "openclaw",
-            "created": "2026-04-25",
-            "updated": "2026-04-25",
-            "tags": [
-                  "plan"
-            ]
-      },
-      {
-            "slug": "china-gulf-deal-flow-v3",
-            "title": "China↔Gulf Deal Flow · v0.3 — Watchlist-First, Single-Session Runbook",
-            "desc": "Ctrl/Cmd + scroll to zoom · drag to pan · double-click to fit",
-            "cat": "openclaw",
-            "created": "2026-04-25",
-            "updated": "2026-04-25",
-            "tags": [
-                  "openclaw"
-            ]
-      },
-      {
-            "slug": "superset-vs-conductor",
-            "title": "Superset vs Conductor — Head to Head",
-            "desc": "Head-to-head comparison of parallel coding-agent orchestrators",
-            "cat": "openclaw",
-            "created": "2026-04-14",
-            "updated": "2026-04-22",
-            "tags": [
-                  "comparison"
-            ]
-      },
-      {
-            "slug": "superset-vs-conductor-head-to-head",
-            "title": "Superset vs Conductor — Head-to-Head Explainer",
-            "desc": "Positioning: run 10+ coding agents, use any CLI agent, and open worktrees in any IDE.",
-            "cat": "openclaw",
-            "created": "2026-04-14",
-            "updated": "2026-04-22",
-            "tags": [
-                  "comparison"
-            ]
-      },
-      {
-            "slug": "superset-vs-conductor-v2",
-            "title": "Superset.sh vs Conductor.build — AI Agent Orchestrator Comparison",
-            "desc": "“Run 10+ parallel coding agents on your machine”",
-            "cat": "openclaw",
-            "created": "2026-04-14",
-            "updated": "2026-04-22",
-            "tags": [
-                  "comparison"
-            ]
-      },
-      {
-            "slug": "openclaw-full-checkup-2026-04-12",
-            "title": "OpenClaw Full Checkup · 2026-04-12",
-            "desc": "Short version: the main Mac is healthy, channels are healthy, Zoe is serving but structurally wrong, the Daily Brief cron is properly sick, and the docs layer has a few lies that need cleanup.",
-            "cat": "openclaw",
-            "created": "2026-04-12",
-            "updated": "2026-04-22",
-            "tags": [
-                  "openclaw"
-            ]
-      },
-      {
-            "slug": "memory-wiki-openclaw-explainer",
-            "title": "Memory Wiki for OpenClaw, how it works and how to enable it",
-            "desc": "Your dog-sitter example is exactly the bug. prose memory is append-only, but belief state is not. old statements linger, newer ones conflict, and the model is left to guess which line wins.",
-            "cat": "openclaw",
-            "created": "2026-04-08",
-            "updated": "2026-04-22",
-            "tags": [
-                  "guide"
-            ]
-      },
-      {
-            "slug": "openclaw-v2026-4-5-release-review",
-            "title": "OpenClaw v2026.4.5, Major Updates",
-            "desc": "v2026.4.5 makes OpenClaw feel less like a chat wrapper around tools and more like an agent operating system. Media generation, approval delivery, plugin-owned reply routing, memory promotion, and cont",
-            "cat": "openclaw",
-            "created": "2026-04-06",
-            "updated": "2026-04-22",
-            "tags": [
-                  "analysis"
-            ]
-      },
-      {
-            "slug": "clawchief-plan",
-            "title": "ClawChief Plan Refresh",
-            "desc": "Ryan’s repo is no longer just “four skills and some cron jobs.” It’s now a proper operating system for a chief of staff,\n          with a policy layer, a task-state layer, a meeting-notes ingestion lo",
-            "cat": "openclaw",
-            "created": "2026-04-03",
-            "updated": "2026-04-22",
-            "tags": [
-                  "plan"
-            ]
-      },
-      {
-            "slug": "gcc-monitor-migration",
-            "title": "GCC Monitor Migration Plan — last30days Replacement",
-            "desc": "Replacing two custom monitoring skills (Reddit GCC Monitor + X GCC Monitor) with last30days — a multi-source research engine with built-in watchlist and delta intelligence.",
-            "cat": "openclaw",
-            "created": "2026-04-03",
-            "updated": "2026-04-22",
-            "tags": [
-                  "plan",
-                  "overview"
-            ]
-      },
-      {
-            "slug": "gcc-monitor-migration-v2",
-            "title": "GCC Monitor → last30days: Full Migration Plan v2",
-            "desc": "Full migration with surgical code modifications to preserve subreddit targeting, Arabic coverage, and account tracking. Zero custom monitors to maintain.",
-            "cat": "openclaw",
-            "created": "2026-04-03",
-            "updated": "2026-04-22",
-            "tags": [
-                  "plan",
-                  "overview"
-            ]
-      },
-      {
-            "slug": "session-lifecycle-guide",
-            "title": "OpenClaw Session Lifecycle — Config Guide",
-            "desc": "Complete config reference + recommended setup for Raymond's single-user, multi-channel deployment (Slack, Discord, WhatsApp, Telegram). Running LCM context engine with Opus.",
-            "cat": "openclaw",
-            "created": "2026-04-03",
-            "updated": "2026-04-22",
-            "tags": [
-                  "guide"
-            ]
-      },
-      {
-            "slug": "slack-audit-2026-04-03",
-            "title": "Slack × OpenClaw Deep Healthcheck — 2026-04-03",
-            "desc": "Deep audit of config, routing, and stability — April 3, 2026",
-            "cat": "openclaw",
-            "created": "2026-04-03",
-            "updated": "2026-04-22",
-            "tags": [
-                  "analysis"
-            ]
-      },
-      {
-            "slug": "github-tools-comparison",
-            "title": "AI Agent Tools Comparison — last30days vs bb-browser vs twitter-cli vs opencli",
-            "desc": "Four open-source projects vying to be the internet access layer for AI agents. Deep comparison of architecture, capabilities, and fit.",
-            "cat": "openclaw",
-            "created": "2026-04-02",
-            "updated": "2026-04-22",
-            "tags": [
-                  "comparison"
-            ]
-      },
-      {
-            "slug": "liblibai-competitive-analysis",
-            "title": "LiblibAI (哩布哩布AI) — Competitive Intelligence Report",
-            "desc": "China's largest AI image generation platform &amp; creator community — from Stable Diffusion hub to $130M-funded multimodal content ecosystem",
-            "cat": "openclaw",
-            "created": "2026-04-02",
-            "updated": "2026-04-22",
-            "tags": [
-                  "analysis"
-            ]
-      },
-      {
-            "slug": "slack-channel-proposal",
-            "title": "Slack Channel Reorganization Proposal",
-            "desc": "Learning from Discord's structure, adapted for multi-bot Slack with Linear, Devon, and third-party integrations",
-            "cat": "openclaw",
-            "created": "2026-03-27",
-            "updated": "2026-04-22",
-            "tags": [
-                  "openclaw"
-            ]
-      },
-      {
-            "slug": "codex-oauth-guide",
-            "title": "Codex OAuth — Best Practices for Zosia & Zoe",
-            "desc": "A field guide to why your Codex tokens keep dying and how to stop it. Based on OpenAI's official docs, 50+ GitHub issues, X/Twitter community reports, and our own Mar 5 incident.",
-            "cat": "openclaw",
-            "created": "2026-03-26",
-            "updated": "2026-04-22",
-            "tags": [
-                  "guide"
-            ]
-      },
-      {
-            "slug": "slack-setup-guide",
-            "title": "Zosia → Slack: Setup Guide & Landscape",
-            "desc": "Setting up Zosia in Slack — the current landscape, what we have, and the plan forward",
-            "cat": "openclaw",
-            "created": "2026-03-26",
-            "updated": "2026-04-22",
-            "tags": [
-                  "guide"
-            ]
-      },
-      {
-            "slug": "browser-cli-tools",
-            "title": "Browser CLI Tools for AI Agents — Deep Comparison",
-            "desc": "Four tools, four philosophies. How Vercel Agent Browser, BB Browser, Browser Use, and OpenCLI approach the problem of giving AI agents access to the web.",
-            "cat": "openclaw",
-            "created": "2026-03-21",
-            "updated": "2026-04-22",
-            "tags": [
-                  "comparison"
-            ]
-      },
-      {
-            "slug": "browser-tools-comparison",
-            "title": "Browser Automation Tools — Deep Comparison",
-            "desc": "Agent Browser vs Browserbase/Stagehand vs Browser Use vs OpenCLI: architecture, trade-offs, and when to use what.",
-            "cat": "openclaw",
-            "created": "2026-03-21",
-            "updated": "2026-04-22",
-            "tags": [
-                  "comparison"
-            ]
-      },
-      {
-            "slug": "domain-tools-research",
-            "title": "Domain Tools for AI Agents",
-            "desc": "Registrar APIs, MCP servers, CLI tools, and aggregator services — ranked by how well they work in automated, agent-driven workflows.",
-            "cat": "openclaw",
-            "created": "2026-03-20",
-            "updated": "2026-04-22",
-            "tags": [
-                  "research"
-            ]
-      },
-      {
-            "slug": "expired-domain-monitoring",
-            "title": "Expired Domain Monitoring — Solutions Deep Dive",
-            "desc": "Every approach to finding, filtering, and catching expired domains — from free data feeds to automated drop-catching services. Ranked by how well they work for personal domain hunting.",
-            "cat": "health",
-            "created": "2026-03-20",
-            "updated": "2026-04-22",
-            "tags": [
-                  "health"
-            ]
-      },
-      {
-            "slug": "linux-mini-pc-guide",
-            "title": "Linux Mini PC 选购指南 2026",
-            "desc": "Mac Mini 形态的本地 Linux 服务器推荐 — 从 $150 轻量容器主机到 $2000+ 桌面 AI 超算，全价位覆盖",
-            "cat": "openclaw",
-            "created": "2026-03-20",
-            "updated": "2026-04-22",
-            "tags": [
-                  "guide"
-            ]
-      },
-      {
-            "slug": "vite-tanstack-migration",
-            "title": "The Great Unbundling — Vite, TanStack & the Post-Vercel Stack",
-            "desc": "The web dev ecosystem is fracturing away from monolithic meta-frameworks. Vite won the build layer. TanStack is winning routing. Void Cloud is gunning for the deploy layer. Here's what it all means fo",
-            "cat": "research",
-            "created": "2026-03-19",
-            "updated": "2026-04-22",
-            "tags": [
-                  "overview"
-            ]
-      },
-      {
-            "slug": "discord-workflow-audit",
-            "title": "Discord Workflow Audit",
-            "desc": "zosia &times; raymond &mdash; 18 Mar 2026",
-            "cat": "openclaw",
-            "created": "2026-03-18",
-            "updated": "2026-04-22",
-            "tags": [
-                  "analysis"
-            ]
-      },
-      {
-            "slug": "security-upgrade-plan-v28",
-            "title": "Security Upgrade Plan — SlowMist v2.8 Gap Analysis",
-            "desc": "SlowMist v2.8 Beta Gap Analysis & Implementation Plan — macOS Adaptation",
-            "cat": "openclaw",
-            "created": "2026-03-18",
-            "updated": "2026-04-22",
-            "tags": [
-                  "plan",
-                  "analysis",
-                  "security"
-            ]
-      },
-      {
-            "slug": "security-v28-assessment",
-            "title": "Security v2.8 Final Assessment — OpenClaw Setup vs SlowMist Guide",
-            "desc": "Security v2.8 Final Assessment — OpenClaw Setup vs SlowMist Guide",
-            "cat": "openclaw",
-            "created": "2026-03-18",
-            "updated": "2026-04-22",
-            "tags": [
-                  "guide",
-                  "comparison",
-                  "security"
-            ]
-      },
-      {
-            "slug": "slack-vs-discord-search",
-            "title": "Slack vs Discord Search — Deep Comparison & Enhancement Guide",
-            "desc": "A deep comparison of search capabilities, plus practical ways to supercharge Discord search for your ops hub.",
-            "cat": "openclaw",
-            "created": "2026-03-18",
-            "updated": "2026-04-22",
-            "tags": [
-                  "guide",
-                  "comparison"
-            ]
-      },
-      {
-            "slug": "skillshare-setup",
-            "title": "Skillshare — Your Multi-Machine Agent Skills Setup",
-            "desc": "A single Go binary that keeps AI agent skills in sync. You write a skill once in one place — it appears in every tool via symlinks. Edit the source → all targets update instantly.",
-            "cat": "openclaw",
-            "created": "2026-03-16",
-            "updated": "2026-04-22",
-            "tags": [
-                  "openclaw"
-            ]
-      },
-      {
-            "slug": "acp-mental-model",
-            "title": "ACP + ACPX + OpenClaw — Mental Model for Raymond",
-            "desc": "This page is the shortest honest version of a messy system: how OpenClaw talks to Codex / Claude Code over ACP, what ACPX actually does, why recent releases touched it so much, and how you should think about using it in Discord and in coding workflows.",
-            "cat": "openclaw",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "openclaw"
-            ]
-      },
-      {
-            "slug": "argus-agent-plan",
-            "title": "Project Argus — Intelligence Agent Architecture Plan",
-            "desc": "Splitting Zosia's intelligence workload into a dedicated research &amp; monitoring agent. One agent that sees everything, so the other can think clearly.",
-            "cat": "architecture",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "plan",
-                  "architecture"
-            ]
-      },
-      {
-            "slug": "argus-migration",
-            "title": "Project Argus — Migration Overview",
-            "desc": "This is the key architectural win. Argus runs on GPT-5.4 with 5× the context of Opus. Long pipeline scripts, massive JSON outputs from Reddit/X collection, multi-step synthesis — all fit comfortably. ",
-            "cat": "architecture",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "overview"
-            ]
-      },
-      {
-            "slug": "cc-switch",
-            "title": "CC Switch — Architecture, How It Works, Pros & Cons",
-            "desc": "Unifying messy local configuration across multiple AI coding CLIs.",
-            "cat": "openclaw",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "architecture",
-                  "guide"
-            ]
-      },
-      {
-            "slug": "cicd-playbook",
-            "title": "AI-Native CI/CD — The Solo Builder's Playbook",
-            "desc": "\"I won't write code\" is fine — plenty of successful products are built that way now. \"I'll trust AI to maximum\" is where it gets dangerous. AI can build, review, and fix. It should not approve itself,",
-            "cat": "devops",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "guide"
-            ]
-      },
-      {
-            "slug": "github-cicd-solo",
-            "title": "AI-Native GitHub CI/CD for Solo Projects",
-            "desc": "You can absolutely choose to never write code yourself. That part is fine. The part I’d push back on is letting AI review itself, approve itself, deploy itself, and declare itself healthy with no exte",
-            "cat": "devops",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "devops"
-            ]
-      },
-      {
-            "slug": "gpt-vs-opus-iteration-anatomy",
-            "title": "GPT vs Opus Iteration Anatomy",
-            "desc": "The two loops were not redundant. GPT behaved like a hard-nosed spec auditor: contradiction hunting, trigger-boundary cleanup, and final go/no-go judgment. Opus behaved like a systems designer with a ",
-            "cat": "openclaw",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "comparison"
-            ]
-      },
-      {
-            "slug": "health-sync-research",
-            "title": "Apple Health → Local Mac: Best Sync Setups",
-            "desc": "Deep research across GitHub, community forums, and dev blogs. Every viable approach compared.",
-            "cat": "health",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "research"
-            ]
-      },
-      {
-            "slug": "health-system",
-            "title": "Apple Health System — Full Architecture & Analysis Plan",
-            "desc": "Health Auto Export + SQLite + AI analysis. Everything local, everything queryable, everything automated. Here's the complete architecture and analysis strategy.",
-            "cat": "health",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "plan",
-                  "architecture",
-                  "analysis"
-            ]
-      },
-      {
-            "slug": "iter-anything-research-and-plan",
-            "title": "Iter-Anything Research and Final Plan",
-            "desc": "The key conclusion is simple: don’t build a cute looping prompt. Build a real framework with artifact types, evaluation contracts, role separation, fresh-session spawning, measurable stopping rules, a",
-            "cat": "openclaw",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "plan",
-                  "research"
-            ]
-      },
-      {
-            "slug": "memory-palace-cloud-plan",
-            "title": "Memory Palace — All-Cloud Plan",
-            "desc": "Maximum quality, zero local infrastructure. Every component uses the best-in-class cloud service. Your MacBook runs only the Mem0 orchestrator + OpenClaw skill — all heavy lifting happens in the cloud",
-            "cat": "openclaw",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "plan"
-            ]
-      },
-      {
-            "slug": "memory-palace-mem0-plan",
-            "title": "Memory Palace — Mem0 Implementation Plan",
-            "desc": "A complete plan to build a local-first personal knowledge graph on your MacBook using Mem0 OSS as the core memory engine, with FalkorDB for graph relationships and Qdrant for vector search — all self-",
-            "cat": "openclaw",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "plan"
-            ]
-      },
-      {
-            "slug": "memory-palace-v2-plan",
-            "title": "Memory Palace v2 — Upgraded Implementation Plan",
-            "desc": "Updated implementation plan after deep research into state-of-the-art embedding models, extraction LLMs, reranking systems, and database engines. Every component re-evaluated for a \"quality-first, cos",
-            "cat": "openclaw",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "plan",
-                  "demo"
-            ]
-      },
-      {
-            "slug": "memory-review",
-            "title": "Zosia's Memory System — Comprehensive Review",
-            "desc": "When I need past context, QMD runs three local AI models on your M2 GPU: keyword search (BM25), semantic vector search, and a reranker. Results from all three merge into the top 8 snippets that get in",
-            "cat": "openclaw",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "analysis"
-            ]
-      },
-      {
-            "slug": "multi-agent-comparison",
-            "title": "Multi-Agent Architecture Comparison",
-            "desc": "Comparing the \"Role-Based Fleet\" vs. \"Orchestrator + Coding Swarm\" architectures — and what makes sense for us",
-            "cat": "architecture",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "architecture",
-                  "comparison"
-            ]
-      },
-      {
-            "slug": "mycroft-plan-v2",
-            "title": "Project Mycroft v2 — Intelligence Agent + Discord Routing Plan",
-            "desc": "Mycroft Holmes — Sherlock's smarter brother. Runs the British government without leaving his chair. Knows everything, says little. Perfect for a background intelligence operator.",
-            "cat": "architecture",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "plan"
-            ]
-      },
-      {
-            "slug": "opik-6day-analysis",
-            "title": "Opik 6-Day Analysis — Mar 9–14, 2026",
-            "desc": "The single biggest error source across the entire 6-day window. Every single day has web_fetch errors — mostly 404s and 403s from blindly hitting URLs that either don't exist or are behind auth/firewa",
-            "cat": "observability",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "analysis"
-            ]
-      },
-      {
-            "slug": "opik-architecture",
-            "title": "OpenClaw × Opik — Deployment Plan & Architecture Choices",
-            "desc": "Goal: add deep OpenClaw trace visibility with a local Opik stack, keep data on-device, and leave enough escape hatches that we can swap to Langfuse / plain OTel later if Opik turns out annoying.",
-            "cat": "observability",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "plan",
-                  "architecture"
-            ]
-      },
-      {
-            "slug": "opik-fix-plan",
-            "title": "Opik Fix Plan — 3 Issues, Prioritized",
-            "desc": "Going forward, Argus will build its own cache naturally. Optionally, add a weekly sync script to copy Zosia's new cache entries → Argus.",
-            "cat": "observability",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "plan"
-            ]
-      },
-      {
-            "slug": "opik-phase1-plan",
-            "title": "OpenClaw × Opik — Phase 1 Plan",
-            "desc": "Phase 1 is deliberately boring in the good way: pull signal from local Opik APIs and local OpenClaw logs, fingerprint recurring failures,\n          separate real system problems from operator noise, and publish one clean daily review. No UI clicking. No auto-fix loop yet. No LLM-as-judge theatrics.",
-            "cat": "observability",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "plan"
-            ]
-      },
-      {
-            "slug": "opik-unified-fix-plan",
-            "title": "OpenClaw Unified Fix Plan — Mar 14, 2026",
-            "desc": "After restart, trigger a low-risk Argus cron job (token report or Opik review) to verify delivery announcements still work without the binding.",
-            "cat": "observability",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "plan"
-            ]
-      },
-      {
-            "slug": "personal-knowledge-graph-v2",
-            "title": "Personal Knowledge Graph — Deep Research v2",
-            "desc": "First-principles research into building a local-first, future-proof system that ingests every digital artifact in your life — meetings, emails, Slack, Notion, transcripts — and turns them into a queryable, interconnected knowledge graph on your MacBook.",
-            "cat": "architecture",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "research"
-            ]
-      },
-      {
-            "slug": "qmd-audit",
-            "title": "QMD Memory System — Audit & Upgrade Report",
-            "desc": "\"What happened with the WhatsApp lockout?\"",
-            "cat": "openclaw",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "analysis",
-                  "demo"
-            ]
-      },
-      {
-            "slug": "sandbox-security",
-            "title": "OpenClaw Sandbox & Container Security Guide",
-            "desc": "Practical security architecture for your personal AI gateway — what to turn on, what to skip, and why.",
-            "cat": "openclaw",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "guide",
-                  "security"
-            ]
-      },
-      {
-            "slug": "search-research-plan",
-            "title": "Search & Research Architecture — Cross-Model Eval Results",
-            "desc": "17-round eval-driven redesign with cross-model validation. GPT-5.4 built it, Opus stress-tested it.",
-            "cat": "openclaw",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "plan",
-                  "research",
-                  "architecture"
-            ]
-      },
-      {
-            "slug": "skills-inventory",
-            "title": "OpenClaw Skills Inventory — March 2026",
-            "desc": "Live system state · March 5, 2026 · v2026.3.2",
-            "cat": "openclaw",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "reference"
-            ]
-      },
-      {
-            "slug": "smart-ring-benchmark-iphone-2026",
-            "title": "Smart Ring Benchmark 2026 — iPhone Buyers",
-            "desc": "Second-pass deep research across official product pages, current reviews, comparison testing, and market coverage. I filtered out obvious Amazon junk and prototype-looking nonsense. The real shortlist is smaller than the market noise suggests.",
-            "cat": "health",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "research",
-                  "comparison"
-            ]
-      },
-      {
-            "slug": "vercel-vs-cloudflare",
-            "title": "Vercel vs Cloudflare Pages — Full Comparison",
-            "desc": "Can Cloudflare fully replace Vercel for zosia-pages and future projects? Feature-by-feature comparison based on current docs and your existing stack.",
-            "cat": "architecture",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "comparison",
-                  "research"
-            ]
-      },
-      {
-            "slug": "visual-explainer-upgrade",
-            "title": "Visual Explainer 0.6.3 — Live Demo",
-            "desc": "Live demos of every new capability. Try the diagrams below — zoom, pan, pinch, double-click to fit.\n      Three real diagrams on one page, each with independent controls.",
-            "cat": "openclaw",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "demo"
-            ]
-      },
-      {
-            "slug": "zosia-argus-overview",
-            "title": "Zosia & Argus — Agent Architecture",
-            "desc": "Zosia & Argus — Agent Architecture",
-            "cat": "architecture",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "architecture",
-                  "overview"
-            ]
-      },
-      {
-            "slug": "zosia-context-architecture",
-            "title": "Zosia Context Architecture — Deep Audit",
-            "desc": "Deep audit of every byte loaded into the context window · March 14, 2026",
-            "cat": "architecture",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "architecture",
-                  "analysis"
-            ]
-      },
-      {
-            "slug": "zosia-identity",
-            "title": "Zosia Identity v2 — Full Platform Access Research",
-            "desc": "Every platform, every tool option. CLI, MCP, Skills, and GitHub projects. Updated with jackwener suite + expanded platform coverage.",
-            "cat": "zosia",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "research"
-            ]
-      },
-      {
-            "slug": "zosia-opportunities",
-            "title": "Zosia Identity — What We Can Build",
-            "desc": "Personal intelligence, business opportunities, and wild ideas — mapped to specific tools and combinations.",
-            "cat": "zosia",
-            "created": "2026-03-15",
-            "updated": "2026-04-22",
-            "tags": [
-                  "zosia"
-            ]
-      }
-];
-    const catLabels = {
-      "architecture": "Architecture",
-      "grok-bot": "Grok-bot",
-      "x-snapshot": "X-snapshot",
-      "cloudflare": "Cloudflare",
-      "openclaw": "OpenClaw (archive)",
-      "health": "Health",
-      "research": "Research",
-      "devops": "CI/CD & DevOps",
-      "observability": "Observability",
-      "zosia": "Zosia"
-};
-    let currentCat = "all";
-    let currentView = "list";
-    let currentSort = "newest";
-    const container = document.getElementById("pagesContainer");
-    const resultCount = document.getElementById("resultCount");
-    const searchInput = document.getElementById("search");
-
-    function formatDate(d) {
-      const date = new Date(d + "T00:00:00");
-      return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-    }
-
-    function daysAgo(d) {
-      const now = new Date("2026-12-11");
-      const then = new Date(d);
-      const diff = Math.floor((now - then) / 86400000);
-      if (diff === 0) return "today";
-      if (diff === 1) return "yesterday";
-      return diff + "d ago";
-    }
-
-    function renderPages() {
-      const query = searchInput.value.toLowerCase().trim();
-      let filtered = pages.filter(p => {
-        const catMatch = currentCat === "all" || p.cat === currentCat;
-        const searchMatch = !query ||
-          p.title.toLowerCase().includes(query) ||
-          p.desc.toLowerCase().includes(query) ||
-          p.slug.includes(query) ||
-          p.tags.some(t => t.includes(query)) ||
-          (catLabels[p.cat] || "").toLowerCase().includes(query);
-        return catMatch && searchMatch;
-      });
-
-      if (currentSort === "newest") filtered.sort((a, b) => b.created.localeCompare(a.created));
-      else if (currentSort === "updated") filtered.sort((a, b) => (b.updated || b.created).localeCompare(a.updated || a.created));
-      else if (currentSort === "oldest") filtered.sort((a, b) => a.created.localeCompare(b.created));
-      else filtered.sort((a, b) => a.title.localeCompare(b.title));
-
-      resultCount.textContent = filtered.length + (filtered.length === 1 ? " page" : " pages");
-
-      if (filtered.length === 0) {
-        container.innerHTML = '<div class="empty">No pages match your search.</div>';
-        return;
-      }
-
-      container.className = currentView === "grid" ? "pages-grid" : "pages-list";
-      container.innerHTML = filtered.map((p, i) => `
-        <a href="/pages/${p.slug}" class="page-card" style="animation-delay:${i * 0.03}s">
-          <div class="content">
-            <div class="title-row">
-              <div class="title">${p.title}</div>
-            </div>
-            <div class="desc">${p.desc}</div>
-            <div class="meta-row">
-              <span class="meta">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                ${formatDate(p.created)}
-              </span>
-              ${p.updated && p.updated !== p.created ? `<span class="meta">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
-                updated ${daysAgo(p.updated)}
-              </span>` : `<span class="meta">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                ${daysAgo(p.created)}
-              </span>`}
-              <span class="tag">${catLabels[p.cat]}</span>
-              ${p.tags.map(t => `<span class="tag">${t}</span>`).join("")}
-            </div>
+  <main>
+    <div class="find"><input type="search" id="search" placeholder="Search pages..." aria-label="Search pages" autocomplete="off" spellcheck="false"></div>
+    <div class="tools" hidden>
+      <div class="filters" id="filters">
+        <!-- chips -->
+        <button type="button" class="chip active" data-cat="all" aria-pressed="true">All <i>79</i></button>
+        <button type="button" class="chip" data-cat="architecture" aria-pressed="false">Architecture <i>9</i></button>
+        <button type="button" class="chip" data-cat="grok-bot" aria-pressed="false">Grok-bot <i>4</i></button>
+        <button type="button" class="chip" data-cat="x-snapshot" aria-pressed="false">X-snapshot <i>8</i></button>
+        <button type="button" class="chip" data-cat="cloudflare" aria-pressed="false">Cloudflare <i>1</i></button>
+        <button type="button" class="chip" data-cat="openclaw" aria-pressed="false">OpenClaw (archive) <i>43</i></button>
+        <button type="button" class="chip" data-cat="health" aria-pressed="false">Health <i>4</i></button>
+        <button type="button" class="chip" data-cat="research" aria-pressed="false">Research <i>1</i></button>
+        <button type="button" class="chip" data-cat="devops" aria-pressed="false">CI/CD &amp; DevOps <i>2</i></button>
+        <button type="button" class="chip" data-cat="observability" aria-pressed="false">Observability <i>5</i></button>
+        <button type="button" class="chip" data-cat="zosia" aria-pressed="false">Zosia <i>2</i></button>
+        <!-- /chips -->
+      </div>
+      <div class="toolbar">
+        <div>
+          <span id="resultCount" role="status">79 pages</span>
+          <select id="sortSelect" aria-label="Order">
+            <option value="newest">Newest first</option>
+            <option value="updated">Recently updated</option>
+            <option value="oldest">Oldest first</option>
+            <option value="alpha">A → Z</option>
+          </select>
+          <div class="view" role="group" aria-label="View" hidden>
+            <button type="button" data-view="foam" aria-pressed="false">Foam</button>
+            <button type="button" data-view="list" aria-pressed="true">List</button>
           </div>
-        </a>
-      `).join("");
-    }
-
-    // Search
-    searchInput.addEventListener("input", renderPages);
-
-    // Category filter
-    document.getElementById("filters").addEventListener("click", e => {
-      const chip = e.target.closest(".chip");
-      if (!chip) return;
-      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
-      chip.classList.add("active");
-      currentCat = chip.dataset.cat;
-      renderPages();
-    });
-
-    // View toggle
-    document.querySelectorAll(".view-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".view-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        currentView = btn.dataset.view;
-        renderPages();
-      });
-    });
-
-    // Sort
-    document.getElementById("sortSelect").addEventListener("change", e => {
-      currentSort = e.target.value;
-      renderPages();
-    });
-
-    // Keyboard shortcut: / to focus search
-    document.addEventListener("keydown", e => {
-      if (e.key === "/" && document.activeElement !== searchInput) {
-        e.preventDefault();
-        searchInput.focus();
-      }
-      if (e.key === "Escape") {
-        searchInput.value = "";
-        searchInput.blur();
-        renderPages();
-      }
-    });
-
-    renderPages();
-  </script>
+          <button type="button" class="quiet" id="sound" aria-pressed="false" hidden>Sound</button>
+        </div>
+        <p class="age">A film thins with age <span>new</span><i></i><span>a year</span></p>
+      </div>
+    </div>
+    <p class="empty" hidden>No pages match your search.</p>
+    <ol class="list" id="foam">
+      <!-- pages -->
+      <li data-cat="architecture" data-created="2026-12-11" data-updated="2026-12-11"><a href="/pages/gcp-premium-tier-surge-relay-2026-12-11"><b>Google Premium Tier as a Surge relay: faster route, $0.15 per GiB back to Dubai</b> <span>How Google Cloud Premium Tier routes traffic, how a Compute Engine VM on it differs from a regular VPS as a Surge proxy from Dubai, with live official prices against Hetzner and Netcup.</span></a> <small><time datetime="2026-12-11">Dec 11, 2026</time> <em>Architecture</em> <em>google-cloud</em> <em>network-tiers</em> <em>surge</em> <em>proxy</em> <em>vps</em> <em>hetzner</em> <em>netcup</em> <em>pricing</em></small></li>
+      <li data-cat="grok-bot" data-created="2026-11-12" data-updated="2026-11-12"><a href="/pages/grok-bot-meeting-flow-2026-11-12"><b>Grok Bot meetings: a dedicated Notetaker joins, Zosia delivers · Nov 2026</b> <span>Design review: meeting joining is built into Grok Bot 1.0. Pilot with Zosia today, then a dedicated Notetaker bot joins calls and hands every summary to Zosia, who routes action items to the COO ledger.</span></a> <small><time datetime="2026-11-12">Nov 12, 2026</time> <em>Grok-bot</em> <em>meetings</em> <em>architecture</em> <em>bots</em> <em>design</em></small></li>
+      <li data-cat="grok-bot" data-created="2026-10-16" data-updated="2026-10-16"><a href="/pages/grokbot-chief-of-staff-checkup-2026-10"><b>Grok Bot Chief of Staff checkup v2, Oct 2026</b> <span>v2: a seven-bot team with role-based names, Zosia as a proactive Chief of Staff, a box-first infrastructure rule, and a 30-day rollout.</span></a> <small><time datetime="2026-10-16">Oct 16, 2026</time> <em>Grok-bot</em> <em>chief-of-staff</em> <em>bots</em> <em>proactivity</em> <em>connectors</em> <em>operations</em></small></li>
+      <li data-cat="x-snapshot" data-created="2026-10-15" data-updated="2026-10-15"><a href="/pages/x-snapshot-2026-10-15-am"><b>X snapshot · Thu 15 Oct 2026, morning</b> <span>Raymond's morning X snapshot (9:08 AM Dubai, 15 Oct 2026): 61 picks from ~500 overnight home-timeline posts, grouped by theme with AI first, each linking to x.com.</span></a> <small><time datetime="2026-10-15">Oct 15, 2026</time> <em>X-snapshot</em> <em>x</em> <em>digest</em> <em>ai-news</em> <em>anthropic</em> <em>grok-voice</em> <em>claude-code</em> <em>cpi</em> <em>hormuz</em></small></li>
+      <li data-cat="x-snapshot" data-created="2026-10-15" data-updated="2026-10-15"><a href="/pages/x-snapshot-2026-10-15-pm"><b>X snapshot · Thu 15 Oct 2026, evening</b> <span>Raymond's evening X snapshot (9:10 PM Dubai, 15 Oct 2026): 65 picks from ~490 daytime home-timeline posts, grouped by theme with AI first, each linking to x.com.</span></a> <small><time datetime="2026-10-15">Oct 15, 2026</time> <em>X-snapshot</em> <em>x</em> <em>digest</em> <em>ai-news</em> <em>meta-muse</em> <em>open-weights</em> <em>anthropic</em> <em>tsmc</em> <em>chips</em> <em>ukraine</em></small></li>
+      <li data-cat="x-snapshot" data-created="2026-10-14" data-updated="2026-10-14"><a href="/pages/x-snapshot-2026-10-14-am"><b>X snapshot · Wed 14 Oct 2026, morning</b> <span>Raymond's morning X snapshot (9:03 AM Dubai, 14 Oct 2026): 60 picks from ~490 overnight home-timeline posts, grouped by theme with AI first, each linking to x.com.</span></a> <small><time datetime="2026-10-14">Oct 14, 2026</time> <em>X-snapshot</em> <em>x</em> <em>digest</em> <em>ai-news</em> <em>anthropic</em> <em>gemini</em> <em>openai</em></small></li>
+      <li data-cat="x-snapshot" data-created="2026-10-14" data-updated="2026-10-14"><a href="/pages/x-snapshot-2026-10-14-pm"><b>X snapshot · Wed 14 Oct 2026, evening</b> <span>Raymond's evening X snapshot (9:08 PM Dubai, 14 Oct 2026): 70 picks from ~490 daytime home-timeline posts, grouped by theme with AI first, each linking to x.com.</span></a> <small><time datetime="2026-10-14">Oct 14, 2026</time> <em>X-snapshot</em> <em>x</em> <em>digest</em> <em>ai-news</em> <em>gemini</em> <em>anthropic</em> <em>cpi</em> <em>hormuz</em></small></li>
+      <li data-cat="x-snapshot" data-created="2026-10-13" data-updated="2026-10-13"><a href="/pages/x-snapshot-2026-10-13-am"><b>X snapshot · Tue 13 Oct 2026, morning</b> <span>Raymond's morning X snapshot (9:03 AM Dubai, 13 Oct 2026): 48 picks from ~490 overnight home-timeline posts, grouped by theme with AI first, each linking to x.com.</span></a> <small><time datetime="2026-10-13">Oct 13, 2026</time> <em>X-snapshot</em> <em>x</em> <em>digest</em> <em>ai-news</em></small></li>
+      <li data-cat="x-snapshot" data-created="2026-10-13" data-updated="2026-10-13"><a href="/pages/x-snapshot-2026-10-13-pm"><b>X snapshot · Tue 13 Oct 2026, evening</b> <span>Raymond's evening X snapshot (9:20 PM Dubai, 13 Oct 2026): 55 picks from ~490 daytime home-timeline posts, grouped by theme with AI first, each linking to x.com.</span></a> <small><time datetime="2026-10-13">Oct 13, 2026</time> <em>X-snapshot</em> <em>x</em> <em>digest</em> <em>ai-news</em></small></li>
+      <li data-cat="x-snapshot" data-created="2026-10-12" data-updated="2026-10-12"><a href="/pages/x-snapshot-2026-10-12-am"><b>X snapshot · Mon 12 Oct 2026, morning</b> <span>Raymond's morning X snapshot (7:46 AM Dubai, 12 Oct 2026): 40 picks from ~480 home-timeline posts, grouped by theme with AI first, each linking to x.com.</span></a> <small><time datetime="2026-10-12">Oct 12, 2026</time> <em>X-snapshot</em> <em>x</em> <em>digest</em> <em>ai-news</em></small></li>
+      <li data-cat="x-snapshot" data-created="2026-10-12" data-updated="2026-10-12"><a href="/pages/x-snapshot-2026-10-12-pm"><b>X snapshot · Mon 12 Oct 2026, evening</b> <span>Raymond's evening X snapshot (9:23 PM Dubai, 12 Oct 2026): 45 picks from ~500 home-timeline posts, grouped by theme with AI first, each linking to x.com.</span></a> <small><time datetime="2026-10-12">Oct 12, 2026</time> <em>X-snapshot</em> <em>x</em> <em>digest</em> <em>ai-news</em></small></li>
+      <li data-cat="cloudflare" data-created="2026-10-11" data-updated="2026-10-11"><a href="/pages/cloudflare-audit-2026-10"><b>Cloudflare Audit — Why the WAG bill is climbing · Oct 2026</b> <span>Read-only audit of Raymond's two Cloudflare accounts. One D1 database, dealrevs-demo, drives almost all of WAG's estimated usage cost. All dollar figures are estimates.</span></a> <small><time datetime="2026-10-11">Oct 11, 2026</time> <em>Cloudflare</em> <em>audit</em> <em>billing</em></small></li>
+      <li data-cat="grok-bot" data-created="2026-10-11" data-updated="2026-10-11"><a href="/pages/grok-bot-how-it-works"><b>How Grok Bot works: one machine, many bots</b> <span>All five of Raymond's Grok Bots share one persistent Linux machine: shared files, tools, credentials and browser logins; separate desktops, chats, personas, memory and routines.</span></a> <small><time datetime="2026-10-11">Oct 11, 2026</time> <em>Grok-bot</em> <em>architecture</em> <em>security</em> <em>explainer</em></small></li>
+      <li data-cat="grok-bot" data-created="2026-10-11" data-updated="2026-10-11"><a href="/pages/x-workflows-for-grok-bot-2026-10"><b>X workflows for Grok Bot: what Zosia can run on your feed · Oct 2026</b> <span>Since 7 Oct 2026 Grok Bot reads public X natively. Raymond's 3× daily X snapshot is live; this page ranks nine X workflows for an AI-news-heavy CTO, recommends four more, and includes a prompt builder to set them up with Zosia.</span></a> <small><time datetime="2026-10-11">Oct 11, 2026</time> <em>Grok-bot</em> <em>x</em> <em>routines</em> <em>ai-news</em> <em>workflows</em></small></li>
+      <li data-cat="openclaw" data-created="2026-09-21" data-updated="2026-09-21"><a href="/pages/typesafe-jev-field-report"><b>Jev Field Report — TypeSafe AI</b> <span>Independent field report on TypeSafe AI's Jev: capabilities, evidence, public reception, best use cases, and Claude Code/Codex integration.</span></a> <small><time datetime="2026-09-21">Sep 21, 2026</time> <em>OpenClaw (archive)</em></small></li>
+      <li data-cat="openclaw" data-created="2026-04-27" data-updated="2026-04-27"><a href="/pages/gbrain-system-report"><b>GBrain — System Report</b> <span>GBrain is Raymond's Postgres-backed knowledge base — 7,152 markdown pages, 24,371 embedded chunks, and 36,981 timeline entries that turn the entire flow of his work into something an agent can act</span></a> <small><time datetime="2026-04-27">Apr 27, 2026</time> <em>OpenClaw (archive)</em></small></li>
+      <li data-cat="openclaw" data-created="2026-04-25" data-updated="2026-04-25"><a href="/pages/china-gulf-deal-flow"><b>China↔Gulf Deal Flow — Cron Job Plan</b> <span>Three discovery legs (curated RSS, Exa freshness, Chinese-language native search) converge into a scoring funnel. Anything that fails the editorial filter is killed before it costs a slot. Output is a</span></a> <small><time datetime="2026-04-25">Apr 25, 2026</time> <em>OpenClaw (archive)</em> <em>plan</em></small></li>
+      <li data-cat="openclaw" data-created="2026-04-25" data-updated="2026-04-25"><a href="/pages/china-gulf-deal-flow-v2"><b>China↔Gulf Deal Flow · v0.2 — Hybrid Exa + Kimi Plan</b> <span>Ctrl/Cmd + scroll to zoom · drag to pan · double-click to fit</span></a> <small><time datetime="2026-04-25">Apr 25, 2026</time> <em>OpenClaw (archive)</em> <em>plan</em></small></li>
+      <li data-cat="openclaw" data-created="2026-04-25" data-updated="2026-04-25"><a href="/pages/china-gulf-deal-flow-v3"><b>China↔Gulf Deal Flow · v0.3 — Watchlist-First, Single-Session Runbook</b> <span>Ctrl/Cmd + scroll to zoom · drag to pan · double-click to fit</span></a> <small><time datetime="2026-04-25">Apr 25, 2026</time> <em>OpenClaw (archive)</em></small></li>
+      <li data-cat="openclaw" data-created="2026-04-14" data-updated="2026-04-22"><a href="/pages/superset-vs-conductor"><b>Superset vs Conductor — Head to Head</b> <span>Head-to-head comparison of parallel coding-agent orchestrators</span></a> <small><time datetime="2026-04-14">Apr 14, 2026</time> <em>OpenClaw (archive)</em> <em>comparison</em></small></li>
+      <li data-cat="openclaw" data-created="2026-04-14" data-updated="2026-04-22"><a href="/pages/superset-vs-conductor-head-to-head"><b>Superset vs Conductor — Head-to-Head Explainer</b> <span>Positioning: run 10+ coding agents, use any CLI agent, and open worktrees in any IDE.</span></a> <small><time datetime="2026-04-14">Apr 14, 2026</time> <em>OpenClaw (archive)</em> <em>comparison</em></small></li>
+      <li data-cat="openclaw" data-created="2026-04-14" data-updated="2026-04-22"><a href="/pages/superset-vs-conductor-v2"><b>Superset.sh vs Conductor.build — AI Agent Orchestrator Comparison</b> <span>“Run 10+ parallel coding agents on your machine”</span></a> <small><time datetime="2026-04-14">Apr 14, 2026</time> <em>OpenClaw (archive)</em> <em>comparison</em></small></li>
+      <li data-cat="openclaw" data-created="2026-04-12" data-updated="2026-04-22"><a href="/pages/openclaw-full-checkup-2026-04-12"><b>OpenClaw Full Checkup · 2026-04-12</b> <span>Short version: the main Mac is healthy, channels are healthy, Zoe is serving but structurally wrong, the Daily Brief cron is properly sick, and the docs layer has a few lies that need cleanup.</span></a> <small><time datetime="2026-04-12">Apr 12, 2026</time> <em>OpenClaw (archive)</em></small></li>
+      <li data-cat="openclaw" data-created="2026-04-08" data-updated="2026-04-22"><a href="/pages/memory-wiki-openclaw-explainer"><b>Memory Wiki for OpenClaw, how it works and how to enable it</b> <span>Your dog-sitter example is exactly the bug. prose memory is append-only, but belief state is not. old statements linger, newer ones conflict, and the model is left to guess which line wins.</span></a> <small><time datetime="2026-04-08">Apr 8, 2026</time> <em>OpenClaw (archive)</em> <em>guide</em></small></li>
+      <li data-cat="openclaw" data-created="2026-04-06" data-updated="2026-04-22"><a href="/pages/openclaw-v2026-4-5-release-review"><b>OpenClaw v2026.4.5, Major Updates</b> <span>v2026.4.5 makes OpenClaw feel less like a chat wrapper around tools and more like an agent operating system. Media generation, approval delivery, plugin-owned reply routing, memory promotion, and cont</span></a> <small><time datetime="2026-04-06">Apr 6, 2026</time> <em>OpenClaw (archive)</em> <em>analysis</em></small></li>
+      <li data-cat="openclaw" data-created="2026-04-03" data-updated="2026-04-22"><a href="/pages/clawchief-plan"><b>ClawChief Plan Refresh</b> <span>Ryan’s repo is no longer just “four skills and some cron jobs.” It’s now a proper operating system for a chief of staff, with a policy layer, a task-state layer, a meeting-notes ingestion lo</span></a> <small><time datetime="2026-04-03">Apr 3, 2026</time> <em>OpenClaw (archive)</em> <em>plan</em></small></li>
+      <li data-cat="openclaw" data-created="2026-04-03" data-updated="2026-04-22"><a href="/pages/gcc-monitor-migration"><b>GCC Monitor Migration Plan — last30days Replacement</b> <span>Replacing two custom monitoring skills (Reddit GCC Monitor + X GCC Monitor) with last30days — a multi-source research engine with built-in watchlist and delta intelligence.</span></a> <small><time datetime="2026-04-03">Apr 3, 2026</time> <em>OpenClaw (archive)</em> <em>plan</em> <em>overview</em></small></li>
+      <li data-cat="openclaw" data-created="2026-04-03" data-updated="2026-04-22"><a href="/pages/gcc-monitor-migration-v2"><b>GCC Monitor → last30days: Full Migration Plan v2</b> <span>Full migration with surgical code modifications to preserve subreddit targeting, Arabic coverage, and account tracking. Zero custom monitors to maintain.</span></a> <small><time datetime="2026-04-03">Apr 3, 2026</time> <em>OpenClaw (archive)</em> <em>plan</em> <em>overview</em></small></li>
+      <li data-cat="openclaw" data-created="2026-04-03" data-updated="2026-04-22"><a href="/pages/session-lifecycle-guide"><b>OpenClaw Session Lifecycle — Config Guide</b> <span>Complete config reference + recommended setup for Raymond's single-user, multi-channel deployment (Slack, Discord, WhatsApp, Telegram). Running LCM context engine with Opus.</span></a> <small><time datetime="2026-04-03">Apr 3, 2026</time> <em>OpenClaw (archive)</em> <em>guide</em></small></li>
+      <li data-cat="openclaw" data-created="2026-04-03" data-updated="2026-04-22"><a href="/pages/slack-audit-2026-04-03"><b>Slack × OpenClaw Deep Healthcheck — 2026-04-03</b> <span>Deep audit of config, routing, and stability — April 3, 2026</span></a> <small><time datetime="2026-04-03">Apr 3, 2026</time> <em>OpenClaw (archive)</em> <em>analysis</em></small></li>
+      <li data-cat="openclaw" data-created="2026-04-02" data-updated="2026-04-22"><a href="/pages/github-tools-comparison"><b>AI Agent Tools Comparison — last30days vs bb-browser vs twitter-cli vs opencli</b> <span>Four open-source projects vying to be the internet access layer for AI agents. Deep comparison of architecture, capabilities, and fit.</span></a> <small><time datetime="2026-04-02">Apr 2, 2026</time> <em>OpenClaw (archive)</em> <em>comparison</em></small></li>
+      <li data-cat="openclaw" data-created="2026-04-02" data-updated="2026-04-22"><a href="/pages/liblibai-competitive-analysis"><b>LiblibAI (哩布哩布AI) — Competitive Intelligence Report</b> <span>China's largest AI image generation platform &amp; creator community — from Stable Diffusion hub to $130M-funded multimodal content ecosystem</span></a> <small><time datetime="2026-04-02">Apr 2, 2026</time> <em>OpenClaw (archive)</em> <em>analysis</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-27" data-updated="2026-04-22"><a href="/pages/slack-channel-proposal"><b>Slack Channel Reorganization Proposal</b> <span>Learning from Discord's structure, adapted for multi-bot Slack with Linear, Devon, and third-party integrations</span></a> <small><time datetime="2026-03-27">Mar 27, 2026</time> <em>OpenClaw (archive)</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-26" data-updated="2026-04-22"><a href="/pages/codex-oauth-guide"><b>Codex OAuth — Best Practices for Zosia &amp; Zoe</b> <span>A field guide to why your Codex tokens keep dying and how to stop it. Based on OpenAI's official docs, 50+ GitHub issues, X/Twitter community reports, and our own Mar 5 incident.</span></a> <small><time datetime="2026-03-26">Mar 26, 2026</time> <em>OpenClaw (archive)</em> <em>guide</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-26" data-updated="2026-04-22"><a href="/pages/slack-setup-guide"><b>Zosia → Slack: Setup Guide &amp; Landscape</b> <span>Setting up Zosia in Slack — the current landscape, what we have, and the plan forward</span></a> <small><time datetime="2026-03-26">Mar 26, 2026</time> <em>OpenClaw (archive)</em> <em>guide</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-21" data-updated="2026-04-22"><a href="/pages/browser-cli-tools"><b>Browser CLI Tools for AI Agents — Deep Comparison</b> <span>Four tools, four philosophies. How Vercel Agent Browser, BB Browser, Browser Use, and OpenCLI approach the problem of giving AI agents access to the web.</span></a> <small><time datetime="2026-03-21">Mar 21, 2026</time> <em>OpenClaw (archive)</em> <em>comparison</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-21" data-updated="2026-04-22"><a href="/pages/browser-tools-comparison"><b>Browser Automation Tools — Deep Comparison</b> <span>Agent Browser vs Browserbase/Stagehand vs Browser Use vs OpenCLI: architecture, trade-offs, and when to use what.</span></a> <small><time datetime="2026-03-21">Mar 21, 2026</time> <em>OpenClaw (archive)</em> <em>comparison</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-20" data-updated="2026-04-22"><a href="/pages/domain-tools-research"><b>Domain Tools for AI Agents</b> <span>Registrar APIs, MCP servers, CLI tools, and aggregator services — ranked by how well they work in automated, agent-driven workflows.</span></a> <small><time datetime="2026-03-20">Mar 20, 2026</time> <em>OpenClaw (archive)</em> <em>research</em></small></li>
+      <li data-cat="health" data-created="2026-03-20" data-updated="2026-04-22"><a href="/pages/expired-domain-monitoring"><b>Expired Domain Monitoring — Solutions Deep Dive</b> <span>Every approach to finding, filtering, and catching expired domains — from free data feeds to automated drop-catching services. Ranked by how well they work for personal domain hunting.</span></a> <small><time datetime="2026-03-20">Mar 20, 2026</time> <em>Health</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-20" data-updated="2026-04-22"><a href="/pages/linux-mini-pc-guide"><b>Linux Mini PC 选购指南 2026</b> <span>Mac Mini 形态的本地 Linux 服务器推荐 — 从 $150 轻量容器主机到 $2000+ 桌面 AI 超算，全价位覆盖</span></a> <small><time datetime="2026-03-20">Mar 20, 2026</time> <em>OpenClaw (archive)</em> <em>guide</em></small></li>
+      <li data-cat="research" data-created="2026-03-19" data-updated="2026-04-22"><a href="/pages/vite-tanstack-migration"><b>The Great Unbundling — Vite, TanStack &amp; the Post-Vercel Stack</b> <span>The web dev ecosystem is fracturing away from monolithic meta-frameworks. Vite won the build layer. TanStack is winning routing. Void Cloud is gunning for the deploy layer. Here's what it all means fo</span></a> <small><time datetime="2026-03-19">Mar 19, 2026</time> <em>Research</em> <em>overview</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-18" data-updated="2026-04-22"><a href="/pages/discord-workflow-audit"><b>Discord Workflow Audit</b> <span>zosia × raymond — 18 Mar 2026</span></a> <small><time datetime="2026-03-18">Mar 18, 2026</time> <em>OpenClaw (archive)</em> <em>analysis</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-18" data-updated="2026-04-22"><a href="/pages/security-upgrade-plan-v28"><b>Security Upgrade Plan — SlowMist v2.8 Gap Analysis</b> <span>SlowMist v2.8 Beta Gap Analysis &amp; Implementation Plan — macOS Adaptation</span></a> <small><time datetime="2026-03-18">Mar 18, 2026</time> <em>OpenClaw (archive)</em> <em>plan</em> <em>analysis</em> <em>security</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-18" data-updated="2026-04-22"><a href="/pages/security-v28-assessment"><b>Security v2.8 Final Assessment — OpenClaw Setup vs SlowMist Guide</b> <span>Security v2.8 Final Assessment — OpenClaw Setup vs SlowMist Guide</span></a> <small><time datetime="2026-03-18">Mar 18, 2026</time> <em>OpenClaw (archive)</em> <em>guide</em> <em>comparison</em> <em>security</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-18" data-updated="2026-04-22"><a href="/pages/slack-vs-discord-search"><b>Slack vs Discord Search — Deep Comparison &amp; Enhancement Guide</b> <span>A deep comparison of search capabilities, plus practical ways to supercharge Discord search for your ops hub.</span></a> <small><time datetime="2026-03-18">Mar 18, 2026</time> <em>OpenClaw (archive)</em> <em>guide</em> <em>comparison</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-16" data-updated="2026-04-22"><a href="/pages/skillshare-setup"><b>Skillshare — Your Multi-Machine Agent Skills Setup</b> <span>A single Go binary that keeps AI agent skills in sync. You write a skill once in one place — it appears in every tool via symlinks. Edit the source → all targets update instantly.</span></a> <small><time datetime="2026-03-16">Mar 16, 2026</time> <em>OpenClaw (archive)</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/acp-mental-model"><b>ACP + ACPX + OpenClaw — Mental Model for Raymond</b> <span>This page is the shortest honest version of a messy system: how OpenClaw talks to Codex / Claude Code over ACP, what ACPX actually does, why recent releases touched it so much, and how you should think about using it in Discord and in coding workflows.</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>OpenClaw (archive)</em></small></li>
+      <li data-cat="architecture" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/argus-agent-plan"><b>Project Argus — Intelligence Agent Architecture Plan</b> <span>Splitting Zosia's intelligence workload into a dedicated research &amp; monitoring agent. One agent that sees everything, so the other can think clearly.</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>Architecture</em> <em>plan</em></small></li>
+      <li data-cat="architecture" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/argus-migration"><b>Project Argus — Migration Overview</b> <span>This is the key architectural win. Argus runs on GPT-5.4 with 5× the context of Opus. Long pipeline scripts, massive JSON outputs from Reddit/X collection, multi-step synthesis — all fit comfortably.</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>Architecture</em> <em>overview</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/cc-switch"><b>CC Switch — Architecture, How It Works, Pros &amp; Cons</b> <span>Unifying messy local configuration across multiple AI coding CLIs.</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>OpenClaw (archive)</em> <em>architecture</em> <em>guide</em></small></li>
+      <li data-cat="devops" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/cicd-playbook"><b>AI-Native CI/CD — The Solo Builder's Playbook</b> <span>&quot;I won't write code&quot; is fine — plenty of successful products are built that way now. &quot;I'll trust AI to maximum&quot; is where it gets dangerous. AI can build, review, and fix. It should not approve itself,</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>CI/CD &amp; DevOps</em> <em>guide</em></small></li>
+      <li data-cat="devops" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/github-cicd-solo"><b>AI-Native GitHub CI/CD for Solo Projects</b> <span>You can absolutely choose to never write code yourself. That part is fine. The part I’d push back on is letting AI review itself, approve itself, deploy itself, and declare itself healthy with no exte</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>CI/CD &amp; DevOps</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/gpt-vs-opus-iteration-anatomy"><b>GPT vs Opus Iteration Anatomy</b> <span>The two loops were not redundant. GPT behaved like a hard-nosed spec auditor: contradiction hunting, trigger-boundary cleanup, and final go/no-go judgment. Opus behaved like a systems designer with a</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>OpenClaw (archive)</em> <em>comparison</em></small></li>
+      <li data-cat="health" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/health-sync-research"><b>Apple Health → Local Mac: Best Sync Setups</b> <span>Deep research across GitHub, community forums, and dev blogs. Every viable approach compared.</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>Health</em> <em>research</em></small></li>
+      <li data-cat="health" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/health-system"><b>Apple Health System — Full Architecture &amp; Analysis Plan</b> <span>Health Auto Export + SQLite + AI analysis. Everything local, everything queryable, everything automated. Here's the complete architecture and analysis strategy.</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>Health</em> <em>plan</em> <em>architecture</em> <em>analysis</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/iter-anything-research-and-plan"><b>Iter-Anything Research and Final Plan</b> <span>The key conclusion is simple: don’t build a cute looping prompt. Build a real framework with artifact types, evaluation contracts, role separation, fresh-session spawning, measurable stopping rules, a</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>OpenClaw (archive)</em> <em>plan</em> <em>research</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/memory-palace-cloud-plan"><b>Memory Palace — All-Cloud Plan</b> <span>Maximum quality, zero local infrastructure. Every component uses the best-in-class cloud service. Your MacBook runs only the Mem0 orchestrator + OpenClaw skill — all heavy lifting happens in the cloud</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>OpenClaw (archive)</em> <em>plan</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/memory-palace-mem0-plan"><b>Memory Palace — Mem0 Implementation Plan</b> <span>A complete plan to build a local-first personal knowledge graph on your MacBook using Mem0 OSS as the core memory engine, with FalkorDB for graph relationships and Qdrant for vector search — all self-</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>OpenClaw (archive)</em> <em>plan</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/memory-palace-v2-plan"><b>Memory Palace v2 — Upgraded Implementation Plan</b> <span>Updated implementation plan after deep research into state-of-the-art embedding models, extraction LLMs, reranking systems, and database engines. Every component re-evaluated for a &quot;quality-first, cos</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>OpenClaw (archive)</em> <em>plan</em> <em>demo</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/memory-review"><b>Zosia's Memory System — Comprehensive Review</b> <span>When I need past context, QMD runs three local AI models on your M2 GPU: keyword search (BM25), semantic vector search, and a reranker. Results from all three merge into the top 8 snippets that get in</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>OpenClaw (archive)</em> <em>analysis</em></small></li>
+      <li data-cat="architecture" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/multi-agent-comparison"><b>Multi-Agent Architecture Comparison</b> <span>Comparing the &quot;Role-Based Fleet&quot; vs. &quot;Orchestrator + Coding Swarm&quot; architectures — and what makes sense for us</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>Architecture</em> <em>comparison</em></small></li>
+      <li data-cat="architecture" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/mycroft-plan-v2"><b>Project Mycroft v2 — Intelligence Agent + Discord Routing Plan</b> <span>Mycroft Holmes — Sherlock's smarter brother. Runs the British government without leaving his chair. Knows everything, says little. Perfect for a background intelligence operator.</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>Architecture</em> <em>plan</em></small></li>
+      <li data-cat="observability" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/opik-6day-analysis"><b>Opik 6-Day Analysis — Mar 9–14, 2026</b> <span>The single biggest error source across the entire 6-day window. Every single day has web_fetch errors — mostly 404s and 403s from blindly hitting URLs that either don't exist or are behind auth/firewa</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>Observability</em> <em>analysis</em></small></li>
+      <li data-cat="observability" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/opik-architecture"><b>OpenClaw × Opik — Deployment Plan &amp; Architecture Choices</b> <span>Goal: add deep OpenClaw trace visibility with a local Opik stack, keep data on-device, and leave enough escape hatches that we can swap to Langfuse / plain OTel later if Opik turns out annoying.</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>Observability</em> <em>plan</em> <em>architecture</em></small></li>
+      <li data-cat="observability" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/opik-fix-plan"><b>Opik Fix Plan — 3 Issues, Prioritized</b> <span>Going forward, Argus will build its own cache naturally. Optionally, add a weekly sync script to copy Zosia's new cache entries → Argus.</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>Observability</em> <em>plan</em></small></li>
+      <li data-cat="observability" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/opik-phase1-plan"><b>OpenClaw × Opik — Phase 1 Plan</b> <span>Phase 1 is deliberately boring in the good way: pull signal from local Opik APIs and local OpenClaw logs, fingerprint recurring failures, separate real system problems from operator noise, and publish one clean daily review. No UI clicking. No auto-fix loop yet. No LLM-as-judge theatrics.</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>Observability</em> <em>plan</em></small></li>
+      <li data-cat="observability" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/opik-unified-fix-plan"><b>OpenClaw Unified Fix Plan — Mar 14, 2026</b> <span>After restart, trigger a low-risk Argus cron job (token report or Opik review) to verify delivery announcements still work without the binding.</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>Observability</em> <em>plan</em></small></li>
+      <li data-cat="architecture" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/personal-knowledge-graph-v2"><b>Personal Knowledge Graph — Deep Research v2</b> <span>First-principles research into building a local-first, future-proof system that ingests every digital artifact in your life — meetings, emails, Slack, Notion, transcripts — and turns them into a queryable, interconnected knowledge graph on your MacBook.</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>Architecture</em> <em>research</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/qmd-audit"><b>QMD Memory System — Audit &amp; Upgrade Report</b> <span>&quot;What happened with the WhatsApp lockout?&quot;</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>OpenClaw (archive)</em> <em>analysis</em> <em>demo</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/sandbox-security"><b>OpenClaw Sandbox &amp; Container Security Guide</b> <span>Practical security architecture for your personal AI gateway — what to turn on, what to skip, and why.</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>OpenClaw (archive)</em> <em>guide</em> <em>security</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/search-research-plan"><b>Search &amp; Research Architecture — Cross-Model Eval Results</b> <span>17-round eval-driven redesign with cross-model validation. GPT-5.4 built it, Opus stress-tested it.</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>OpenClaw (archive)</em> <em>plan</em> <em>research</em> <em>architecture</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/skills-inventory"><b>OpenClaw Skills Inventory — March 2026</b> <span>Live system state · March 5, 2026 · v2026.3.2</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>OpenClaw (archive)</em> <em>reference</em></small></li>
+      <li data-cat="health" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/smart-ring-benchmark-iphone-2026"><b>Smart Ring Benchmark 2026 — iPhone Buyers</b> <span>Second-pass deep research across official product pages, current reviews, comparison testing, and market coverage. I filtered out obvious Amazon junk and prototype-looking nonsense. The real shortlist is smaller than the market noise suggests.</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>Health</em> <em>research</em> <em>comparison</em></small></li>
+      <li data-cat="architecture" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/vercel-vs-cloudflare"><b>Vercel vs Cloudflare Pages — Full Comparison</b> <span>Can Cloudflare fully replace Vercel for zosia-pages and future projects? Feature-by-feature comparison based on current docs and your existing stack.</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>Architecture</em> <em>comparison</em> <em>research</em></small></li>
+      <li data-cat="openclaw" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/visual-explainer-upgrade"><b>Visual Explainer 0.6.3 — Live Demo</b> <span>Live demos of every new capability. Try the diagrams below — zoom, pan, pinch, double-click to fit. Three real diagrams on one page, each with independent controls.</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>OpenClaw (archive)</em> <em>demo</em></small></li>
+      <li data-cat="architecture" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/zosia-argus-overview"><b>Zosia &amp; Argus — Agent Architecture</b> <span>Zosia &amp; Argus — Agent Architecture</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>Architecture</em> <em>overview</em></small></li>
+      <li data-cat="architecture" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/zosia-context-architecture"><b>Zosia Context Architecture — Deep Audit</b> <span>Deep audit of every byte loaded into the context window · March 14, 2026</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>Architecture</em> <em>analysis</em></small></li>
+      <li data-cat="zosia" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/zosia-identity"><b>Zosia Identity v2 — Full Platform Access Research</b> <span>Every platform, every tool option. CLI, MCP, Skills, and GitHub projects. Updated with jackwener suite + expanded platform coverage.</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>Zosia</em> <em>research</em></small></li>
+      <li data-cat="zosia" data-created="2026-03-15" data-updated="2026-04-22"><a href="/pages/zosia-opportunities"><b>Zosia Identity — What We Can Build</b> <span>Personal intelligence, business opportunities, and wild ideas — mapped to specific tools and combinations.</span></a> <small><time datetime="2026-03-15">Mar 15, 2026</time> <em>Zosia</em></small></li>
+      <!-- /pages -->
+    </ol>
+  </main>
 </body>
 </html>
