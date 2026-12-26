@@ -13,7 +13,7 @@ import { Foam } from './foam.js';
 import { pack, heart } from './raft.js';
 import { reflect } from './optics.js';
 import { Voice } from './sound.js';
-import { Pace } from './pace.js';
+import { Pace, Rest } from './pace.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -217,17 +217,19 @@ function start() {
   dress();
   $('#sound').hidden = calm;
 
-  let last = 0, gust = 0;
-  const pace = new Pace();
+  let last = 0, gust = 0, moving = true;
+  const pace = new Pace(), rest = new Rest();
   const frame = t => {
-    const raw = (t - last) / 1000; last = t;
     if (view === 'list') { asleep = true; return; }
     requestAnimationFrame(frame);
-    if (raw <= 0) return;
-    const dt = Math.min(raw, 0.05), moving = step(dt);
+    const raw = (t - last) / 1000, gap = moving ? 0 : rest.idle > 10 ? 30 : rest.gap;
+    if (raw <= 0 || raw * 1000 < gap) return;
+    last = t;
+    const dt = Math.min(raw, 0.05);
+    moving = step(dt);
     if ((gust -= dt) < 0) { const a = Math.random() * 6.28; sim.poke(0.5 + Math.cos(a) * 0.2, 0.5 + Math.sin(a) * 0.2, -Math.sin(a) * 0.7, Math.cos(a) * 0.7, { r: 0.07 }); gust = 0.5; }
     sim.step(dt); draw(moving);
-    if (!pace.tick(raw)) return;
+    if (gap > 20 || !pace.tick(raw)) return;
     if (pace.hopeless) { plain(); return; }
     quality = pace.scale; fit();
   };

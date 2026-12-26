@@ -9,6 +9,7 @@
  */
 
 import { open, program, whenCompiled, bind, draw } from './gl.js';
+import { Rest } from './pace.js';
 import { FilmSim, FILM_UV } from './sim.js';
 import { Stage, FILM, defaults } from './stage.js';
 import { ENV } from './world.js';
@@ -97,15 +98,15 @@ function live(gl, sim, stage, pr, s) {
   }
   const want = () => 1.02 * Math.exp(-2.75 * depth());                  // a film drains fast at first
   function frame(t) {
-    if (document.hidden) { running = false; return; }
+    if (document.hidden || rest.idle > 40) { running = false; return; }  // you are reading: it can wait
     requestAnimationFrame(frame);
-    if (++tick % 2) return;                                             // thirty a second is plenty for something this small
+    if (t - last < (rest.idle < 8 ? 28 : 60)) return;                   // thirty a second is plenty for something this small
     const dt = Math.min(0.05, (t - last) / 1000); last = t; now += dt;
     const v = scrollY - y0; y0 = scrollY;
     if (Math.abs(v) > 2) { sim.poke(0.5 + Math.sin(now * 2) * 0.2, 0.5, 0, Math.max(-0.9, Math.min(0.9, v * 0.012)), { r: 0.12 }); puff = Math.min(1.6, puff + Math.abs(v) * 0.004); }
     puff += (0.4 - puff) * (1 - Math.exp(-dt * 2));
     thin += (want() - thin) * (1 - Math.exp(-dt * 5));
-    if (tick % 120 === 0) light = pageIsLight();
+    if (++tick % 60 === 0) light = pageIsLight();
     sim.step(dt); paint();
   }
   if (calm) {
@@ -114,8 +115,9 @@ function live(gl, sim, stage, pr, s) {
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setTimeout(still, 400));
     return;
   }
-  const go = () => { if (!running && !document.hidden) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
+  const rest = new Rest(), go = () => { if (!running && !document.hidden) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
   document.addEventListener('visibilitychange', go);
+  for (const t of ['scroll', 'pointermove', 'keydown']) addEventListener(t, go, { passive: true, capture: true });
   link.addEventListener('pointerenter', () => { puff = 1.8; sim.poke(0.4, 0.5, 0.8, 0.3, { r: 0.14 }); });
   canvas.addEventListener('webglcontextlost', () => { canvas.hidden = true; running = false; });
   go();

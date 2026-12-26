@@ -4,6 +4,7 @@
  * - Static assets served via the ASSETS binding (Workers Static Assets).
  * - Bot blocker on /pages/* — returns 403 for AI training crawlers.
  * - Adds security + indexing headers to every response.
+ * - Lets browsers keep the fonts for good. A font that changes gets a new name.
  * - Adds the corner bubble to every explainer under /pages/ on the way out, so the
  *   files themselves stay exactly as they were written.
  */
@@ -57,6 +58,9 @@ export default {
     const headers = new Headers(upstream.headers);
     headers.set("X-Content-Type-Options", "nosniff");
     headers.set("X-Frame-Options", "DENY");
+    if (upstream.ok && url.pathname.startsWith("/film/type/")) {
+      headers.set("Cache-Control", "public, max-age=31536000, immutable");
+    }
     if (isPages) {
       headers.set(
         "X-Robots-Tag",

@@ -11,7 +11,7 @@ import { FilmSim } from './sim.js';
 import { Stage, defaults } from './stage.js';
 import { Foam } from './foam.js';
 import { pack, heart } from './raft.js';
-import { Pace } from './pace.js';
+import { Pace, Rest } from './pace.js';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -34,7 +34,7 @@ export async function more({ gallery, light }) {
   const found = await neighbours(gallery);
   if (!found?.list.length) return;
   const type = new URL('type/', import.meta.url).href;
-  for (const [family, file] of [['Poltawski Nowy', 'poltawski-latin'], ['Jost', 'jost-latin']]) {
+  for (const [family, file] of [['Poltawski Nowy', 'poltawski'], ['Jost', 'jost']]) {
     const f = new FontFace(family, `url(${type}${file}.woff2)`, { weight: '300 700' });
     document.fonts.add(f); f.load().catch(() => {});
   }
@@ -82,7 +82,7 @@ time{display:block;margin-top:5px;font-size:max(13px,.68em);color:var(--d)}
   const stir = () => { for (let i = 0; i < 60; i++) { sim.poke(0.28 + i * 0.007, 0.56 + 0.12 * Math.sin(i * 0.13), 0.7, 0.3 * Math.cos(i * 0.13), { r: 0.04 }); sim.step(1 / 50); } };
   const stage = new Stage(gl, sim, { skyW: 512, shoreW: 2048, scene: false }), foam = new Foam(gl, stage, 16), s = defaults();
   s.ships.set([-0.16, 0.10, 0, 1, 0.14, 0.055, 1, -1, 0.3, 0.035, 2, -1]);
-  const pace = new Pace(0.5);
+  const pace = new Pace(0.5), rest = new Rest();
   let W = 0, H = 0, dpr = 1, narrow = false, now = 0, last = 0, tick = 0, seen = false, going = false;
 
   function layout() {
@@ -123,10 +123,11 @@ time{display:block;margin-top:5px;font-size:max(13px,.68em);color:var(--d)}
   function frame(t) {
     if (!seen || document.hidden) { going = false; return; }
     requestAnimationFrame(frame);
-    const raw = (t - last) / 1000, dt = Math.min(0.05, raw); last = t;
-    if (dt <= 0) return;
+    const raw = (t - last) / 1000, dt = Math.min(0.05, raw), gap = rest.idle > 10 ? 30 : rest.gap;
+    if (raw <= 0 || raw * 1000 < gap) return;
+    last = t;
     if (++tick % 60 === 0) tint();                                     // some pages have a switch of their own
-    if (pace.tick(raw)) { if (pace.hopeless) { plain(); return; } layout(); }
+    if (gap < 20 && pace.tick(raw)) { if (pace.hopeless) { plain(); return; } layout(); }
     if (Math.random() < dt * 1.6) { const a = Math.random() * 6.28; sim.poke(0.5 + Math.cos(a) * 0.2, 0.5 + Math.sin(a) * 0.2, -Math.sin(a) * 0.7, Math.cos(a) * 0.7, { r: 0.07 }); }
     sim.step(dt); paint(dt);
   }
