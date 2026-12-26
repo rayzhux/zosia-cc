@@ -71,7 +71,7 @@ function layout() {
   // the few words that sit under the letters
   const n = $('#name').style, X = q => `${((q + A / 2) * H).toFixed(1)}px`, Y = q => `${((0.5 - q) * H).toFixed(1)}px`;
   if (tall) {
-    n.setProperty('--zx', X(slot.zx + METRICS.z * slot.xh + 0.03)); n.setProperty('--zy', Y(slot.zy + METRICS.cap * slot.xh * 0.60));
+    n.setProperty('--zx', X(slot.zx + METRICS.z * slot.xh + 0.03)); n.setProperty('--zy', Y(Math.min(slot.zy + METRICS.cap * slot.xh * 0.60, 0.5 - 56 / H)));
     n.setProperty('--sx', X(slot.zx)); n.setProperty('--sy', Y(slot.sy - 0.028)); n.setProperty('--sw', `${((A / 2 - slot.zx - 0.052 * A) * H).toFixed(0)}px`);
   } else {
     n.setProperty('--zx', X(slot.zx)); n.setProperty('--zy', Y(slot.zy - 0.030));
