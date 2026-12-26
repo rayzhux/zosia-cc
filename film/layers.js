@@ -22,7 +22,7 @@ export class Crowd {
     this.count = 0;
     this.pr = program(gl, `#version 300 es
       precision highp float;precision highp sampler2D;in vec2 k;flat in vec4 a,b;out vec4 o;uniform sampler2D sky;uniform float now,gain;${FILM}
-      vec3 see(vec3 d){return textureLod(sky,vec2(atan(d.x,d.z)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),0.).rgb;}
+      vec3 see(vec3 d){return textureLod(sky,vec2(atan(d.x+1e-9,d.z)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),0.).rgb;}
       void main(){
         float r2=dot(k,k),r=sqrt(r2),fw=fwidth(r);if(r2>1.)discard;
         float z=sqrt(1.-r2);

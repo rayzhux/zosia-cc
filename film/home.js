@@ -341,7 +341,7 @@ hum.addEventListener('click', once(async () => {
   try {
     const m = await import('./ear.js');
     if (!root.classList.contains('on')) return;
-    nameOf = m.nameOf; ear ??= Object.assign(new m.Ear(), { note: 7.6, hold: 0, share: 0, told: 0 });
+    nameOf = m.nameOf; ear ??= Object.assign(new m.Ear(), { note: 7.6, hold: 0, share: 0, told: 0, few: [] });
     await ear.start();
     if (!ear.on) return;
     label(hum, true); heard.textContent = 'Hum one note and hold it.';
@@ -355,10 +355,12 @@ function listen(dt) {
   if (at.i < INSIDE || at.i > CHIEF) hush();
   const hz = ear.on ? ear.read() : 0;
   if (hz) {
+    const n = Math.ceil(0.12 / Math.max(dt, 0.004));
+    ear.few = [...(ear.hold > 0.78 ? ear.few : []), hz].slice(-n);       // all that was heard in the last 0.12 seconds. A pause as long as that starts afresh
     ear.note += (Math.log2(hz) - ear.note) * (1 - Math.exp(-dt * (ear.hold > 0 ? 7 : 60)));
     ear.hold = 0.9;
-    const f = 2 ** ear.note;
-    if (now - ear.told > 0.12) { heard.textContent = nameOf(f) + ', ' + Math.round(f) + ' hertz'; ear.told = now; }
+    // the picture glides to a new note, the words go by the middle one of those few
+    if (now - ear.told > 0.12 && ear.few.length > n / 2) { const f = [...ear.few].sort((a, b) => a - b)[ear.few.length >> 1]; heard.textContent = nameOf(f) + ', ' + Math.round(f) + ' hertz'; ear.told = now; }
   } else ear.hold -= dt;
   ear.share += ((ear.hold > 0 && at.i === VOICE_ ? 1 : 0) - ear.share) * (1 - Math.exp(-dt * 4));
   const k = ear.share < 0.002 ? 0 : ear.share;
@@ -449,7 +451,7 @@ function link() {
 }
 function keepNote() { try { sessionStorage.setItem('zosia.note', text()); } catch { /* fine */ } }
 words.addEventListener('input', () => { wordNow = ''; peek.href = `bubble.html#${wrap(text())}`; keepNote(); if (sim && !calm) { bubble.shake(Math.random() - 0.5, Math.random() - 0.5, 1, 0.12); sim.poke(0.5 + Math.random() * 0.2 - 0.1, 0.5, 0, 0, { r: 0.09, push: 0.06, ripple: 0.5 }); } });
-words.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+words.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); form.requestSubmit(); } });      // while Chinese is being typed, Enter picks a word (229 is Safari's way of saying so)
 peek.addEventListener('click', () => { peek.href = `bubble.html#${wrap(text())}`; keepNote(); });
 form.addEventListener('submit', async e => {
   e.preventDefault();

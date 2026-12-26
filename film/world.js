@@ -250,6 +250,7 @@ uniform vec3 shoreHaze;
 uniform float lamps;
 vec4 strip(sampler2D s,vec2 uv,float lod){return textureLod(s,uv,lod);}
 vec3 env(vec3 d,float lod){
+  d.x+=1e-9;                 // straight ahead can be minus nothing, and some machines take that for straight behind
   float az=atan(d.x,d.z),el=asin(clamp(d.y,-1.,1.));
   vec3 c=skyOn>.5&&abs(az)<NEAR_AZ-.01&&abs(el)<NEAR_EL-.01?textureLod(skyN,vec2(az/(2.*NEAR_AZ)+.5,el/(2.*NEAR_EL)+.5),0.).rgb:textureLod(sky,vec2(az*.15915494+.5,el*.31830989+.5),0.).rgb;
   float e=abs(el);
