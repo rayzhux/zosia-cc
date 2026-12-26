@@ -72,10 +72,10 @@ export function drawWordmark(weight = 0.042) {
   return c;
 }
 
-/** Any words at all, for the bubble that carries a message. Fills the left half only. */
+/** Any words at all, for the bubble that carries a message. */
 export function drawNote(text, font) {
   const c = document.createElement('canvas');
-  c.width = SIZE * 2; c.height = SIZE;
+  c.width = c.height = SIZE;
   const g = c.getContext('2d');
   g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
   let size = 170, lines = [];

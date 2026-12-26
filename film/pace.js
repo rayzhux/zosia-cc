@@ -1,13 +1,16 @@
 /**
- * pace.js — keeps an animation smooth by drawing it smaller when frames run long.
+ * pace.js — how sharp to draw, and how often.
  *
- * Feed it the length of every frame. When tick() returns true, draw at .scale from now on,
- * or stop altogether if it has become .hopeless.
+ * Pace keeps an animation smooth by drawing it smaller when frames run long. Feed it the length
+ * of every frame. When tick() returns true, draw at .scale from now on, or stop altogether if it
+ * has become .hopeless.
+ *
+ * Rest keeps it from wearing out a battery when nobody is touching it.
  */
 
 export class Pace {
-  constructor(low = 0.42) {
-    this.scale = 1; this.low = low; this.hopeless = false;
+  constructor(low = 0.42, scale = 1) {
+    this.scale = scale; this.low = low; this.hopeless = false;
     this.times = []; this.sum = 0; this.wait = 0.6;       // the first moments are the page loading, not the drawing
     this.was = null; this.capped = false; this.good = 0; this.raised = 0; this.bad = 0; this.gaps = 0;
   }
@@ -35,4 +38,20 @@ export class Pace {
     }
     return this.scale !== now || this.hopeless;
   }
+}
+
+/**
+ * While something is being moved, every frame the screen can show. A moment later, sixty a second are plenty,
+ * also on a screen that can show more. Behind another window, thirty.
+ */
+export class Rest {
+  constructor() {
+    this.at = performance.now();
+    for (const t of ['pointermove', 'pointerdown', 'scroll', 'keydown', 'input']) addEventListener(t, () => { this.at = performance.now(); }, { passive: true, capture: true });
+  }
+
+  /** Seconds since anyone touched the page. */
+  get idle() { return (performance.now() - this.at) / 1000; }
+  /** The shortest gap between two frames that is worth having now, in milliseconds. */
+  get gap() { return this.idle < 1.5 ? 0 : this.idle > 3 && !document.hasFocus() ? 30 : 10.5; }
 }

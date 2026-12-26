@@ -36,7 +36,7 @@ uniform vec4 hum;                       // amplitude, order, phase, twist
 uniform vec4 veil;uniform float veilOn; // where the film has drained to black: direction, offset, softness
 uniform vec3 bgA,bgB;uniform float time;
 uniform float split,bright,horizon,wide,grade;      // the dawn: where its edge is, how light, horizon height, lens
-uniform sampler2D word;uniform vec4 wordA,wordB;uniform float wordOn,wordLod,drawn,noteOn;uniform vec3 wordInk;
+uniform sampler2D word;uniform vec4 wordA,wordB;uniform float wordOn,wordLod,drawn,noteOn,halves;uniform vec3 wordInk;
 uniform vec2 yaw;
 ${ENV}${FILM}${FILM_UV}
 vec3 turn(vec3 d){return vec3(yaw.x*d.x+yaw.y*d.z,d.y,-yaw.y*d.x+yaw.x*d.z);}
@@ -77,7 +77,7 @@ vec3 wire(vec2 q){                      // coverage, drawing order, place along 
   if(wordOn<.002)return vec3(0.);
   vec2 a=(q-wordA.xy)/wordA.zw,b=(q-wordB.xy)/wordB.zw;
   vec3 c=vec3(0.);
-  if(all(greaterThan(a,vec2(.004)))&&all(lessThan(a,vec2(.996))))c+=textureLod(word,vec2(a.x*.5,a.y),wordLod).rgb;
+  if(all(greaterThan(a,vec2(.004)))&&all(lessThan(a,vec2(.996))))c+=textureLod(word,vec2(a.x/halves,a.y),wordLod).rgb;
   if(all(greaterThan(b,vec2(.004)))&&all(lessThan(b,vec2(.996))))c+=textureLod(word,vec2(b.x*.5+.5,b.y),wordLod).rgb;
   return c;
 }
@@ -271,8 +271,10 @@ export class Stage {
     }
   }
 
+  /** A square of words, or two side by side: the left and the right of the name. */
   setWord(canvas) {
     const gl = this.gl;
+    this.halves = canvas.width / canvas.height;
     gl.bindTexture(gl.TEXTURE_2D, this.word);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
@@ -353,7 +355,7 @@ export class Stage {
     gl.uniform1f(u.rip, s.ripple); gl.uniform4fv(u.hum, s.hum); gl.uniform4fv(u.veil, s.veil); gl.uniform1f(u.veilOn, s.veilOn);
     gl.uniform3fv(u.bgA, s.bgA); gl.uniform3fv(u.bgB, s.bgB);
     gl.uniform1f(u.split, s.split); gl.uniform1f(u.bright, s.bright); gl.uniform1f(u.horizon, s.horizon); gl.uniform1f(u.wide, s.wide); gl.uniform1f(u.grade, s.grade); gl.uniform1f(u.noteOn, s.noteOn);
-    gl.uniform4fv(u.wordA, s.wordA); gl.uniform4fv(u.wordB, s.wordB); gl.uniform1f(u.wordOn, s.wordOn); gl.uniform1f(u.drawn, s.drawn);
+    gl.uniform4fv(u.wordA, s.wordA); gl.uniform4fv(u.wordB, s.wordB); gl.uniform1f(u.wordOn, s.wordOn); gl.uniform1f(u.drawn, s.drawn); gl.uniform1f(u.halves, this.halves || 1);
     gl.uniform1f(u.wordLod, Math.max(0, Math.log2(1024 / Math.max(1, s.wordA[2] * this.hdr.h)) - 0.35) + s.noteBlur); gl.uniform3fv(u.wordInk, s.wordInk);
     gl.uniform2f(u.yaw, Math.cos(s.yaw), Math.sin(s.yaw)); gl.uniform1f(u.time, s.time);
     draw(gl, this.hdr);

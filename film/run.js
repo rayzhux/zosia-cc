@@ -4,7 +4,7 @@
  */
 
 import { open, whenCompiled } from './gl.js';
-import { Pace } from './pace.js';
+import { Pace, Rest } from './pace.js';
 import { FilmSim } from './sim.js';
 import { Stage, defaults } from './stage.js';
 
@@ -14,13 +14,17 @@ export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const mix = (a, b, t) => a + (b - a) * t;
 export const ease = t => t * t * (3 - 2 * t);
 export const span = (x, a, b) => clamp((x - a) / (b - a));
+const MOST = 8.3e6;                             // pixels worth drawing: a 4K screen. Beyond that the film is enlarged a little, the words never
 export const VOICE = '"Poltawski Nowy", "Noto Serif SC", "Songti SC", STSong, SimSun, Georgia, serif';
+
+/** The page before this one may have found out already how sharp this device can draw. */
+const remembered = () => { try { return clamp(+sessionStorage.getItem('zosia.pace') || 1, 0.42, 1); } catch { return 1; } };
 
 export class Film {
   /** Check .ok before anything else: false means this browser cannot run it. */
   constructor(canvas) {
     this.canvas = canvas; this.gl = open(canvas); this.ok = !!this.gl;
-    this.quality = 1; this.gust = 1.5; this.breeze = null; this.lost = () => {};
+    this.quality = remembered(); this.gust = 1.5; this.breeze = null; this.lost = () => {};
     if (this.ok) this.build();
   }
 
@@ -36,20 +40,49 @@ export class Film {
   when(then, fail = () => {}) {
     whenCompiled(this.gl, () => {
       // stir it before anyone sees it, so the first frame already has swirls
-      for (let i = 0; i < (calm ? 90 : 40); i++) {
-        if (i > 8) this.sim.poke(0.28 + i * 0.011, 0.56 + 0.12 * Math.sin(i * 0.13), 0.7, 0.3 * Math.cos(i * 0.13), { r: 0.036 });
-        this.sim.step(1 / 50);
-      }
-      then();
+      const { gl, sim } = this, end = calm ? 90 : 40;
+      let i = 0, best = Infinity;
+      const stir = () => {
+        const from = performance.now(), n = 10;
+        for (const to = i + n; i < to; i++) {
+          if (i > 8) sim.poke(0.28 + i * 0.011, 0.56 + 0.12 * Math.sin(i * 0.13), 0.7, 0.3 * Math.cos(i * 0.13), { r: 0.036 });
+          sim.step(1 / 50);
+        }
+        const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        gl.flush();
+        const wait = () => {
+          if (gl.isContextLost()) { this.over = true; fail(); return; }
+          if (gl.getSyncParameter(done, gl.SYNC_STATUS) !== gl.SIGNALED) { setTimeout(wait, 2); return; }
+          gl.deleteSync(done);
+          best = Math.min(best, (performance.now() - from) / n);
+          if (i < end) stir(); else { this.step = best; then(); }
+        };
+        wait();
+      };
+      stir();
     }, () => { this.over = true; fail(); });
+  }
+
+  /**
+   * How sharp to begin. The stirring was timed, and the rest of a frame costs about four times as much for every
+   * million pixels, so a slow graphics card can start small instead of stuttering through its first second.
+   */
+  guess() {
+    const ms = this.step * (1 + 3.9 * (this.canvas.width * this.canvas.height) / 1e6);
+    if (this.quality === 1 && ms > 26) this.quality = clamp(Math.sqrt(15 / ms), 0.5, 1);
   }
 
   /** Fit the drawing buffer to the canvas. Returns [width, height] in CSS pixels. */
   fit() {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight, pr = Math.min(devicePixelRatio || 1, 2);
     this.canvas.width = Math.round(w * pr); this.canvas.height = Math.round(h * pr);
-    this.stage.resize(this.canvas.width, this.canvas.height, this.quality);
+    this.sharpen();
     return [w, h];
+  }
+
+  sharpen() {
+    const { width, height } = this.canvas;
+    this.stage.resize(width, height, this.quality * Math.min(1, Math.sqrt(MOST / (width * height))));
   }
 
   /** The room is never quite still: every few seconds a draught crosses the film. */
@@ -68,18 +101,20 @@ export class Film {
 
   /** Call frame(dt) for every frame, trading sharpness for smoothness and never the other way round. */
   run(frame) {
-    const pace = new Pace();
+    this.guess(); this.sharpen();
+    const pace = new Pace(0.42, this.quality), rest = new Rest();
     let last = 0;
     const loop = t => {
-      const raw = (t - last) / 1000; last = t;
       if (this.over) return;
       requestAnimationFrame(loop);
-      if (raw <= 0) return;
+      const { gap } = rest, raw = (t - last) / 1000;
+      if (raw <= 0 || raw * 1000 < gap) return;
+      last = t;
       frame(Math.min(raw, 0.05));
-      if (!pace.tick(raw)) return;
+      if (gap > 20 || !pace.tick(raw)) return;                               // slow on purpose says nothing about the graphics card
       if (pace.hopeless) { this.over = true; this.lost(); return; }
-      this.quality = pace.scale;
-      this.stage.resize(this.canvas.width, this.canvas.height, this.quality);
+      this.quality = pace.scale; this.sharpen();
+      try { sessionStorage.setItem('zosia.pace', this.quality.toFixed(3)); } catch { /* private window */ }
     };
     requestAnimationFrame(t => { last = t; requestAnimationFrame(loop); });
   }

@@ -45,7 +45,8 @@ export class Crowd {
   begin() { this.count = 0; }
   add(x, y, r, seed, um, alpha) {
     if (this.count >= this.max || alpha <= 0.003 || r <= 0) return;
-    this.data.set([x, y, r, seed, um, alpha, 0, 0], this.count++ * 8);
+    const d = this.data, i = this.count++ * 8;
+    d[i] = x; d[i + 1] = y; d[i + 2] = r; d[i + 3] = seed; d[i + 4] = um; d[i + 5] = alpha;
   }
 
   draw = (stage, s) => {
@@ -106,7 +107,7 @@ export class Lights {
         cloud.xz=mat2(cos(a*.35),-sin(a*.35),sin(a*.35),cos(a*.35))*cloud.xz;
         vec3 globe=g*.90;
         vec3 seed=normalize(vec3(h1(P.w+1.)-.5,h1(P.w+2.)-.5,h1(P.w+3.)-.5));
-        vec3 drum=settle(normalize(mix(g,seed,.72)));
+        vec3 drum=form.z>0.?settle(normalize(mix(g,seed,.72))):g;
         drum*=.988-.075*G.w*G.w*jitter;
         vec3 I=vec3(G.xy*.92+vec2(sin(now*.9+P.w*50.),cos(now*.7+P.w*70.))*.006,.12*(G.z-.5));
         float lag=.35*G.z;
@@ -239,7 +240,9 @@ export class Cluster {
   begin() { this.count = 0; }
   add(x, y, r, seed, um, heat, alpha, quiet) {
     if (this.count >= MAX_CELLS || r < 0.002 || alpha < 0.004) return;
-    this.cell.set([x, y, r, seed], this.count * 4); this.look.set([um, heat, alpha, quiet], this.count * 4); this.count++;
+    const { cell, look } = this, i = this.count++ * 4;
+    cell[i] = x; cell[i + 1] = y; cell[i + 2] = r; cell[i + 3] = seed;
+    look[i] = um; look[i + 1] = heat; look[i + 2] = alpha; look[i + 3] = quiet;
   }
 
   draw = (stage, s) => {
@@ -250,11 +253,21 @@ export class Cluster {
     bind(gl, k++, stage.lut, u.lut); bind(gl, k++, stage.sim.h.read.tex, u.filmT);
     gl.uniform2f(u.res, stage.hdr.w, stage.hdr.h); gl.uniform1f(u.gain, 5);
     gl.uniform4fv(u.cell, this.cell); gl.uniform4fv(u.look, this.look); gl.uniform1i(u.cells, this.count);
-    gl.uniform1f(u.soft, s.raftSoft ?? 0.006); gl.uniform1f(u.menis, s.raftMenis ?? 0.045);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, stage.hdr.fbo); gl.viewport(0, 0, stage.hdr.w, stage.hdr.h);
+    const soft = s.raftSoft ?? 0.006, { w, h } = stage.hdr;
+    gl.uniform1f(u.soft, soft); gl.uniform1f(u.menis, s.raftMenis ?? 0.045);
+    // only the part of the screen that has bubbles in it
+    let x0 = 9, y0 = 9, x1 = -9, y1 = -9;
+    for (let i = 0; i < this.count; i++) {
+      const x = this.cell[i * 4], y = this.cell[i * 4 + 1], r = this.cell[i * 4 + 2] + soft * 4;
+      x0 = Math.min(x0, x - r); y0 = Math.min(y0, y - r); x1 = Math.max(x1, x + r); y1 = Math.max(y1, y + r);
+    }
+    x0 = Math.max(0, Math.floor(x0 * h + w / 2)); y0 = Math.max(0, Math.floor(y0 * h + h / 2)); x1 = Math.min(w, Math.ceil(x1 * h + w / 2)); y1 = Math.min(h, Math.ceil(y1 * h + h / 2));
+    if (x1 <= x0 || y1 <= y0) return;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, stage.hdr.fbo); gl.viewport(0, 0, w, h);
+    gl.enable(gl.SCISSOR_TEST); gl.scissor(x0, y0, x1 - x0, y1 - y0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.disable(gl.BLEND);
+    gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST);
   };
 }
 

@@ -203,7 +203,7 @@ async function gather() {
 /* ---------- blowing ---------- */
 
 const oName = $('#name .o'), oSend = $('#send .o'), gauge = $('.gauge'), mic = $('.mic');
-let press = 0, pressed = null, spread = 0, spreadV = 0, best = 0, idle = gauge.innerHTML;
+let press = 0, pressed = null, spread = 0, spreadV = 0, room = '', best = 0, idle = gauge.innerHTML;
 try { best = +localStorage.getItem('zosia.best') || 0; } catch { /* private window */ }
 
 for (const o of [oName, oSend]) {
@@ -272,8 +272,9 @@ function blowing(dt) {
   // the letters make room, and spring back
   const R = bubble.there && bubble.phase !== 'burst' && bubble.phase !== 'loose' && at.i <= GDANSK ? Math.max(0, slot.r * bubble.size - slot.r) : 0;
   if (calm) spread = R; else { spreadV += ((R - spread) * 120 - spreadV * 15) * dt; spread += spreadV * dt; }
-  const busy = clamp(1 - span(spread, slot.r * 0.12, slot.r * 0.5));
-  $('#name').style.setProperty('--calm', busy.toFixed(2)); root.classList.toggle('big', bubble.size > 1.35 && bubble.there);
+  const busy = clamp(1 - span(spread, slot.r * 0.12, slot.r * 0.5)).toFixed(2);
+  if (busy !== room) $('#name').style.setProperty('--calm', room = busy);
+  root.classList.toggle('big', bubble.size > 1.35 && bubble.there);
 }
 
 mic.addEventListener('click', async () => {
