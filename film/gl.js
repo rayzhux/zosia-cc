@@ -14,11 +14,14 @@ export function open(canvas, attrs = {}) {
       powerPreference: 'high-performance', ...attrs,
     });
   } catch { /* fall through */ }
-  if (!gl) return null;
+  return gl && equip(gl) ? gl : null;
+}
+
+/** What it has to be asked for before it can draw light. One that was taken away and given back has to be asked again. */
+export function equip(gl) {
   const full = gl.getExtension('EXT_color_buffer_float');
-  const half = full || gl.getExtension('EXT_color_buffer_half_float');
-  if (!half) return null;
-  gl.packed = !!full;
+  if (!full && !gl.getExtension('EXT_color_buffer_half_float')) return false;
+  gl.packed = !!full; gl.programs = [];
   gl.getExtension('OES_texture_float_linear');
   // Interference colours fall outside sRGB. Screens that can show more, get more.
   gl.space = 'srgb';
@@ -28,7 +31,7 @@ export function open(canvas, attrs = {}) {
       gl.space = gl.drawingBufferColorSpace;
     }
   } catch { /* keep sRGB */ }
-  return gl;
+  return true;
 }
 
 /**
@@ -66,7 +69,7 @@ export function program(gl, frag, vert = TRI) {
       return u;
     },
   };
-  (gl.programs ??= []).push(made);
+  gl.programs.push(made);
   return made;
 }
 

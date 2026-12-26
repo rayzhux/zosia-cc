@@ -24,7 +24,7 @@ export class You {
     v.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';   // iPhones only play what is on the page
     v.srcObject = this.stream; document.body.append(v);
     this.on = true; this.seen = -1;
-    await v.play();
+    await v.play().catch(e => { if (this.on) throw e; });
   }
 
   /** Bring the bubble up to date. */

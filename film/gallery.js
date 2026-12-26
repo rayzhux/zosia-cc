@@ -6,7 +6,7 @@
  * its film, so the colours are the dates.
  */
 
-import { open, whenCompiled } from './gl.js';
+import { open, equip, whenCompiled } from './gl.js';
 import { FilmSim } from './sim.js';
 import { Stage, defaults } from './stage.js';
 import { Foam } from './foam.js';
@@ -240,7 +240,7 @@ function start() {
   if (calm) addEventListener('scroll', () => wake(), { passive: true });
   addEventListener('resize', () => { if (view !== 'foam') return; const w = list.clientWidth; fit(); if (Math.abs(w - W) > 1) arrange(); wake(); });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); plain(); });
-  canvas.addEventListener('webglcontextrestored', () => { gl.programs = []; dress(); begin('foam'); });
+  canvas.addEventListener('webglcontextrestored', () => { if (equip(gl)) { dress(); begin('foam'); } });
 
   for (const p of items) {
     p.a.addEventListener('pointerenter', e => { if (view === 'foam' && e.pointerType === 'mouse') lean(p); });

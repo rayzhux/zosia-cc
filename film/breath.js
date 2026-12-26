@@ -32,5 +32,5 @@ export class Breath {
     return performance.now() - this.t0 < 350 ? 0 : this.level;
   }
 
-  stop() { this.on = false; this.level = 0; this.stream?.getTracks().forEach(t => t.stop()); this.ctx?.close(); }
+  stop() { this.on = false; this.level = 0; this.stream?.getTracks().forEach(t => t.stop()); this.ctx?.close(); this.stream = this.ctx = null; }
 }

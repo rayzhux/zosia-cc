@@ -98,7 +98,7 @@ function live(gl, sim, stage, pr, s) {
   }
   const want = () => 1.02 * Math.exp(-2.75 * depth());                  // a film drains fast at first
   function frame(t) {
-    if (document.hidden || rest.idle > 40) { running = false; return; }  // you are reading: it can wait
+    if (document.hidden || canvas.hidden || rest.idle > 40) { running = false; return; }  // you are reading: it can wait
     requestAnimationFrame(frame);
     if (t - last < (rest.idle < 8 ? 28 : 60)) return;                   // thirty a second is plenty for something this small
     const dt = Math.min(0.05, (t - last) / 1000); last = t; now += dt;
@@ -115,11 +115,11 @@ function live(gl, sim, stage, pr, s) {
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setTimeout(still, 400));
     return;
   }
-  const rest = new Rest(), go = () => { if (!running && !document.hidden) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
+  const rest = new Rest(), go = () => { if (!running && !document.hidden && !canvas.hidden) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
   document.addEventListener('visibilitychange', go);
   for (const t of ['scroll', 'pointermove', 'keydown']) addEventListener(t, go, { passive: true, capture: true });
   link.addEventListener('pointerenter', () => { puff = 1.8; sim.poke(0.4, 0.5, 0.8, 0.3, { r: 0.14 }); });
-  canvas.addEventListener('webglcontextlost', () => { canvas.hidden = true; running = false; });
+  canvas.addEventListener('webglcontextlost', () => { canvas.hidden = true; });
   go();
 }
 

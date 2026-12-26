@@ -3,7 +3,7 @@
  * keeping the air moving, and keeping it smooth.
  */
 
-import { open, whenCompiled } from './gl.js';
+import { open, equip, whenCompiled } from './gl.js';
 import { Pace, Rest } from './pace.js';
 import { FilmSim } from './sim.js';
 import { Stage, defaults } from './stage.js';
@@ -107,6 +107,7 @@ export class Film {
     const loop = t => {
       if (this.over) return;
       requestAnimationFrame(loop);
+      if (this.away) { last = t; return; }
       const { gap } = rest, raw = (t - last) / 1000;
       if (raw <= 0 || raw * 1000 < gap) return;
       last = t;
@@ -122,7 +123,7 @@ export class Film {
   /** Reduced motion: a still, redrawn only when something the person did changes it. */
   hold(frame, busy) {
     let asked = false;
-    const paint = () => { asked = false; const live = busy(); frame(live ? 1 / 60 : 0); if (live) ask(); };
+    const paint = () => { asked = false; if (this.away) return; const live = busy(); frame(live ? 1 / 60 : 0); if (live) ask(); };
     const ask = () => { if (!asked) { asked = true; requestAnimationFrame(paint); } };
     for (const t of ['scroll', 'resize', 'pointerdown', 'pointerup', 'keydown', 'keyup', 'input', 'click']) addEventListener(t, ask, { passive: true });
     ask();
@@ -132,8 +133,11 @@ export class Film {
   /** The graphics driver can take the canvas away, or turn out to be far too slow. Either way the page goes back to its plain clothes. */
   onlost(lost, back) {
     this.lost = lost;
-    this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost(); });
-    this.canvas.addEventListener('webglcontextrestored', () => { if (!back || this.over) return; this.gl.programs = []; this.build(); this.when(back, lost); });
+    this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.away = true; lost(); });
+    this.canvas.addEventListener('webglcontextrestored', () => {
+      if (!back || this.over || !equip(this.gl)) return;
+      this.build(); this.when(() => { this.away = false; back(); }, lost);
+    });
   }
 }
 

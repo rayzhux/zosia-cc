@@ -288,14 +288,19 @@ function label(b, on = false) {
 }
 $$('button[data-off]').forEach(b => label(b));
 
-mic.addEventListener('click', async () => {
-  if (breath.on) { breath.stop(); label(mic); tell(idle); return; }
+/** Pressing again while the browser is still asking for permission does nothing, so nothing is ever opened twice. */
+const once = f => { let busy = null; return () => (busy ??= f().finally(() => { busy = null; wake(); })); };
+let wake = () => {};                                                   // where nothing moves by itself, draw again
+
+function hold() { if (breath.on) { breath.stop(); label(mic); tell(idle); } }
+mic.addEventListener('click', once(async () => {
+  if (breath.on) { hold(); return; }
   try {
     await breath.start();
     label(mic, true);
     tell('Blow on the microphone. Nothing is recorded.');
-  } catch { mic.hidden = true; tell('No microphone here. Press and hold instead.'); }
-});
+  } catch { breath.stop(); mic.hidden = true; tell('No microphone here. Press and hold instead.'); }
+}));
 const micHere = () => at.i === NAME || at.i === SEND;
 
 /* ---------- a mirror, twice over ---------- */
@@ -306,18 +311,19 @@ function leave() {
   if (!you?.on) return;
   you.stop(); label(mirror); tell(idle);
 }
-mirror.addEventListener('click', async () => {
+mirror.addEventListener('click', once(async () => {
   if (you?.on) { leave(); return; }
   try {
     const { You } = await import('./you.js');
     if (you?.gl !== film.gl) you = new You(film.gl);
     stage.face(you);
     await you.start();
+    if (!you.on) return;                                               // they went on before it opened
     label(mirror, true);
     tell('That is you, twice. Nobody else can see this.');
   } catch { you?.stop(); mirror.hidden = true; tell('There is no camera to look through here.'); }
-});
-document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); hush(); } });
+}));
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hold(); leave(); hush(); } });
 
 /* ---------- your voice ---------- */
 
@@ -327,15 +333,15 @@ function hush() {
   if (!ear?.on) return;
   ear.stop(); label(hum); heard.textContent = '';
 }
-hum.addEventListener('click', async () => {
+hum.addEventListener('click', once(async () => {
   if (ear?.on) { hush(); return; }
   try {
     const m = await import('./ear.js');
     nameOf = m.nameOf; ear ??= Object.assign(new m.Ear(), { note: 7.6, hold: 0, share: 0, told: 0 });
     await ear.start();
     label(hum, true); heard.textContent = 'Hum one note and hold it.';
-  } catch { hum.hidden = true; heard.textContent = 'The microphone is not available here.'; }
-});
+  } catch { ear?.stop(); hum.hidden = true; heard.textContent = 'The microphone is not available here.'; }
+}));
 
 /** While you hum, the lights leave the letter and run to wherever your note leaves the film standing still. */
 function listen(dt) {
@@ -368,7 +374,7 @@ keep.addEventListener('click', async () => {
   g.font = `500 ${px}px ${VOICE}`; g.textAlign = 'center'; g.fillStyle = s.split > -0.44 ? '#14161f' : '#f4f1ea'; g.globalAlpha = 0.8;
   g.fillText('zosia.cc', c.width / 2, c.height - px * 1.5);
   const blob = await new Promise(done => c.toBlob(done, 'image/jpeg', 0.93)), file = new File([blob], 'zosia-bubble.jpg', { type: blob.type });
-  if (coarse && navigator.canShare?.({ files: [file] })) { navigator.share({ files: [file] }).catch(() => { /* changed their mind */ }); return; }
+  if (coarse && navigator.canShare?.({ files: [file] })) try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }      // changed their mind
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 20000);
@@ -407,7 +413,7 @@ const cold = {
 
   step(dt) {
     if (calm) return;
-    const here = at.i === NAME && scrollY < vh * 0.12, calmly = here && bubble.phase === 'rest' && !pressed && !breath.on;
+    const here = at.i === NAME && scrollY < vh * 0.12, calmly = here && bubble.phase === 'rest' && !pressed && !breath.on && !you?.on;
     if (this.ice?.broken && (this.ice.broken.t += dt) > 3.4) this.ice.broken = null;
     if (!this.on) {
       this.alone = calmly && !ptr.down && Math.hypot(ptr.vx, ptr.vy) < 0.02 ? this.alone + dt : 0;
@@ -416,7 +422,7 @@ const cold = {
       return;
     }
     const ice = this.ice, whole = bubble.phase === 'rest' || bubble.phase === 'burst';
-    if (!here || !whole) this.on = Math.max(0, this.on - dt * (whole ? 1.1 : 2.6));
+    if (!here || !whole || you?.on) this.on = Math.max(0, this.on - dt * (whole ? 1.1 : 2.6));
     if (!this.on || bubble.phase === 'gone') { this.on = ice.on = this.alone = 0; if (bubble.phase !== 'gone' && bubble.phase !== 'blowing') tell(idle); return; }
     ice.on = this.on; bubble.brittle = this.on > 0.5;
     if (this.next < 9 && this.grown >= this.next * 95) this.sprout();
@@ -600,7 +606,7 @@ function dress() {
   ({ sim, stage, state: s } = film);
   crowd = new Crowd(film.gl); drops = new Drops(film.gl); raft = new Cluster(film.gl);
   stage.layers = [raft.draw, crowd.draw, drops.draw];
-  cold.ice = null; cold.on = cold.alone = 0; you?.stop(); you = null;
+  cold.ice = null; cold.on = cold.alone = 0; leave(); you = null;
   wordmark = drawWordmark(tall ? 0.052 : 0.042); wordNow = '';
 }
 
@@ -614,12 +620,12 @@ function start() {
   addEventListener('resize', layout);
   document.fonts.ready.then(() => { wordNow = ''; layout(); });
   film.onlost(plain,
-    () => { lights = null; dress(); root.classList.remove('still'); root.classList.add('on'); layout(); gather(); });
+    () => { lights = null; dress(); root.classList.remove('still'); root.classList.add('on'); layout(); wake(); gather().then(wake); });
   $('#sound').addEventListener('click', async e => { const on = !sound.on; e.currentTarget.setAttribute('aria-pressed', on); await sound.set(on); });
   if (!calm) { film.run(frame); setTimeout(gather, 300); return; }
-  const redraw = film.hold(frame, () => pressed || breath.on || you?.on || you?.level || bubble.busy);
-  gather().then(redraw); document.fonts.ready.then(redraw);
+  wake = film.hold(frame, () => pressed || breath.on || you?.on || you?.level || bubble.busy);
+  gather().then(wake); document.fonts.ready.then(wake);
 }
 
-const plain = () => { root.classList.remove('on'); root.classList.add('still'); };
+const plain = () => { hold(); leave(); hush(); root.classList.remove('on'); root.classList.add('still'); };
 if (film.ok) { dress(); film.when(start, plain); } else plain();

@@ -60,7 +60,7 @@ export class Ear {
     return 0;
   }
 
-  stop() { this.on = false; this.hz = this.level = 0; this.stream?.getTracks().forEach(t => t.stop()); this.ctx?.close(); }
+  stop() { this.on = false; this.hz = this.level = 0; this.stream?.getTracks().forEach(t => t.stop()); this.ctx?.close(); this.stream = this.ctx = null; }
 }
 
 export const nameOf = hz => NAMES[((Math.round(12 * Math.log2(hz / 440)) + 9) % 12 + 12) % 12];
