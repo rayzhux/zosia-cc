@@ -33,7 +33,7 @@ a:focus-visible::after{content:"";position:absolute;inset:4px;border-radius:50%;
 @media print{:host{display:none}}
 </style><a href="${home}"><i></i><canvas aria-hidden="true"></canvas><span>All pages</span></a>`;
 
-const link = root.querySelector('a'), canvas = root.querySelector('canvas');
+const link = root.querySelector('a'), canvas = root.querySelector('canvas'), plain = root.querySelector('i');
 const dpr = Math.min(devicePixelRatio || 1, 2);
 canvas.width = canvas.height = SIZE * dpr;
 
@@ -77,15 +77,15 @@ function start() {
   const sim = new FilmSim(gl, { film: 160, flow: 64, wave: 32, iterations: 8 });
   sim.seed = 8 + Math.random() * 4;
   const stage = new Stage(gl, sim, { skyW: 256, shoreW: 1024, scene: false }), pr = program(gl, FS), s = defaults();
-  whenCompiled(gl, () => live(gl, sim, stage, pr, s));
+  const away = () => { canvas.hidden = true; plain.hidden = false; };   // a phone can take the graphics away. The way back stays
+  canvas.addEventListener('webglcontextlost', away);
+  whenCompiled(gl, () => live(gl, sim, stage, pr, s), away);
 }
 
 function live(gl, sim, stage, pr, s) {
   for (let i = 0; i < 60; i++) { sim.poke(0.3 + i * 0.007, 0.56 + 0.1 * Math.sin(i * 0.2), 0.7, 0.3 * Math.cos(i * 0.2), { r: 0.06 }); sim.step(1 / 40); }
   s.day = 0.8; stage.bakeSky(3, s.day);
-  const plain = root.querySelector('i');
   plain.hidden = true;
-  canvas.addEventListener('webglcontextlost', () => { canvas.hidden = true; plain.hidden = false; });      // a phone can take the graphics away. The way back stays
 
   let light = pageIsLight(), now = 0, last = 0, thin = 1, y0 = scrollY, puff = 0.4, running = false, tick = 0;
   const depth = () => { const d = document.scrollingElement || document.documentElement, m = d.scrollHeight - innerHeight; return m > 40 ? Math.min(1, Math.max(0, d.scrollTop / m)) : 0; };

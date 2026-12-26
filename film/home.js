@@ -355,11 +355,12 @@ function listen(dt) {
   if (at.i < INSIDE || at.i > CHIEF) hush();
   const hz = ear.on ? ear.read() : 0;
   if (hz) {
-    ear.few = ear.hold > 0 ? [...ear.few.slice(-6), hz] : [hz];
+    const n = Math.ceil(0.12 / Math.max(dt, 0.004));
+    ear.few = [...(ear.hold > 0.78 ? ear.few : []), hz].slice(-n);       // all that was heard in the last 0.12 seconds. A pause as long as that starts afresh
     ear.note += (Math.log2(hz) - ear.note) * (1 - Math.exp(-dt * (ear.hold > 0 ? 7 : 60)));
     ear.hold = 0.9;
-    // the picture glides to a new note, the words go by the middle one of the last few that were heard
-    if (now - ear.told > 0.12 && (ear.few.length > 2 || dt > 0.03)) { const f = [...ear.few].sort((a, b) => a - b)[ear.few.length >> 1]; heard.textContent = nameOf(f) + ', ' + Math.round(f) + ' hertz'; ear.told = now; }
+    // the picture glides to a new note, the words go by the middle one of those few
+    if (now - ear.told > 0.12 && ear.few.length > n / 2) { const f = [...ear.few].sort((a, b) => a - b)[ear.few.length >> 1]; heard.textContent = nameOf(f) + ', ' + Math.round(f) + ' hertz'; ear.told = now; }
   } else ear.hold -= dt;
   ear.share += ((ear.hold > 0 && at.i === VOICE_ ? 1 : 0) - ear.share) * (1 - Math.exp(-dt * 4));
   const k = ear.share < 0.002 ? 0 : ear.share;

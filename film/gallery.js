@@ -206,7 +206,7 @@ const plain = () => { show('list'); $('.view').hidden = true; };
 const begin = (which, y) => whenCompiled(gl, () => {
   stir(); $('.view').hidden = false;
   if (y == null) { show(performance.now() > 2500 && scrollY > 200 ? 'list' : which); return; }      // it took so long that someone is already reading the list
-  show(which); scrollTo({ top: y, behavior: 'instant' });
+  show(which); if (which === 'foam') scrollTo({ top: y, behavior: 'instant' });      // the list was there all the time, and may have been read on
 }, plain);
 const stir = () => { for (let i = 0; i < 70; i++) { if (i > 8) sim.poke(0.28 + i * 0.007, 0.56 + 0.12 * Math.sin(i * 0.13), 0.7, 0.3 * Math.cos(i * 0.13), { r: 0.04 }); sim.step(1 / 50); } };
 
