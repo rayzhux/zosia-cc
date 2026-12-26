@@ -35,12 +35,15 @@ angle (`film/optics.js`). Change the liquid, not the colours.
 | `stage.js` | Draws the big bubble and the glow |
 | `bubble.js`, `layers.js`, `manners.js` | How it wobbles, is blown, bursts; the crowd, lights, droplets and small rafts |
 | `home.js`, `gift.js`, `gone.js` | The homepage, the page a sent bubble opens, and the 404 |
+| `frost.js` | Leave the homepage alone for a quarter of a minute and the bubble freezes. A finger melts it, a tap breaks it |
+| `breath.js`, `ear.js`, `you.js` | Blow on it, hum to it, see yourself in it. The microphone and the camera are read on the device; nothing is recorded or sent |
 | `foam.js`, `gallery.js` | The gallery. A page's film gets thinner as it ages, so colour is date |
 | `shell.js`, `more.js`, `burst.js` | Added to explainers by the Worker: corner bubble, neighbours at the end, page-to-page burst |
-| `pace.js` | Lowers resolution when frames run long, and gives up gracefully with no graphics card |
+| `run.js`, `pace.js` | Starts it, lowers resolution when frames run long, draws less often when nobody is touching it, and gives up gracefully with no graphics card |
 
 Without WebGL or JavaScript, each page is ordinary HTML. With reduced motion, it is a series of stills.
-Fonts (Półtawski Nowy and Jost, both SIL OFL) are in `film/type/`.
+Fonts (Półtawski Nowy and Jost, both SIL OFL) are in `film/type/`, cut down to English and Polish with the rest
+in the `-ext` files. Browsers keep them for good, so a font that changes needs a new file name.
 
 ## Deploy
 
