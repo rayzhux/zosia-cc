@@ -274,6 +274,7 @@ $('#filters').addEventListener('click', e => {
 $('.view').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.view === view) return; show(b.dataset.view); try { localStorage.setItem('zosia.view', view); } catch { /* private window */ } });
 $('#sound').addEventListener('click', async e => { const on = !sound.on; e.currentTarget.setAttribute('aria-pressed', on); await sound.set(on); });
 document.addEventListener('keydown', e => {
+  if (e.isComposing) return;                                             // the keyboard is still busy with a Chinese word
   if (e.key === '/' && document.activeElement !== search && !e.metaKey && !e.ctrlKey) { e.preventDefault(); search.focus(); }
   if (e.key === 'Escape' && (search.value || document.activeElement === search)) { search.value = ''; search.blur(); choose(); }
 });

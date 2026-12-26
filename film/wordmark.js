@@ -72,6 +72,24 @@ export function drawWordmark(weight = 0.042) {
   return c;
 }
 
+const SOLID = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]|\S{25}/u;
+const words = t => (Intl.Segmenter ? Array.from(new Intl.Segmenter(undefined, { granularity: 'word' }).segment(t), s => s.segment) : [...t]).flatMap(w => (w.length > 40 ? [...w] : w));
+
+/**
+ * A note in the pieces that may start a new line. Chinese has no spaces, so there it is cut between words, though never
+ * just before a comma, and a web address after its slashes. Each piece keeps the space in front of it: joined, they are the note.
+ */
+export function pieces(text) {
+  return text.trim().split(/\s+/).flatMap((t, i) => {
+    const out = [];
+    for (const w of SOLID.test(t) ? words(t) : [t]) {
+      if (out.length && (/^(?![\p{Ps}\p{Pi}])[\p{P}\p{M}]/u.test(w) || /[\p{Ps}\p{Pi}]$/u.test(out.at(-1)))) out.push(out.pop() + w); else out.push(w);
+    }
+    if (i) out[0] = ' ' + out[0];
+    return out;
+  });
+}
+
 /** Any words at all, for the bubble that carries a message. */
 export function drawNote(text, font) {
   const c = document.createElement('canvas');
@@ -79,13 +97,13 @@ export function drawNote(text, font) {
   const g = c.getContext('2d');
   g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
   let size = 170, lines = [];
-  const words = text.split(/\s+/).filter(Boolean);
+  const parts = pieces(text);
   const wrap = () => {
     g.font = `500 ${size}px ${font}`;
     lines = [''];
-    for (const w of words) {
-      const t = lines.at(-1) ? lines.at(-1) + ' ' + w : w;
-      if (g.measureText(t).width > SIZE * 0.80 && lines.at(-1)) lines.push(w); else lines[lines.length - 1] = t;
+    for (const w of parts) {
+      const t = lines.at(-1) + w;
+      if (g.measureText(t).width > SIZE * 0.80 && lines.at(-1)) lines.push(w.trimStart()); else lines[lines.length - 1] = t;
     }
     return lines.length * size * 1.12 < SIZE * 0.72 && lines.every(l => g.measureText(l).width < SIZE * 0.86);
   };

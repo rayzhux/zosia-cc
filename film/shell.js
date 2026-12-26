@@ -83,7 +83,9 @@ function start() {
 function live(gl, sim, stage, pr, s) {
   for (let i = 0; i < 60; i++) { sim.poke(0.3 + i * 0.007, 0.56 + 0.1 * Math.sin(i * 0.2), 0.7, 0.3 * Math.cos(i * 0.2), { r: 0.06 }); sim.step(1 / 40); }
   s.day = 0.8; stage.bakeSky(3, s.day);
-  root.querySelector('i').remove();
+  const plain = root.querySelector('i');
+  plain.hidden = true;
+  canvas.addEventListener('webglcontextlost', () => { canvas.hidden = true; plain.hidden = false; });      // a phone can take the graphics away. The way back stays
 
   let light = pageIsLight(), now = 0, last = 0, thin = 1, y0 = scrollY, puff = 0.4, running = false, tick = 0;
   const depth = () => { const d = document.scrollingElement || document.documentElement, m = d.scrollHeight - innerHeight; return m > 40 ? Math.min(1, Math.max(0, d.scrollTop / m)) : 0; };
@@ -110,7 +112,7 @@ function live(gl, sim, stage, pr, s) {
     sim.step(dt); paint();
   }
   if (calm) {
-    const still = () => { thin = want(); puff = 0; light = pageIsLight(); paint(); };
+    const still = () => { if (canvas.hidden) return; thin = want(); puff = 0; light = pageIsLight(); paint(); };
     still(); addEventListener('scroll', () => requestAnimationFrame(still), { passive: true });
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setTimeout(still, 400));
     return;
@@ -119,7 +121,6 @@ function live(gl, sim, stage, pr, s) {
   document.addEventListener('visibilitychange', go);
   for (const t of ['scroll', 'pointermove', 'keydown']) addEventListener(t, go, { passive: true, capture: true });
   link.addEventListener('pointerenter', () => { puff = 1.8; sim.poke(0.4, 0.5, 0.8, 0.3, { r: 0.14 }); });
-  canvas.addEventListener('webglcontextlost', () => { canvas.hidden = true; });
   go();
 }
 
