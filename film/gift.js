@@ -6,7 +6,7 @@
  */
 
 import { Film, calm, clamp, mix, ease, unwrap, VOICE } from './run.js';
-import { drawNote } from './wordmark.js';
+import { drawNote, pieces } from './wordmark.js';
 import { Drops, Crowd } from './layers.js';
 import { Bubble, discOf } from './bubble.js';
 import { Voice } from './sound.js';
@@ -23,8 +23,9 @@ function reveal(byKey) {
   if (read) return;
   read = true;
   pop.hidden = true; next.hidden = false; root.classList.add('read');
-  words.classList.toggle('long', note.length > 64);
-  words.replaceChildren(...(note || 'Nothing in it but sky.').split(' ').flatMap((w, i) => { const s = document.createElement('span'); s.textContent = w; s.style.setProperty('--i', i); return [s, ' ']; }));
+  const wide = note.replace(/[\u2e80-\ud7ff\uf900-\ufaff\uff00-\uff60]/g, '  ').length, all = pieces(note || 'Nothing in it but sky.');      // a Chinese letter is as wide as two
+  words.classList.toggle('long', wide > 64); words.classList.toggle('longer', wide > 130);
+  words.replaceChildren(...all.flatMap((w, i) => { const s = document.createElement('span'); s.textContent = w.trim(); s.style.setProperty('--i', i * Math.min(1, 34 / all.length)); return w[0] === ' ' ? [' ', s] : s; }));
   if (byKey) next.querySelector('a').focus({ preventScroll: true });
 }
 

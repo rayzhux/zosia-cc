@@ -73,8 +73,9 @@ export function program(gl, frag, vert = TRI) {
   return made;
 }
 
-/** Call then() once everything asked for so far has compiled, or fail() if this graphics driver would not have it. */
+/** Call then() once everything asked for so far has compiled, or fail() if this graphics driver would not have it or has gone away. */
 export function whenCompiled(gl, then, fail = () => {}) {
+  if (gl.isContextLost()) { fail(); return; }
   if (!gl.programs.every(p => p.ready)) { setTimeout(whenCompiled, 24, gl, then, fail); return; }
   try { gl.programs.forEach(p => p.u); then(); } catch (e) { console.error(e); fail(); }
 }

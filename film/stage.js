@@ -82,7 +82,7 @@ uniform sampler2D you;uniform float youOn;uniform vec2 reach;
 // You are in front of it and a little above, so the near side has you over the horizon and the far side, which turns
 // everything over, has you under it. d: where the mirror looks. a: how much of what it sees is you.
 vec4 you_(vec3 d){
-  vec2 p=(vec2(atan(d.x,d.z),asin(clamp(d.y,-1.,1.)))-vec2(0.,.60))/reach;
+  vec2 p=(vec2(atan(d.x+1e-9,d.z),asin(clamp(d.y,-1.,1.)))-vec2(0.,.60))/reach;
   float a=smoothstep(1.,.66,length(p*vec2(1.,1.04)))*youOn;
   vec3 c=textureLod(you,.5+.5*vec2(-p.x,p.y),0.).rgb;
   return vec4(c*(c*(c*.305306011+.682171111)+.012522878)*2.7,a);
