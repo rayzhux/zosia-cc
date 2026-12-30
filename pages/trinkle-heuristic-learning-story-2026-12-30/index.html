@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Four days of “just code”: what @Trinkle23897 set off on X</title>
+<meta name="description" content="What happened on X from 26 to 30 Dec 2026 around Jiayi Weng (@Trinkle23897) and Heuristic Learning (启发式学习): timeline, claims, replications, and the debate.">
+<meta name="x-category" content="research">
+<meta name="x-tags" content="x, heuristic-learning, jiayi-weng, ai, robotics">
+<meta name="x-created" content="2026-12-30">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230f0f0f'/><path d='M8 9l7 7-7 7M17 23h8' stroke='%23ff6e50' stroke-width='3' fill='none'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbfbf9; --surface:#f1f0ec; --border:#e2e0da; --border-bright:#8c8a85;
+  --text:#111111; --text-dim:#5a5853; --accent:#cc3418; --ok:#1d7443; --warn:#836000; --risk:#a01d48; --info:#1b6a94;
+  --code-bg:#f4f2ec; --accent-dim:rgba(204,52,24,.10);
+  --serif:"Instrument Serif","Noto Serif CJK SC","Songti SC","SimSun",serif;
+  --sans:"Instrument Sans","Noto Sans CJK SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:"JetBrains Mono","Noto Sans Mono CJK SC","PingFang SC","Microsoft YaHei",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0f0f0f; --surface:#1a1a19; --border:#2b2a28; --border-bright:#696763;
+    --text:#f2f0eb; --text-dim:#a4a19b; --accent:#ff6e50; --ok:#6cc492; --warn:#e3b94d; --risk:#f57fa2; --info:#6fb8dc;
+    --code-bg:#161615; --accent-dim:rgba(255,110,80,.14); }
+}
+*{box-sizing:border-box}
+html{font-size:17px;scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto} *{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:1rem;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--text);text-decoration:underline;text-decoration-color:var(--border-bright);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.wrap{max-width:72rem;margin:0 auto;padding:0 1.5rem}
+.top{border-bottom:1px solid var(--border);position:sticky;top:0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);z-index:20}
+.top .wrap{display:flex;gap:1.25rem;align-items:center;justify-content:space-between;min-height:3.2rem;flex-wrap:wrap}
+.brand{font-family:var(--mono);font-size:.78rem;letter-spacing:.06em;color:var(--text-dim);text-decoration:none}
+.nav{display:flex;gap:1.1rem;font-size:.86rem;flex-wrap:wrap}
+.nav a{text-decoration:none;color:var(--text-dim);padding:.2rem 0;border-bottom:2px solid transparent}
+.nav a[aria-current]{color:var(--text);border-bottom-color:var(--accent)}
+.nav a:hover{color:var(--text)}
+header.hero{padding:4.2rem 0 2.4rem}
+.kicker{font-family:var(--mono);font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);display:flex;align-items:center;gap:.7rem;margin:0 0 1.2rem}
+.kicker::before{content:"";width:2.2rem;height:2px;background:var(--accent)}
+h1{font-family:var(--serif);font-weight:400;font-size:clamp(2.5rem,6vw,4.6rem);line-height:1.02;letter-spacing:-.015em;margin:0 0 1.3rem;max-width:20ch}
+h1 em{font-style:italic;color:var(--accent)}
+.deck{font-size:1.18rem;line-height:1.55;color:var(--text-dim);max-width:62ch;margin:0}
+.deck strong{color:var(--text);font-weight:600}
+.meta{font-family:var(--mono);font-size:.76rem;color:var(--text-dim);margin-top:1.4rem}
+.layout{display:grid;grid-template-columns:13rem minmax(0,1fr);gap:3rem;align-items:start}
+aside.toc{position:sticky;top:4.4rem;font-size:.84rem;padding-top:.4rem}
+aside.toc ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--border)}
+aside.toc a{display:block;padding:.32rem 0 .32rem .9rem;color:var(--text-dim);text-decoration:none;border-left:2px solid transparent;margin-left:-1px}
+aside.toc a.on{color:var(--text);border-left-color:var(--accent)}
+main{min-width:0}
+section{padding:2.6rem 0;border-top:1px solid var(--border)}
+h2{font-family:var(--serif);font-weight:400;font-size:clamp(1.9rem,3.4vw,2.7rem);line-height:1.1;margin:0 0 1rem;letter-spacing:-.01em}
+h3{font-family:var(--sans);font-weight:600;font-size:1.08rem;margin:1.8rem 0 .5rem}
+p{max-width:66ch}
+.prose{max-width:66ch}
+.zh{font-family:var(--sans)}
+figure{margin:2rem 0}
+.frame{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:1.4rem;overflow-x:auto}
+figcaption{font-size:.9rem;color:var(--text-dim);margin-top:.7rem;max-width:80ch}
+figcaption b{font-family:var(--mono);font-weight:500;color:var(--text);font-size:.78rem;margin-right:.5rem;letter-spacing:.04em}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:.92rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:.62rem .7rem;border-bottom:1px solid var(--border);vertical-align:top}
+th{font-family:var(--mono);font-weight:500;font-size:.74rem;letter-spacing:.05em;text-transform:uppercase;color:var(--text-dim)}
+td.n,th.n{text-align:right;white-space:nowrap}
+code,pre{font-family:var(--mono)}
+code{font-size:.86em;background:var(--code-bg);padding:.05em .35em;border-radius:3px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:6px;padding:1rem 1.1rem;overflow-x:auto;font-size:.8rem;line-height:1.5;margin:1rem 0}
+pre code{background:none;padding:0;font-size:1em}
+blockquote{margin:1.2rem 0;padding:.2rem 0 .2rem 1.1rem;border-left:3px solid var(--accent);font-family:var(--serif);font-size:1.35rem;line-height:1.35;max-width:60ch}
+blockquote cite{display:block;font-family:var(--mono);font-style:normal;font-size:.74rem;color:var(--text-dim);margin-top:.5rem}
+.chip{display:inline-flex;align-items:center;gap:.35rem;font-family:var(--mono);font-size:.72rem;padding:.1rem .45rem;border:1px solid var(--border-bright);border-radius:3px;white-space:nowrap;color:var(--text)}
+.chip::before{content:"";width:.55rem;height:.55rem;display:inline-block;border:1.5px solid currentColor}
+.chip.claim::before{border-radius:50%}
+.chip.reported::before{border-radius:1px}
+.chip.checked{background:transparent}
+.chip.checked::before{background:var(--ok);border-color:var(--ok);border-radius:1px;transform:rotate(45deg);width:.45rem;height:.45rem}
+.chip.disputed::before{border-radius:0;border-style:dashed}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--border-bright);border-bottom:1px solid var(--border-bright);margin:2.2rem 0 0}
+.kpi{padding:1rem 1rem 1rem 0;border-right:1px solid var(--border)}
+.kpi:last-child{border-right:0}
+.kpi + .kpi{padding-left:1rem}
+.kpi .v{font-family:var(--serif);font-size:2.5rem;line-height:1;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:.82rem;color:var(--text-dim);margin-top:.35rem;line-height:1.35}
+.kpi.hot .v{color:var(--accent)}
+.note{font-size:.86rem;color:var(--text-dim)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:2rem}
+.two>*{min-width:0}
+details{border-top:1px solid var(--border);padding:.6rem 0}
+summary{cursor:pointer;font-weight:600}
+.pair{display:grid;grid-template-columns:1fr auto;gap:1.5rem;align-items:center;border:1px solid var(--border-bright);border-radius:6px;padding:1.4rem 1.6rem;margin:2rem 0}
+.pair .t{font-family:var(--serif);font-size:1.6rem;line-height:1.15}
+.btn{display:inline-block;font-family:var(--mono);font-size:.8rem;padding:.55rem .9rem;border:1px solid var(--text);border-radius:3px;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--text);color:var(--bg)}
+footer{border-top:1px solid var(--border);padding:2rem 0 4rem;font-size:.84rem;color:var(--text-dim)}
+svg text{font-family:var(--sans);fill:var(--text)}
+svg .lbl{font-family:var(--mono);font-size:12px;fill:var(--text-dim)}
+svg .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+@media (max-width: 900px){
+  .layout{grid-template-columns:1fr;gap:0}
+  aside.toc{position:static;margin-bottom:1rem}
+  aside.toc ol{display:flex;flex-wrap:wrap;gap:.2rem .9rem;border-left:0}
+  aside.toc a{padding:.2rem 0;border-left:0;border-bottom:2px solid transparent}
+  aside.toc a.on{border-bottom-color:var(--accent)}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi:nth-child(2){border-right:0}
+  .kpi:nth-child(3){padding-left:0;border-top:1px solid var(--border)}
+  .kpi:nth-child(4){border-top:1px solid var(--border)}
+  .two{grid-template-columns:1fr}
+  .pair{grid-template-columns:1fr}
+  header.hero{padding-top:2.6rem}
+}
+
+.frame svg{display:block}
+@media (max-width: 760px){
+  .frame svg{width:760px !important;max-width:none !important}
+  .frame{position:relative}
+  .frame::after{content:"swipe →";position:sticky;left:100%;float:right;font-family:var(--mono);font-size:.7rem;color:var(--text-dim)}
+}
+
+svg a, svg a text{text-decoration:none}
+svg a:hover text{fill:var(--accent)}
+</style>
+  <meta property="og:title" content="Four days of “just code”: what @Trinkle23897 set off on X">
+  <meta property="og:description" content="What happened on X from 26 to 30 Dec 2026 around Jiayi Weng (@Trinkle23897) and Heuristic Learning (启发式学习): timeline, claims, replications, and the debate.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://zosia.cc/pages/trinkle-heuristic-learning-story-2026-12-30">
+  <meta name="twitter:card" content="summary">
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <a class="brand" href="#top">@Trinkle23897 · 26–30 Dec 2026</a>
+  <nav class="nav" aria-label="Explainer pages">
+    <a href="/pages/trinkle-heuristic-learning-story-2026-12-30" aria-current="page">1 · What’s happening</a>
+    <a href="/pages/trinkle-heuristic-learning-explained-2026-12-30">2 · What 启发式学习 means</a>
+  </nav>
+</div></div>
+
+<div class="wrap" id="top">
+<header class="hero">
+  <p class="kicker">Page 1 of 2 · The story</p>
+  <h1>An OpenAI engineer bet that <em>code</em> can replace neural nets, and X spent four days testing it.</h1>
+  <p class="deck">Jiayi Weng (<a href="https://x.com/Trinkle23897">@Trinkle23897</a>, 翁家翌) published a blog post, <a href="https://trinkle23897.github.io/beating-neural-nets/">Beating Neural Nets with Code</a>, arguing for <strong>Heuristic Learning (启发式学习)</strong>: let a frontier coding agent iterate on plain program code until it solves a task, with no neural network and no gradient descent in the result. Between 26 and 30 December the idea moved from vision and Go benchmarks to robot demos, a crowd of replications, and a loud argument about generalization and sim-to-real.</p>
+  <p class="meta">Sources: all 136 posts by @Trinkle23897 from 26 Dec 12:31 to 30 Dec 13:16 Dubai time, the posts he replied to or quoted, his two blog posts, the code repo, and notable reactions. Engagement counts were read on 30 Dec around 14:00 Dubai.</p>
+
+  <div class="kpis" aria-label="Key figures">
+    <div class="kpi"><div class="v">136</div><div class="l">posts by him in the window: 1 original, 15 quotes, 120 replies</div></div>
+    <div class="kpi hot"><div class="v">1.17M</div><div class="l">views on the 365-byte pen-spinning post, his most-viewed</div></div>
+    <div class="kpi"><div class="v">992K</div><div class="l">views on the pinned blog announcement (4,162 likes, 310 quotes)</div></div>
+    <div class="kpi"><div class="v">9</div><div class="l">people he credited with solving the “solved JEPA” demos in code</div></div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="toc" aria-label="Contents"><ol>
+  <li><a href="#who">Who he is</a></li>
+  <li><a href="#timeline">Timeline</a></li>
+  <li><a href="#claims">The claims</a></li>
+  <li><a href="#jepa">The JEPA challenge</a></li>
+  <li><a href="#debate">The debate</a></li>
+  <li><a href="#reactions">Reactions</a></li>
+  <li><a href="#status">Where it stands</a></li>
+  <li><a href="#sources">Sources</a></li>
+</ol></aside>
+
+<main>
+
+<section id="who">
+  <h2>Who is talking, and why people listened</h2>
+  <div class="two">
+    <div>
+      <p>The account belongs to <strong>Jiayi Weng</strong>. His X bio reads: “MTS @openai, author of the entire post-training RL infra, core contributor of ChatGPT/GPT4/GPT4o etc. 30U30”. He had about 41.8K followers and only 161 posts in total when I checked, so this burst is unusual for him. His blog is signed “n+e”.</p>
+      <p>The idea is not new for him. On 7 May 2026 he published <a href="https://trinkle23897.github.io/learning-beyond-gradients/">Learning Beyond Gradients</a>, which named Heuristic Learning and treated it as a partner to neural nets. The December post reverses one sentence from May: back then he wrote that he could not imagine an agent writing pure Python, without a neural network, to solve ImageNet. “Six months later, 6.3 Astra wrote it.”</p>
+    </div>
+    <div>
+      <p>The coding agent behind every experiment is <strong>GPT-6.3 Astra</strong> (and 6.2 Astra for comparison), run at the “max” setting, mostly through Codex. Weng says the blog is his personal view and “unrelated to any specific company project”.</p>
+      <p>His headline bet, from the <a href="https://x.com/Trinkle23897/status/2136741783677829219">pinned post</a>:</p>
+      <blockquote>“My bet is that the first AGI will be a neural net. And it’ll write the first one that isn’t.”<cite>@Trinkle23897, 26 Dec 2026, 12:31 Dubai</cite></blockquote>
+    </div>
+  </div>
+</section>
+
+<section id="timeline">
+  <h2>Four days, three waves: benchmarks, tiny programs, robot hands</h2>
+  <figure>
+    <div class="frame" id="timeline-fig"></div>
+    <figcaption><b>Fig. 1</b> Timeline in Dubai time (UTC+4). Bars on the right count his posts per Dubai day, replies included. Hover or tap an event for the source.</figcaption>
+  </figure>
+  <div class="scroll"><table>
+    <thead><tr><th>When (Dubai)</th><th>Event</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td>7 May</td><td>Blog “Learning Beyond Gradients” defines Heuristic Learning. It says HL is “bounded by what code can express, especially in complex perception”.</td><td><a href="https://trinkle23897.github.io/learning-beyond-gradients/">blog</a></td></tr>
+      <tr><td>23 Dec, 16:35</td><td>Junhan Sun (@DavidSunok47) posts sim-to-real demos of an ~18M-parameter JEPA-based policy, “INTACT-zero”. This becomes the target of the later challenge.</td><td><a href="https://x.com/DavidSunok47/status/2135715950850867289">post</a></td></tr>
+      <tr><td>24 Dec</td><td>Blog “Beating Neural Nets with Code” goes up (dated 2026.12.24; repo created the same day).</td><td><a href="https://trinkle23897.github.io/beating-neural-nets/">blog</a></td></tr>
+      <tr><td>26 Dec, 12:31</td><td>He posts the blog on X and pins it. Replies start within the hour.</td><td><a href="https://x.com/Trinkle23897/status/2136741783677829219">post</a></td></tr>
+      <tr><td>27 Dec, 10:37</td><td>CIFAR-100 follow-up: pure Python with no imports, inspired by Dmitry Rybin’s minimal-code attempt. He admits an earlier version “is a slop” and publishes an update.</td><td><a href="https://x.com/Trinkle23897/status/2137075352849789240">post</a></td></tr>
+      <tr><td>27–28 Dec</td><td>Others post tiny programs: Miles Cranmer’s 154-byte MNIST classifier (95%), a 103-byte dexterous rotation controller, 562-byte speech-command recognition, a 487-byte 20-language detector, protein and “life sciences” compressions.</td><td><a href="https://x.com/MilesCranmer/status/2137236204248764563">Cranmer</a></td></tr>
+      <tr><td>28 Dec, 15:12</td><td>Unitree open-sources its Dex5-S pen-spinning environment.</td><td><a href="https://x.com/UnitreeRobotics/status/2137506962111955271">post</a></td></tr>
+      <tr><td>29 Dec, 09:57</td><td>He posts a 365-byte Python controller for the pen-spinning task. It becomes his biggest post of the week.</td><td><a href="https://x.com/Trinkle23897/status/2137789994047852852">post</a></td></tr>
+      <tr><td>29 Dec, 10:06</td><td>He claims the “solved JEPA” demos can be done with ~5 KB of code and invites others to try.</td><td><a href="https://x.com/Trinkle23897/status/2137792253796175998">post</a></td></tr>
+      <tr><td>29 Dec, 20:53</td><td>He quotes a real-robot test: “Heuristic Learning can pass sim2real test!!”</td><td><a href="https://x.com/Trinkle23897/status/2137962565955371132">post</a></td></tr>
+      <tr><td>30 Dec, 10:15 and 12:15</td><td>He credits six, then nine, people whose code solutions his Codex re-tested.</td><td><a href="https://x.com/Trinkle23897/status/2138156935421755597">six</a> · <a href="https://x.com/Trinkle23897/status/2138187184964256041">nine</a></td></tr>
+      <tr><td>30 Dec, 12:44</td><td>He quotes a satire of the whole episode with a laughing emoji.</td><td><a href="https://x.com/Trinkle23897/status/2138194488392839384">post</a></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="claims">
+  <h2>The headline numbers are his own measurements, and a few compare unlike tasks</h2>
+  <p>Everything below is reported by Weng in the blog or repo unless marked otherwise. I did not rerun any experiment. The code and recorded results are public in <a href="https://github.com/Trinkle23897/beating-neural-nets">github.com/Trinkle23897/beating-neural-nets</a>, which ships a <code>verify.py</code> and a Go replay script.</p>
+
+  <figure>
+    <div class="frame" id="bench-fig"></div>
+    <figcaption><b>Fig. 2</b> ImageNet-1K top-1 accuracy, as reported in the blog. The HL classifiers use Fisher vectors and ridge regression, with no neural net and no gradient descent. Both beat AlexNet; neither reaches ResNet-18.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="frame" id="go-fig"></div>
+    <figcaption><b>Fig. 3</b> 19×19 Go win rates against Pachi (500 playouts). The model playing move by move won 6 of 32 games (18.75%). The ~2,000-line C++ program it wrote, after 300 iterations and 36,000 self-play games, won 384 of 512 held-out games (75%).</figcaption>
+  </figure>
+
+  <div class="scroll"><table>
+    <thead><tr><th>Claim</th><th>Reported result</th><th>Status</th><th>Caveat</th></tr></thead>
+    <tbody>
+      <tr><td>ImageNet without a neural net beats AlexNet</td><td>66.0% vs 56.5% top-1 (ResNet-18: 69.8%)</td><td><span class="chip reported">reported</span></td><td>The post rounds the gap to “10 percentage points”; the blog’s figures differ by 9.5. Critics note Fisher vectors + a linear classifier was the 2012 runner-up approach, so this rediscovers classical vision.</td></tr>
+      <tr><td>The written Go program beats its teacher</td><td>75% vs 18.75% against Pachi</td><td><span class="chip reported">reported</span></td><td>A reader estimated the program’s strength at about amateur 5–6 kyu and saw it resign too early in many losses. Another suspects the model knew Pachi’s known weaknesses from pretraining.</td></tr>
+      <tr><td>Beating deep RL on Atari and MuJoCo</td><td>MuJoCo: 7 wins, 1 tie, 3 losses vs neural policies. Atari vs Agent57: 19 wins, 1 tie, 37 losses. Montezuma’s Revenge: 400 → 389,348 average.</td><td><span class="chip reported">reported</span></td><td>The section title says “Beating Deep RL”, but against Agent57 the heuristics lose more games than they win. The blog notes opening conditions differ across columns.</td></tr>
+      <tr><td>CIFAR-100 in small code</td><td>1.62 MB of code and rules: 72.07% test (ResNet-20: 69.06%). 758 B: 11.90%.</td><td><span class="chip disputed">disputed</span></td><td>An earlier version used kernel ridge regression with ~5M parameters; critics said that is not “just code”. He then posted a no-import version.</td></tr>
+      <tr><td>365-byte pen spinning</td><td>913 of 1,024 drops passed (89.2%). Pen 10% thicker: 84.9%, back to 90.1% after a 1.3 s code edit.</td><td><span class="chip disputed">disputed</span></td><td>The blog’s comparison, 89.2% vs 6.9% for Unitree’s network, is on his test, where the hand must catch a falling pen; Unitree trained its net to follow a demo with the pen already in hand. Critics call the controller open-loop: it switches among eight poses every 120 ms “without looking again”.</td></tr>
+      <tr><td>~5 KB solves the “solved JEPA” demos</td><td>Claimed &gt;99% on five tasks, no demo data</td><td><span class="chip claim">claim</span></td><td>The replications ran in MuJoCo simulations built by each author, not on the real robots INTACT-zero used.</td></tr>
+      <tr><td>Graphics: “maybe 100,000×” faster than PT/SPPM</td><td>His own estimate, hedged with “可能” (maybe)</td><td><span class="chip disputed">disputed</span></td><td>A reader replied that the repo’s algorithm was not 100,000× faster and that PT is an outdated baseline. He clarified he meant time to reach the same noise level.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Status key: <span class="chip reported">reported</span> author-reported, code released · <span class="chip disputed">disputed</span> author-reported but challenged on method or comparison · <span class="chip claim">claim</span> stated without his own released evaluation in the posts I read.</p>
+</section>
+
+<section id="jepa">
+  <h2>The JEPA challenge turned into a code-size contest overnight</h2>
+  <p>On 29 Dec at 10:06 Dubai, Weng quoted the INTACT-zero demo post and wrote that its four demos plus one perturbation demo could be done with “heuristic learning + astra 6.3 max”, in about 5 KB of code, at over 99% success, with no demo data. He said he did not want to grab credit and invited others to try. By the next morning he posted a scoreboard.</p>
+
+  <figure>
+    <div class="frame" id="jepa-fig"></div>
+    <figcaption><b>Fig. 4</b> Code size of each credited solution, as listed by Weng on 30 Dec. The dashed line marks his ~5 KB target. Results were “re-tested by my Codex” in a simulation it built from the public code and videos, by his account.</figcaption>
+  </figure>
+
+  <div class="scroll"><table>
+    <thead><tr><th>Author</th><th class="n">Size</th><th>Weng’s verdict</th><th>Notes from the author</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://x.com/cheng_zhenglin/status/2137841881212150237">@cheng_zhenglin</a></td><td class="n">999 B</td><td>Solved</td><td>Point-cloud clustering; normal 100%, perturbed 99.8%. About 3 hours of Astra Max.</td></tr>
+      <tr><td><a href="https://x.com/brianmuen/status/2137909978983747622">@brianmuen</a></td><td class="n">2,265 B</td><td>Solved</td><td>99.94% across all 5 tasks; camera images are the only input.</td></tr>
+      <tr><td><a href="https://x.com/Evan_THU/status/2137812814526099468">@Evan_THU</a></td><td class="n">3,517 B</td><td>Solved</td><td>Normal and perturbed both 100%; code on GitHub.</td></tr>
+      <tr><td><a href="https://x.com/zhao_vector/status/2137904726234841173">@zhao_vector</a></td><td class="n">4,335 B</td><td>Solved</td><td>24,980 of 25,000 trials; separate development and test seeds; randomized mass, friction and timing.</td></tr>
+      <tr><td><a href="https://x.com/ZenghaoTang/status/2137949095679443322">@ZenghaoTang</a></td><td class="n">4,868 B</td><td>Solved</td><td>998 of 1,000 held-out trials.</td></tr>
+      <tr><td><a href="https://x.com/GaoYipeng/status/2137851072702255502">@GaoYipeng</a></td><td class="n">4,918 B</td><td>Nearly solved</td><td>Earbuds task 96.67% normal, 96% perturbed in Weng’s test.</td></tr>
+      <tr><td><a href="https://x.com/lonietzzz/status/2137836300619370619">@lonietzzz</a></td><td class="n">4,948 B</td><td>Solved</td><td>Froze the code, then drew 6,000 fresh seeds; worst group 998/1,000.</td></tr>
+      <tr><td><a href="https://x.com/JiarenCai/status/2137975218140479567">@JiarenCai</a></td><td class="n">5,099 B</td><td>Nearly solved</td><td>Cube perturbation 0% because cube coordinates were hard-coded; released a web playground.</td></tr>
+      <tr><td><a href="https://x.com/jiufeng0924/status/2137948968050975193">@jiufeng0924</a></td><td class="n">6,287 B</td><td>Solved</td><td>996 of 1,000 held-out trials across 7 simulated tasks.</td></tr>
+    </tbody>
+  </table></div>
+  <p>He warned replicators to randomize seeds and split train and test sets, “不然codex会给你slop” (otherwise Codex will give you slop). One critic went through three of the entries and argued they are colour thresholds, lookup tables and compressed copies of earlier code, and that one benchmark’s upstream success rate was 43 of 128.</p>
+</section>
+
+<section id="debate">
+  <h2>The argument is about generalization, not about whether the demos run</h2>
+  <p>Most critics accept that the programs work in simulation. They question what that proves. Here are the objections that came up most, with his replies, in his words where possible.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Objection</th><th>Who raised it</th><th>His reply</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Open-loop control.</strong> The pen controller replays poses without feedback, so it is trajectory replay, “far from solving dexterous pen spinning”.</td><td><a href="https://x.com/ColinYu14116982/status/2137842139434262900">@ColinYu14116982</a>, <a href="https://x.com/0xRoice/status/2138120880677179759">@0xRoice</a></td><td>Calls it “用闭环的HL做出来的开环policy” (an open-loop policy produced by closed-loop HL). If conditions change, edit the code.</td></tr>
+      <tr><td><strong>Generalization.</strong> “你的泛化性怎么保证，真靠if else啊” (how do you guarantee generalization, really with if-else?)</td><td><a href="https://x.com/RanRan113080440/status/2137745203637391731">@RanRan113080440</a></td><td>“靠online learning秒级别直接改代码” (through online learning, changing the code within seconds).</td></tr>
+      <tr><td><strong>Real-world trial cost.</strong> Physical robots cannot fail thousands of times; a real kitchen would need a digital twin.</td><td><a href="https://x.com/Boatsure21/status/2138116440473641412">@Boatsure21</a>, <a href="https://x.com/0xRoice/status/2138120880677179759">@0xRoice</a></td><td>Short term: code a simulator and close the sim-to-real gap with small edits. Mid term: fewer shots as models improve. Long term: write the policy with no tuning.</td></tr>
+      <tr><td><strong>Data leakage and priors.</strong> LLMs may remember public datasets, or know Pachi’s weaknesses.</td><td><a href="https://x.com/ChatchanX/status/2137246878102429978">@ChatchanX</a>, <a href="https://x.com/allen_datumwell/status/2137445689684836830">@allen_datumwell</a></td><td>Proposes a clean test: an LLM trained only on pre-1999 text playing Go. Later says the pen task already tests it cleanly, since Astra predates Unitree’s release.</td></tr>
+      <tr><td><strong>Still depends on a neural net.</strong> HL rides on a stronger LLM, so it cannot replace neural nets.</td><td><a href="https://x.com/jerrywang0jzc/status/2137450875266486688">@jerrywang0jzc</a></td><td>Agrees the outer intelligence matters, and points to Go, where the written program beat the model that wrote it.</td></tr>
+      <tr><td><strong>Can code beat its writer?</strong> Maybe code cannot exceed the intelligence of the LLM that writes it.</td><td><a href="https://x.com/VexpaerW/status/2137965908874481713">@VexpaerW</a></td><td>Points to the Go result: 75% for the program vs about 18% for the LLM teacher.</td></tr>
+      <tr><td><strong>Not interpretable in practice.</strong> You cannot open the ridge-regression weights and fix one confused class.</td><td><a href="https://x.com/Magn1f1co/status/2136791039621140853">@Magn1f1co</a></td><td>Says that with tests you can iterate the code policy until it passes all CI tests.</td></tr>
+      <tr><td><strong>Hardware efficiency.</strong> Matrix multiplies on GPUs can be cheaper even when they do more arithmetic.</td><td><a href="https://x.com/sun_hanchi/status/2137386701274157483">@sun_hanchi</a></td><td>Asks why an “xpu” for sparse computation could not also be found by iteration.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>His sharper statements, which drove much of the heat</h3>
+  <ul class="prose">
+    <li><a href="https://x.com/Trinkle23897/status/2136944934909534375">27 Dec</a>: a corollary, he says, is that NN-based “rlaas/rsi/robotics/world model” startups are all 骗钱公司 (scam companies), because the same tasks can be done without NNs once models improve a few generations. He repeated this about embodied-AI companies on <a href="https://x.com/Trinkle23897/status/2137817056477360368">29 Dec</a> (551 likes).</li>
+    <li><a href="https://x.com/Trinkle23897/status/2137365248437018954">28 Dec</a>: asked whether this is the golden age of small models, he answered “是小模型的垃圾时代” (it is the garbage era of small models): whatever small models can do, code can do.</li>
+    <li><a href="https://x.com/Trinkle23897/status/2137271100925268023">27 Dec</a>: his reading of the bitter lesson is that human intelligence is expensive and limited, so methods that need humans cannot scale. “The method itself is not the bottleneck, the human is.”</li>
+    <li><a href="https://x.com/Trinkle23897/status/2137227349100028167">27 Dec</a>: asked when the first code-only LLM might arrive, “Less than 2 years”.</li>
+    <li><a href="https://x.com/Trinkle23897/status/2137941501565174249">29 Dec</a>: he says that before big posts he has Codex study popular posts, build a metric, and then he iterates his post to hill-climb that score. A small aside, but it is the same loop applied to writing.</li>
+  </ul>
+</section>
+
+<section id="reactions">
+  <h2>Reactions ran from “new school” jokes to real-robot tests</h2>
+  <div class="two">
+    <div>
+      <blockquote>“本欲上山踢馆，回过神来已是内门弟子。”<cite><a href="https://x.com/angel_flowstate/status/2138193515633160649">@angel_flowstate</a>, 30 Dec. Roughly: “Came up the mountain to challenge the school, and came to as an inner disciple.”</cite></blockquote>
+      <p>The satire lists his stock answers: generalization? change the code in seconds. No room to fail in the real world? write a simulator in seconds. Models can’t do it yet? wait two or three generations. It describes a robotics researcher who poked the pen mid-spin, doubled its mass, and finally broke it by changing friction, then had a coding agent write a closed-loop controller. I did not find that researcher’s own post.</p>
+    </div>
+    <div>
+      <ul>
+        <li><a href="https://x.com/dotey/status/2138054552997798119">宝玉 (@dotey)</a>, 920 likes: recommends following him, and summarizes HL as letting code keep evolving to solve problems that used to need neural nets.</li>
+        <li><a href="https://x.com/sharpricha65871/status/2137955092813005272">@sharpricha65871</a>: on a cheap real robot arm, 30 of 30 unattended round trips, no force sensors, no RL, “Just Python by Claude, tested in MuJoCo, fixed on the real arm.”</li>
+        <li><a href="https://x.com/kairuicarry/status/2138122533748765048">Kairui Hu</a>: says their “Code-Only-As-Policy” work follows HL and worked on real robots, but warns the demos live in a small playground.</li>
+        <li><a href="https://x.com/ericjang11/status/2138166382001008743">Eric Jang</a>: “this is like levent for robotics” (quoting the pen post, as reposted by others).</li>
+        <li><a href="https://x.com/yetone/status/2138168490163106272">yetone</a>: the people most needed in future may be “环境工程师” (environment engineers) who build environments where agents keep discovering the truth.</li>
+        <li><a href="https://x.com/dongxi_nlp/status/2138197238195036640">Dongxi NLP</a>: asks whether HL really leaves test-time scaling and RLVR behind, since search moves from the solution to the solver, and experience is written into code instead of weights.</li>
+        <li><a href="https://x.com/Hongyu_Lii/status/2137823978853187749">Hongyu Li</a>: posted satire “aimed at the recent hype”, with “serious credit” for the actual work.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="status">
+  <h2>Where it stands on 30 December</h2>
+  <p>The episode is still moving. As of 13:16 Dubai on 30 Dec, Weng was answering questions about which model his Codex uses and defending the approach against open-loop and sim-to-real critiques. What is established: a well-known RL engineer released code and logs for coding-agent-written programs that match or beat older neural baselines on several narrow benchmarks, and many people reproduced the robotics demos in simulation within a day.</p>
+  <p>What is not established: that these programs generalize to real, changing physical conditions without a human or agent in the loop; that the comparisons with Unitree’s and INTACT-zero’s learned policies are like-for-like; and that the method scales to open-ended tasks such as language or driving. His own answer to most of these is a forecast: if model intelligence keeps rising exponentially, the cost of this loop falls exponentially. That is a prediction, not a result.</p>
+
+  <div class="pair">
+    <div><div class="note">Page 2 of 2</div><div class="t">What 启发式学习 means in his sense: the loop, the examples, and how it differs from RL and code-as-policy.</div></div>
+    <a class="btn" href="/pages/trinkle-heuristic-learning-explained-2026-12-30">Read the explainer →</a>
+  </div>
+</section>
+
+<section id="sources">
+  <h2>Sources</h2>
+  <ul class="prose">
+    <li>Profile and timeline: <a href="https://x.com/Trinkle23897">x.com/Trinkle23897</a>, all posts from 26 Dec 12:31 to 30 Dec 13:16 Dubai, read through the X API.</li>
+    <li><a href="https://trinkle23897.github.io/beating-neural-nets/">Beating Neural Nets with Code</a> (24 Dec 2026, updated 28 Dec) and its <a href="https://github.com/Trinkle23897/beating-neural-nets">repository</a>.</li>
+    <li><a href="https://trinkle23897.github.io/learning-beyond-gradients/">Learning Beyond Gradients</a> (7 May 2026).</li>
+    <li><a href="https://roboparty.github.io/INTACT-Zero/">INTACT-zero project page</a> and <a href="https://x.com/UnitreeRobotics/status/2137506962111955271">Unitree’s pen-spinning release</a>.</li>
+    <li>Replies and quotes linked inline above. Four posts he replied to were unavailable (deleted or protected).</li>
+  </ul>
+  <p class="note">Gaps: I read the posts, not the videos. Quote posts were sampled by search rather than read exhaustively (the blog post has 310 quotes and the pen post 374). Replication numbers are as reported by their authors or by Weng’s re-test.</p>
+</section>
+
+</main>
+</div>
+<footer>Prepared 30 Dec 2026 for Raymond. Posts are quoted as data; translations of Chinese are mine.</footer>
+</div>
+
+<script>
+(function(){
+  var links=[].slice.call(document.querySelectorAll('aside.toc a'));
+  var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))}).filter(Boolean);
+  function spy(){var y=window.scrollY+120,cur=secs[0];secs.forEach(function(s){if(s.offsetTop<=y)cur=s});links.forEach(function(a){a.classList.toggle('on',cur&&a.getAttribute('href')==='#'+cur.id)})}
+  window.addEventListener('scroll',spy,{passive:true});spy();
+})();
+
+(function(){
+  var NS='http://www.w3.org/2000/svg';
+  function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e}
+  function fmt(n){return n.toLocaleString('en-US')}
+
+  // Fig 1 timeline
+  (function(){
+    var ev=[
+      ['26 Dec','12:31','Pins the blog post: “No neural nets. No gradient descent. Just code.”','https://x.com/Trinkle23897/status/2136741783677829219',1],
+      ['26–27 Dec','','Argues in replies: formalization, inductive bias, CIFAR-100 criticism','https://x.com/Trinkle23897/status/2136891123838976061',0],
+      ['27 Dec','10:37','CIFAR-100, pure Python without imports','https://x.com/Trinkle23897/status/2137075352849789240',0],
+      ['28 Dec','05:35','Amplifies community tiny programs: MNIST in 154 bytes, 103-byte controller','https://x.com/Trinkle23897/status/2137361777864372682',0],
+      ['28 Dec','20:02','Graphics claim: pure-code renderer, “maybe 100,000×” faster','https://x.com/Trinkle23897/status/2137579905693135005',0],
+      ['29 Dec','09:57','365-byte pen-spinning controller, 1.17M views','https://x.com/Trinkle23897/status/2137789994047852852',1],
+      ['29 Dec','10:06','Opens the “solved JEPA” challenge: ~5 KB, >99%, no demos','https://x.com/Trinkle23897/status/2137792253796175998',1],
+      ['29 Dec','21:22','Quotes a real-arm sim-to-real test (30/30)','https://x.com/Trinkle23897/status/2137962565955371132',0],
+      ['30 Dec','10:15','Credits six replicators','https://x.com/Trinkle23897/status/2138156935421755597',0],
+      ['30 Dec','12:15','Adds three more, including a 999-byte solution','https://x.com/Trinkle23897/status/2138187184964256041',0]
+    ];
+    var days=[['26 Dec',11],['27 Dec',30],['28 Dec',27],['29 Dec',35],['30 Dec',33]];
+    var W=960,rowH=46,top=30,H=top+ev.length*rowH+20;
+    var s=el('svg',{viewBox:'0 0 '+W+' '+H,width:'100%',role:'img','aria-label':'Timeline of the episode'});
+    var x0=150;
+    s.appendChild(el('line',{x1:x0,y1:top-10,x2:x0,y2:H-20,stroke:'var(--border-bright)','stroke-width':1}));
+    ev.forEach(function(e,i){
+      var y=top+i*rowH+10;
+      var a=el('a',{href:e[3],target:'_blank',rel:'noopener'});
+      a.appendChild(el('text',{x:x0-22,y:y+4,'text-anchor':'end','font-size':13,class:'num',fill:'var(--text-dim)'},e[0]+(e[1]?' '+e[1]:'')));
+      a.appendChild(el('circle',{cx:x0,cy:y,r:e[4]?7:4.5,fill:e[4]?'var(--accent)':'var(--bg)',stroke:e[4]?'var(--accent)':'var(--border-bright)','stroke-width':2}));
+      a.appendChild(el('text',{x:x0+20,y:y+5,'font-size':15,'font-weight':e[4]?600:400},e[2]));
+      s.appendChild(a);
+    });
+    // day bars on right
+    var bx=760,max=35;
+    s.appendChild(el('text',{x:bx,y:16,class:'lbl'},'HIS POSTS PER DAY'));
+    days.forEach(function(d,i){
+      var y=top+i*rowH+2, w=d[1]/max*120;
+      s.appendChild(el('rect',{x:bx,y:y,width:w,height:16,fill:i==0?'var(--accent)':'var(--border-bright)'}));
+      s.appendChild(el('text',{x:bx+w+6,y:y+13,'font-size':12,class:'num'},d[1]));
+      s.appendChild(el('text',{x:bx-8,y:y+13,'text-anchor':'end','font-size':12,fill:'var(--text-dim)'},d[0]));
+    });
+    document.getElementById('timeline-fig').appendChild(s);
+  })();
+
+  // Fig 2 ImageNet bars
+  (function(){
+    var rows=[['AlexNet',56.5,'nn'],['HL by 6.2 Astra',59.3,'hl'],['HL by 6.3 Astra',66.0,'hl'],['ResNet-18',69.8,'nn']];
+    var W=900,rh=52,top=40,H=top+rows.length*rh+30,x0=190,xmax=820,max=80;
+    var s=el('svg',{viewBox:'0 0 '+W+' '+H,width:'100%',role:'img','aria-label':'ImageNet top-1 accuracy'});
+    [0,20,40,60,80].forEach(function(v){var x=x0+v/max*(xmax-x0);s.appendChild(el('line',{x1:x,y1:top-10,x2:x,y2:H-30,stroke:'var(--border)'}));s.appendChild(el('text',{x:x,y:H-10,'text-anchor':'middle',class:'lbl'},v+'%'))});
+    rows.forEach(function(r,i){
+      var y=top+i*rh, w=r[1]/max*(xmax-x0), hl=r[2]=='hl';
+      s.appendChild(el('text',{x:x0-14,y:y+25,'text-anchor':'end','font-size':15},r[0]));
+      var rect=el('rect',{x:x0,y:y+6,width:w,height:28,fill:hl?'var(--accent)':'var(--surface)',stroke:hl?'var(--accent)':'var(--border-bright)','stroke-width':1.5});
+      if(!hl){rect.setAttribute('fill','var(--bg)')}
+      s.appendChild(rect);
+      s.appendChild(el('text',{x:x0+w+8,y:y+26,'font-size':14,class:'num'},r[1].toFixed(1)+'%'));
+    });
+    var lx=x0;s.appendChild(el('rect',{x:lx,y:6,width:14,height:14,fill:'var(--accent)'}));s.appendChild(el('text',{x:lx+20,y:18,'font-size':12},'Heuristic Learning (code)'));
+    s.appendChild(el('rect',{x:lx+190,y:6,width:14,height:14,fill:'var(--bg)',stroke:'var(--border-bright)'}));s.appendChild(el('text',{x:lx+210,y:18,'font-size':12},'Neural net'));
+    document.getElementById('bench-fig').appendChild(s);
+  })();
+
+  // Fig 3 Go
+  (function(){
+    var rows=[['6.3 Astra plays directly','6 of 32',18.75,0],['First program, before iteration','1 of 512',0.2,0],['Program written by 6.3 Astra','384 of 512',75,1]];
+    var W=900,rh=58,top=20,H=top+rows.length*rh+30,x0=270,xmax=800,max=100;
+    var s=el('svg',{viewBox:'0 0 '+W+' '+H,width:'100%',role:'img','aria-label':'Go win rates against Pachi'});
+    [0,25,50,75,100].forEach(function(v){var x=x0+v/max*(xmax-x0);s.appendChild(el('line',{x1:x,y1:top-6,x2:x,y2:H-28,stroke:'var(--border)'}));s.appendChild(el('text',{x:x,y:H-8,'text-anchor':'middle',class:'lbl'},v+'%'))});
+    rows.forEach(function(r,i){
+      var y=top+i*rh,w=Math.max(r[2]/max*(xmax-x0),2);
+      s.appendChild(el('text',{x:x0-14,y:y+22,'text-anchor':'end','font-size':15},r[0]));
+      s.appendChild(el('text',{x:x0-14,y:y+40,'text-anchor':'end','font-size':12,class:'num',fill:'var(--text-dim)'},r[1]+' games'));
+      s.appendChild(el('rect',{x:x0,y:y+8,width:w,height:30,fill:r[3]?'var(--accent)':'var(--bg)',stroke:r[3]?'var(--accent)':'var(--border-bright)','stroke-width':1.5}));
+      s.appendChild(el('text',{x:x0+w+8,y:y+29,'font-size':14,class:'num'},r[2]+'%'));
+    });
+    document.getElementById('go-fig').appendChild(s);
+  })();
+
+  // Fig 4 JEPA sizes
+  (function(){
+    var rows=[['@cheng_zhenglin',999,'solved'],['@brianmuen',2265,'solved'],['@Evan_THU',3517,'solved'],['@zhao_vector',4335,'solved'],['@ZenghaoTang',4868,'solved'],['@GaoYipeng',4918,'nearly'],['@lonietzzz',4948,'solved'],['@JiarenCai',5099,'nearly'],['@jiufeng0924',6287,'solved']];
+    var W=900,rh=40,top=34,H=top+rows.length*rh+34,x0=190,xmax=740,max=7000;
+    var s=el('svg',{viewBox:'0 0 '+W+' '+H,width:'100%',role:'img','aria-label':'Code size of JEPA challenge solutions'});
+    rows.forEach(function(r,i){
+      var y=top+i*rh,w=r[1]/max*(xmax-x0),ok=r[2]=='solved';
+      var a=el('a',{href:'https://x.com/'+r[0].slice(1),target:'_blank',rel:'noopener'});
+      a.appendChild(el('text',{x:x0-12,y:y+20,'text-anchor':'end','font-size':14},r[0]));
+      a.appendChild(el('rect',{x:x0,y:y+5,width:w,height:22,fill:ok?'var(--accent)':'var(--bg)',stroke:'var(--accent)','stroke-width':1.5,'stroke-dasharray':ok?'none':'4 3'}));
+      a.appendChild(el('text',{x:xmax+62,y:y+21,'text-anchor':'end','font-size':13,class:'num'},fmt(r[1])+' B'+(ok?'':' · nearly')));
+      s.appendChild(a);
+    });
+    var tx=x0+5000/max*(xmax-x0);
+    s.appendChild(el('line',{x1:tx,y1:top-8,x2:tx,y2:H-30,stroke:'var(--text)','stroke-width':1.5,'stroke-dasharray':'5 4'}));
+    s.appendChild(el('text',{x:tx-6,y:top-12,'text-anchor':'end','font-size':12,class:'lbl'},'~5 KB target'));
+    s.appendChild(el('text',{x:x0,y:H-8,'font-size':12,class:'lbl'},'Solid = solved · dashed outline = nearly solved (per Weng)'));
+    document.getElementById('jepa-fig').appendChild(s);
+  })();
+})();
+</script>
+</body>
+</html>

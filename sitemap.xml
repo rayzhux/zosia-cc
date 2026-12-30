@@ -2,13 +2,23 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://zosia.cc/</loc>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://zosia.cc/pages</loc>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://zosia.cc/pages/trinkle-heuristic-learning-explained-2026-12-30</loc>
+    <lastmod>2026-12-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://zosia.cc/pages/trinkle-heuristic-learning-story-2026-12-30</loc>
+    <lastmod>2026-12-30</lastmod>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://zosia.cc/pages/gcp-premium-tier-surge-relay-2026-12-11</loc>

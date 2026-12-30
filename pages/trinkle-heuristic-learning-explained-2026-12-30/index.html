@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>启发式学习, Heuristic Learning: a coding agent learns by editing code</title>
+<meta name="description" content="What Jiayi Weng means by 启发式学习 (Heuristic Learning): the loop, worked examples from Breakout to Go and pen spinning, how it differs from deep RL, code-as-policy and symbolic AI, and its limits.">
+<meta name="x-category" content="research">
+<meta name="x-tags" content="heuristic-learning, jiayi-weng, coding-agents, reinforcement-learning, ai">
+<meta name="x-created" content="2026-12-30">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230f0f0f'/><path d='M8 9l7 7-7 7M17 23h8' stroke='%23ff6e50' stroke-width='3' fill='none'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbfbf9; --surface:#f1f0ec; --border:#e2e0da; --border-bright:#8c8a85;
+  --text:#111111; --text-dim:#5a5853; --accent:#cc3418; --ok:#1d7443; --warn:#836000; --risk:#a01d48; --info:#1b6a94;
+  --code-bg:#f4f2ec; --accent-dim:rgba(204,52,24,.10);
+  --serif:"Instrument Serif","Noto Serif CJK SC","Songti SC","SimSun",serif;
+  --sans:"Instrument Sans","Noto Sans CJK SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:"JetBrains Mono","Noto Sans Mono CJK SC","PingFang SC","Microsoft YaHei",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0f0f0f; --surface:#1a1a19; --border:#2b2a28; --border-bright:#696763;
+    --text:#f2f0eb; --text-dim:#a4a19b; --accent:#ff6e50; --ok:#6cc492; --warn:#e3b94d; --risk:#f57fa2; --info:#6fb8dc;
+    --code-bg:#161615; --accent-dim:rgba(255,110,80,.14); }
+}
+*{box-sizing:border-box}
+html{font-size:17px;scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto} *{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:1rem;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--text);text-decoration:underline;text-decoration-color:var(--border-bright);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.wrap{max-width:72rem;margin:0 auto;padding:0 1.5rem}
+.top{border-bottom:1px solid var(--border);position:sticky;top:0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);z-index:20}
+.top .wrap{display:flex;gap:1.25rem;align-items:center;justify-content:space-between;min-height:3.2rem;flex-wrap:wrap}
+.brand{font-family:var(--mono);font-size:.78rem;letter-spacing:.06em;color:var(--text-dim);text-decoration:none}
+.nav{display:flex;gap:1.1rem;font-size:.86rem;flex-wrap:wrap}
+.nav a{text-decoration:none;color:var(--text-dim);padding:.2rem 0;border-bottom:2px solid transparent}
+.nav a[aria-current]{color:var(--text);border-bottom-color:var(--accent)}
+.nav a:hover{color:var(--text)}
+header.hero{padding:4.2rem 0 2.4rem}
+.kicker{font-family:var(--mono);font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);display:flex;align-items:center;gap:.7rem;margin:0 0 1.2rem}
+.kicker::before{content:"";width:2.2rem;height:2px;background:var(--accent)}
+h1{font-family:var(--serif);font-weight:400;font-size:clamp(2.5rem,6vw,4.6rem);line-height:1.02;letter-spacing:-.015em;margin:0 0 1.3rem;max-width:20ch}
+h1 em{font-style:italic;color:var(--accent)}
+.deck{font-size:1.18rem;line-height:1.55;color:var(--text-dim);max-width:62ch;margin:0}
+.deck strong{color:var(--text);font-weight:600}
+.meta{font-family:var(--mono);font-size:.76rem;color:var(--text-dim);margin-top:1.4rem}
+.layout{display:grid;grid-template-columns:13rem minmax(0,1fr);gap:3rem;align-items:start}
+aside.toc{position:sticky;top:4.4rem;font-size:.84rem;padding-top:.4rem}
+aside.toc ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--border)}
+aside.toc a{display:block;padding:.32rem 0 .32rem .9rem;color:var(--text-dim);text-decoration:none;border-left:2px solid transparent;margin-left:-1px}
+aside.toc a.on{color:var(--text);border-left-color:var(--accent)}
+main{min-width:0}
+section{padding:2.6rem 0;border-top:1px solid var(--border)}
+h2{font-family:var(--serif);font-weight:400;font-size:clamp(1.9rem,3.4vw,2.7rem);line-height:1.1;margin:0 0 1rem;letter-spacing:-.01em}
+h3{font-family:var(--sans);font-weight:600;font-size:1.08rem;margin:1.8rem 0 .5rem}
+p{max-width:66ch}
+.prose{max-width:66ch}
+.zh{font-family:var(--sans)}
+figure{margin:2rem 0}
+.frame{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:1.4rem;overflow-x:auto}
+figcaption{font-size:.9rem;color:var(--text-dim);margin-top:.7rem;max-width:80ch}
+figcaption b{font-family:var(--mono);font-weight:500;color:var(--text);font-size:.78rem;margin-right:.5rem;letter-spacing:.04em}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:.92rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:.62rem .7rem;border-bottom:1px solid var(--border);vertical-align:top}
+th{font-family:var(--mono);font-weight:500;font-size:.74rem;letter-spacing:.05em;text-transform:uppercase;color:var(--text-dim)}
+td.n,th.n{text-align:right;white-space:nowrap}
+code,pre{font-family:var(--mono)}
+code{font-size:.86em;background:var(--code-bg);padding:.05em .35em;border-radius:3px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:6px;padding:1rem 1.1rem;overflow-x:auto;font-size:.8rem;line-height:1.5;margin:1rem 0}
+pre code{background:none;padding:0;font-size:1em}
+blockquote{margin:1.2rem 0;padding:.2rem 0 .2rem 1.1rem;border-left:3px solid var(--accent);font-family:var(--serif);font-size:1.35rem;line-height:1.35;max-width:60ch}
+blockquote cite{display:block;font-family:var(--mono);font-style:normal;font-size:.74rem;color:var(--text-dim);margin-top:.5rem}
+.chip{display:inline-flex;align-items:center;gap:.35rem;font-family:var(--mono);font-size:.72rem;padding:.1rem .45rem;border:1px solid var(--border-bright);border-radius:3px;white-space:nowrap;color:var(--text)}
+.chip::before{content:"";width:.55rem;height:.55rem;display:inline-block;border:1.5px solid currentColor}
+.chip.claim::before{border-radius:50%}
+.chip.reported::before{border-radius:1px}
+.chip.checked{background:transparent}
+.chip.checked::before{background:var(--ok);border-color:var(--ok);border-radius:1px;transform:rotate(45deg);width:.45rem;height:.45rem}
+.chip.disputed::before{border-radius:0;border-style:dashed}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--border-bright);border-bottom:1px solid var(--border-bright);margin:2.2rem 0 0}
+.kpi{padding:1rem 1rem 1rem 0;border-right:1px solid var(--border)}
+.kpi:last-child{border-right:0}
+.kpi + .kpi{padding-left:1rem}
+.kpi .v{font-family:var(--serif);font-size:2.5rem;line-height:1;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:.82rem;color:var(--text-dim);margin-top:.35rem;line-height:1.35}
+.kpi.hot .v{color:var(--accent)}
+.note{font-size:.86rem;color:var(--text-dim)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:2rem}
+.two>*{min-width:0}
+details{border-top:1px solid var(--border);padding:.6rem 0}
+summary{cursor:pointer;font-weight:600}
+.pair{display:grid;grid-template-columns:1fr auto;gap:1.5rem;align-items:center;border:1px solid var(--border-bright);border-radius:6px;padding:1.4rem 1.6rem;margin:2rem 0}
+.pair .t{font-family:var(--serif);font-size:1.6rem;line-height:1.15}
+.btn{display:inline-block;font-family:var(--mono);font-size:.8rem;padding:.55rem .9rem;border:1px solid var(--text);border-radius:3px;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--text);color:var(--bg)}
+footer{border-top:1px solid var(--border);padding:2rem 0 4rem;font-size:.84rem;color:var(--text-dim)}
+svg text{font-family:var(--sans);fill:var(--text)}
+svg .lbl{font-family:var(--mono);font-size:12px;fill:var(--text-dim)}
+svg .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+@media (max-width: 900px){
+  .layout{grid-template-columns:1fr;gap:0}
+  aside.toc{position:static;margin-bottom:1rem}
+  aside.toc ol{display:flex;flex-wrap:wrap;gap:.2rem .9rem;border-left:0}
+  aside.toc a{padding:.2rem 0;border-left:0;border-bottom:2px solid transparent}
+  aside.toc a.on{border-bottom-color:var(--accent)}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi:nth-child(2){border-right:0}
+  .kpi:nth-child(3){padding-left:0;border-top:1px solid var(--border)}
+  .kpi:nth-child(4){border-top:1px solid var(--border)}
+  .two{grid-template-columns:1fr}
+  .pair{grid-template-columns:1fr}
+  header.hero{padding-top:2.6rem}
+}
+
+.frame svg{display:block}
+@media (max-width: 760px){
+  .frame svg{width:760px !important;max-width:none !important}
+  .frame{position:relative}
+  .frame::after{content:"swipe →";position:sticky;left:100%;float:right;font-family:var(--mono);font-size:.7rem;color:var(--text-dim)}
+}
+
+svg a, svg a text{text-decoration:none}
+svg a:hover text{fill:var(--accent)}
+
+.loop-controls{display:flex;gap:.5rem;flex-wrap:wrap;margin:0 0 1rem}
+.loop-controls button{font-family:var(--mono);font-size:.78rem;padding:.4rem .7rem;border:1px solid var(--border-bright);background:var(--bg);color:var(--text);border-radius:3px;cursor:pointer}
+.loop-controls button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-dim)}
+.stepnote{min-height:4.2rem;border-left:3px solid var(--accent);padding:.2rem 0 .2rem 1rem;margin-top:1rem}
+.stepnote .h{font-weight:600}
+.cmp td:first-child{font-weight:600}
+</style>
+  <meta property="og:title" content="启发式学习, Heuristic Learning: a coding agent learns by editing code">
+  <meta property="og:description" content="What Jiayi Weng means by 启发式学习 (Heuristic Learning): the loop, worked examples from Breakout to Go and pen spinning, how it differs from deep RL, code-as-policy and symbolic AI, and its limits.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://zosia.cc/pages/trinkle-heuristic-learning-explained-2026-12-30">
+  <meta name="twitter:card" content="summary">
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <a class="brand" href="#top">Heuristic Learning · 启发式学习</a>
+  <nav class="nav" aria-label="Explainer pages">
+    <a href="/pages/trinkle-heuristic-learning-story-2026-12-30">1 · What’s happening</a>
+    <a href="/pages/trinkle-heuristic-learning-explained-2026-12-30" aria-current="page">2 · What 启发式学习 means</a>
+  </nav>
+</div></div>
+
+<div class="wrap" id="top">
+<header class="hero">
+  <p class="kicker">Page 2 of 2 · The concept</p>
+  <h1>启发式学习 is gradient descent where the thing being updated is <em>source code</em>, and the optimizer is a coding agent.</h1>
+  <p class="deck">In Jiayi Weng’s definition, Heuristic Learning (HL) keeps the familiar loop of <strong>run, get feedback, update</strong>. The difference is what gets updated. Deep RL nudges neural-network weights with backpropagation. HL has a coding agent read the feedback and edit the policy’s code directly. The trained artifact is a program that runs with no neural net and no tokens.</p>
+  <p class="meta">Based on his definitions in <a href="https://trinkle23897.github.io/learning-beyond-gradients/#en-section-2">Learning Beyond Gradients</a> (May 2026) and <a href="https://trinkle23897.github.io/beating-neural-nets/#en-hl">Beating Neural Nets with Code</a> (Dec 2026), plus his replies on X from 26 to 30 Dec.</p>
+</header>
+
+<div class="layout">
+<aside class="toc" aria-label="Contents"><ol>
+  <li><a href="#definition">Definition</a></li>
+  <li><a href="#the-loop">The loop</a></li>
+  <li><a href="#examples">Examples</a></li>
+  <li><a href="#why">Why now</a></li>
+  <li><a href="#differs">How it differs</a></li>
+  <li><a href="#agi">Heuristic AGI</a></li>
+  <li><a href="#limits">Limits</a></li>
+  <li><a href="#sources">Sources</a></li>
+</ol></aside>
+
+<main>
+
+<section id="definition">
+  <h2>His definition, in four sentences</h2>
+  <p>From <a href="https://trinkle23897.github.io/learning-beyond-gradients/#en-section-2">Learning Beyond Gradients</a>:</p>
+  <ul class="prose">
+    <li>“HL is built out of program code.”</li>
+    <li>Like deep RL, it loops over state, action, feedback and update; unlike it, “the object being updated is software structure rather than neural-network parameters.”</li>
+    <li>Feedback “is consumed by a coding agent, and can come from environment reward, test cases, logs, videos, replays, or human feedback.”</li>
+    <li>“Its updates do not use backpropagation. The coding agent directly edits policies, state detectors, tests, configuration, or memory.”</li>
+  </ul>
+  <p>He separates the process from the product. HL is the learning process. The thing it maintains over time is a <strong>Heuristic System (HS)</strong>: not just one <code>policy.py</code>, but the policy plus state representation, feedback channels, experiment records, replays or tests, memory, and the agent-run update mechanism.</p>
+  <p>In December he put it more loosely: “With gradient descent, each update changes the weights of a neural network. With HL, the feedback can come from any form of intelligence. Each update changes the policy’s code directly.” Asked in Chinese what to call the core activity, he answered <a href="https://x.com/Trinkle23897/status/2137386715816108516">“对规则的反推与建模”</a>, roughly “inferring and modeling the rules”.</p>
+  <p class="note">Note on the word: in machine learning, “heuristic” usually means a hand-written rule of thumb. Here it names the learned program itself, and “learning” is the iteration that improves it.</p>
+</section>
+
+<section id="the-loop">
+  <h2>One loop, two kinds of memory</h2>
+  <figure>
+    <div class="frame">
+      <div class="loop-controls" role="group" aria-label="Loop step">
+        <button data-step="0" aria-pressed="true">1 · Run</button>
+        <button data-step="1" aria-pressed="false">2 · Feedback</button>
+        <button data-step="2" aria-pressed="false">3 · Read</button>
+        <button data-step="3" aria-pressed="false">4 · Edit code</button>
+        <button data-step="4" aria-pressed="false">5 · Keep or revert</button>
+        <button id="play" aria-pressed="false">▶ Play</button>
+      </div>
+      <svg id="loop" viewBox="0 0 960 470" width="100%" role="img" aria-label="Heuristic Learning loop compared with deep reinforcement learning"></svg>
+      <div class="stepnote" id="stepnote" aria-live="polite"></div>
+    </div>
+    <figcaption><b>Fig. 1</b> Top lane: Heuristic Learning. Bottom lane: deep RL, drawn in grey for comparison. The accent marks the active step. In HL the expensive intelligence sits outside the deployed program; at runtime only the code runs.</figcaption>
+  </figure>
+
+  <div class="scroll"><table class="cmp">
+    <thead><tr><th>Axis</th><th>Deep RL</th><th>Heuristic Learning</th></tr></thead>
+    <tbody>
+      <tr><td>Policy</td><td>Neural network parameters</td><td>Code: rules, state machines, controllers, MPC, macro-actions</td></tr>
+      <tr><td>State</td><td>Usually explicit observations</td><td>Explicit variables, detectors, caches, readable representations</td></tr>
+      <tr><td>Action</td><td>Neural network forward pass</td><td>Executing code logic</td></tr>
+      <tr><td>Feedback</td><td>Mainly fixed reward</td><td>Anything in the agent’s context: tests, environment feedback, logs, replays</td></tr>
+      <tr><td>Update</td><td>Gradient update of weights</td><td>Direct code edits by a coding agent</td></tr>
+      <tr><td>Memory</td><td>Replay buffer (off-policy) or none</td><td>Trials, summaries, failure reasons, replays, version diffs</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Table adapted from his comparison in Learning Beyond Gradients, section 2.</p>
+</section>
+
+<section id="examples">
+  <h2>Four examples show what “learning” looks like when the weights are lines of code</h2>
+
+  <h3>Breakout: the textbook case</h3>
+  <p>His teaching example: write a program to play Breakout. Start by having the paddle chase the ball. After a few games you notice the ball is about to bounce off a wall, so you compute where it will land and wait there. “The way you decide where to move the paddle is your policy. That whole process is Heuristic Learning.” In May, a Codex-written Breakout policy went 387 → 507 → 839 → 864, the theoretical maximum, and had grown action probes, detectors, landing prediction, stuck-loop detection, regression tests and replays.</p>
+
+  <h3>ImageNet: classical vision, rediscovered by an agent</h3>
+  <p>Asked to start from scratch with no neural nets, pretrained features or gradient descent, both 6.2 and 6.3 Astra chose <strong>Fisher vectors</strong> for features and <strong>ridge regression</strong> for classification. Ridge regression has a closed-form solution, so no gradient descent is needed:</p>
+  <pre><code># X holds features, Y labels
+# D sets the penalty
+W = solve(X.T @ X + D, X.T @ Y)
+scores = x @ W  # new photo x</code></pre>
+  <p>The 6.3 version reached 66.0% top-1, against AlexNet’s 56.5% and ResNet-18’s 69.8%. It adds a second-look heuristic: for each of the top 25 candidates, it checks the scores of 512 related classes to tell a real hit from a past false alarm. For “Persian cat”, the most related classes included Angora rabbit, Pomeranian and Pekingese. As one reply put it, “No person would ever write that rule.” Critics answered that this is classical computer vision from before deep learning; Weng agreed in part: <a href="https://x.com/Trinkle23897/status/2137058742701281636">“My main motivation is to rediscover old ml findings and tell people they are still powerful with the most advanced coding agent.”</a></p>
+
+  <h3>Go: the student beats the teacher</h3>
+  <p>This is his key evidence that the product can exceed the producer. 6.3 Astra played 19×19 Go itself and won 6 of 32 games against Pachi. Then it wrote a program that keeps MCTS and self-play but replaces the neural net with tables of local patterns and decision trees. The program learns from its own games: if search keeps finding that a move it scored low is actually good, it raises that move’s stored score, so “the move it had to think so hard to find last time is now the first one it considers.” After each round the agent sees only three win rates, edits the code, and decides which version to keep. After 300 iterations the program won 75% of 512 held-out games against Pachi, and needs no tokens to play.</p>
+
+  <h3>Pen spinning: small code, then online repair</h3>
+  <p>The 365-byte controller stores eight poses of 22 joints each, packed into a string. It picks a starting point in the loop from the pen’s height and orientation at release, then switches poses every 120 ms without looking again.</p>
+  <pre><code>play=lambda e:([],[[
+    ((ord(c)+26)%226-127)*.014 for c in (
+        'Æ«x¤sUɡų|Ŧ®kbLYrZ2S&lt;ûS&gt;9:.=^QU78nŬng%UJYC&lt;7/'
+        ...
+    )[int((
+        ((e[3]+1j*e[4])**1e-6).imag*-15278875
+        -139.94*e[2]+18.299+i
+    )%48/6)::8]
+] for i in range(48)])</code></pre>
+  <p>It passed 913 of 1,024 drops (89.2%). With a pen 10% thicker it passed 84.9%. The script then read eight seconds of simulated motion, computed new joint angles and rewrote the code in 1.3 seconds, bringing it to 90.1%, with no practice drops on the thicker pen. That repair step is what he means by online learning: <a href="https://x.com/Trinkle23897/status/2137745694891074026">“靠online learning秒级别直接改代码”</a>.</p>
+
+  <figure>
+    <div class="frame" id="size-fig"></div>
+    <figcaption><b>Fig. 2</b> CIFAR-100 test accuracy against program size for his no-import HL classifiers (log scale), with ResNet-20 as a reference line. Size and accuracy rise together, and he suggests the model’s ability bounds how small the code can get.</figcaption>
+  </figure>
+</section>
+
+<section id="why">
+  <h2>His case: neural nets were a workaround for scarce human intelligence</h2>
+  <div class="two">
+    <div>
+      <p>“I sometimes think neural networks are a workaround for the scarcity of human intelligence.” Asking a person whether a photo has a cat takes a second; asking them to write a program that answers it could take a lifetime. Neural nets use human judgment economically: label data, pick an architecture, let gradient descent fit the rest.</p>
+      <p>His thought experiment is a parallel universe with unlimited human intelligence, where a million people could each spend a lifetime writing that program from different angles. “The first is how we train neural nets. The second is HL.” Coding agents, he argues, are a cheap approximation of that universe.</p>
+    </div>
+    <div>
+      <p>On why heuristics lost before: their ancestors are expert systems, and “the problem was not that heuristics were useless. The problem was that humans could not afford to keep maintaining them.” Coding agents change the maintenance curve.</p>
+      <p>He also treats code, prompts, skills and weights as different stores for the same thing, rules: “neural net是离散搜索空间内的rules被强行压缩到预先规定的inductive bias里面，code是rules可以受控压缩” (<a href="https://x.com/Trinkle23897/status/2136891123838976061">26 Dec</a>). In English: a neural net forces rules into a preset inductive bias; code lets you control the compression.</p>
+    </div>
+  </div>
+</section>
+
+<section id="differs">
+  <h2>Close relatives, and where he draws the line</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Approach</th><th>What it is</th><th>How HL differs, in his framing</th></tr></thead>
+    <tbody>
+      <tr><td>Deep RL</td><td>Train a neural policy from reward with gradients.</td><td>Same loop, different substrate: code edits instead of weight updates; feedback can be tests, logs or video.</td></tr>
+      <tr><td>Code as Policies / LLM-written controllers</td><td>An LLM writes robot code, often once, from a prompt.</td><td>HL stresses iteration against feedback over many rounds, plus tests and memory. A reader asked exactly this difference (<a href="https://x.com/leo_chenghui/status/2137470546904498525">link</a>); I did not find his answer.</td></tr>
+      <tr><td>Program synthesis / symbolic regression</td><td>Search for a program or formula that fits data.</td><td>Overlaps heavily. HL is broader about feedback (videos, replays, human notes) and about maintaining a whole system over time. Miles Cranmer’s 154-byte MNIST classifier was “Found with Astra + PySR”.</td></tr>
+      <tr><td>Expert systems</td><td>Human-written rule bases.</td><td>Same artifact, different maintainer. He says humans could not maintain them at scale; agents can.</td></tr>
+      <tr><td>Distillation</td><td>Train a smaller model to copy a larger one.</td><td>The Go program beat the model that wrote it, so he treats it as more than copying. Critics call it distillation of the model’s knowledge anyway.</td></tr>
+      <tr><td>Test-time scaling / RLVR</td><td>Spend more compute searching for answers, or train on verifiable rewards.</td><td>A commentator’s reading: search moves from the solution to the solver, and experience is stored in code rather than weights (<a href="https://x.com/dongxi_nlp/status/2138197238195036640">Dongxi NLP</a>).</td></tr>
+      <tr><td>Neural architecture search</td><td>Search network designs.</td><td>He imagines architectures accumulating so many rules that they work at random initialization, which he calls building “one enormous Heuristic AGI by hand”.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="agi">
+  <h2>Heuristic AGI: the extrapolation, not a result</h2>
+  <p>He defines <strong>Heuristic AGI</strong> as an AGI built as “an enormous expert system from scratch”, without a single neural network. His route: the first AGI will be a neural net, and it will use HL to build the first one that isn’t. Reasons he gives:</p>
+  <ul class="prose">
+    <li><strong>Iteration speed.</strong> Testing a neural-net research idea can need data collection and retraining; with code, “look at the code that handles the problem, fix the part that’s wrong, and run a regression test”, sometimes in seconds.</li>
+    <li><strong>Continual learning.</strong> Change only the behavior you want to fix, and use tests to check the rest still works, which he says avoids catastrophic forgetting.</li>
+    <li><strong>Alignment.</strong> If behavior is formalized in code, you can explain actions and check rules.</li>
+    <li><strong>Expressiveness.</strong> <a href="https://x.com/Trinkle23897/status/2137414205179576610">“我个人认为nn是近似完备的，code是完备的”</a>: he considers neural nets approximately complete in expressive power, and code complete. Anything with complete expressive power can, he argues, be pushed by trial and error up to that limit.</li>
+    <li><strong>Cost curve.</strong> If frontier intelligence rises exponentially, the cost of HL falls exponentially.</li>
+  </ul>
+  <p>For robots, he pictures a “cache for intelligence”: a robot sees uneven stairs, writes and tests a policy in simulation while walking over, and reuses it next time. In May he proposed combining HL with neural nets; in December he asks why you would train a net to approximate code that already works.</p>
+</section>
+
+<section id="limits">
+  <h2>The limits: feedback, overfitting, maintenance, and the outer model</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Limit</th><th>Detail</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td>Needs checkable feedback</td><td>The loop needs a score, tests or a simulator. Where the spec and tests are themselves written by the agent, they can drift toward whatever the code already passes.</td><td><a href="https://x.com/junkim_100/status/2137332092912730530">@junkim_100</a></td></tr>
+      <tr><td>Overfitting to seeds</td><td>He warns replicators that code can overfit specific seeds, “别像deep rl那样对着training set来overfit”. In May he listed simplification, regression checks and multi-seed evaluation as the remedy.</td><td><a href="https://x.com/Trinkle23897/status/2137818220208046514">his reply</a></td></tr>
+      <tr><td>Coupling complexity</td><td>A system that only grows and never compresses becomes “a big ball of mud”. Montezuma’s Revenge in May reached only 400 with an 86-step open-loop macro sequence; “Plain if else cannot solve everything.”</td><td>LBG sections 4–5</td></tr>
+      <tr><td>Real-world trials</td><td>Physical robots cannot fail cheaply. His answer is simulators plus small edits, which pushes the problem onto simulator fidelity.</td><td><a href="https://x.com/Trinkle23897/status/2138144088734216580">his reply</a></td></tr>
+      <tr><td>Depends on the outer model</td><td>Every result uses a frontier coding agent. Whether the written program can exceed that model is shown only in Go so far.</td><td><a href="https://x.com/jerrywang0jzc/status/2137450875266486688">@jerrywang0jzc</a></td></tr>
+      <tr><td>Open-ended perception and language</td><td>In May he called HL “bounded by what code can express, especially in complex perception and long-horizon generalization”. In December he says he had mistaken limits of the agents for limits of code, but his ImageNet classifier still trails ResNet-18, and he says complex tasks like RLHF “应该是最后才能解决的” (will be solved last).</td><td><a href="https://x.com/Trinkle23897/status/2137369446272647454">his reply</a></td></tr>
+      <tr><td>Runtime adaptivity</td><td>A fixed program does not adapt unless something edits it. Critics call the pen controller open-loop; his answer moves adaptation to the outer loop.</td><td><a href="https://x.com/ColinYu14116982/status/2137842139434262900">@ColinYu14116982</a></td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="pair">
+    <div><div class="note">Page 1 of 2</div><div class="t">Back to the story: the timeline, the claims, the JEPA challenge and the debate.</div></div>
+    <a class="btn" href="/pages/trinkle-heuristic-learning-story-2026-12-30">← What’s happening</a>
+  </div>
+</section>
+
+<section id="sources">
+  <h2>Sources</h2>
+  <ul class="prose">
+    <li><a href="https://trinkle23897.github.io/learning-beyond-gradients/">Learning Beyond Gradients</a> (7 May 2026): definition, comparison table, continual learning, complexity, limits.</li>
+    <li><a href="https://trinkle23897.github.io/beating-neural-nets/">Beating Neural Nets with Code</a> (24 Dec 2026): Breakout framing, ImageNet, Go, CIFAR-100, pen spinning, Heuristic AGI, RSI.</li>
+    <li><a href="https://github.com/Trinkle23897/beating-neural-nets">Code and recorded results</a>.</li>
+    <li>His X replies, linked inline. All 136 of his posts from 26 to 30 Dec 2026 were read.</li>
+  </ul>
+</section>
+
+</main>
+</div>
+<footer>Prepared 30 Dec 2026 for Raymond. Translations of Chinese are mine.</footer>
+</div>
+
+<script>
+(function(){
+  var links=[].slice.call(document.querySelectorAll('aside.toc a'));
+  var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))}).filter(Boolean);
+  function spy(){var y=window.scrollY+120,cur=secs[0];secs.forEach(function(s){if(s.offsetTop<=y)cur=s});links.forEach(function(a){a.classList.toggle('on',cur&&a.getAttribute('href')==='#'+cur.id)})}
+  window.addEventListener('scroll',spy,{passive:true});spy();
+})();
+
+(function(){
+  var NS='http://www.w3.org/2000/svg';
+  function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e}
+  var s=document.getElementById('loop');
+  var defs=el('defs');
+  var m=el('marker',{id:'arr',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'});
+  m.appendChild(el('path',{d:'M0 0L10 5L0 10z',fill:'var(--text-dim)'}));defs.appendChild(m);
+  var m2=el('marker',{id:'arrA',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'});
+  m2.appendChild(el('path',{d:'M0 0L10 5L0 10z',fill:'var(--accent)'}));defs.appendChild(m2);
+  s.appendChild(defs);
+
+  // nodes: [x,y,w,h,title,sub]
+  var nodes=[
+    [30,70,170,74,'Task + feedback','simulator, tests, scores'],
+    [280,70,170,74,'Coding agent','reads failures, logs, video'],
+    [530,70,180,74,'Policy as code','rules, tables, controllers'],
+    [790,70,150,74,'Deployed program','no NN, no tokens'],
+    [530,330,180,70,'Neural policy','weights'],
+    [280,330,170,70,'Gradient update','backprop on reward']
+  ];
+  var groups=[];
+  s.appendChild(el('text',{x:30,y:40,class:'lbl'},'HEURISTIC LEARNING · 启发式学习'));
+  s.appendChild(el('text',{x:30,y:310,class:'lbl'},'DEEP RL, FOR COMPARISON'));
+  nodes.forEach(function(n,i){
+    var g=el('g',{'data-node':i});
+    var r=el('rect',{x:n[0],y:n[1],width:n[2],height:n[3],rx:6,fill:i>=4?'none':'var(--bg)',stroke:i>=4?'var(--border)':'var(--border-bright)','stroke-width':1.5});
+    if(i>=4) r.setAttribute('stroke-dasharray','4 3');
+    g.appendChild(r);
+    g.appendChild(el('text',{x:n[0]+14,y:n[1]+31,'font-size':16,'font-weight':600,fill:i>=4?'var(--text-dim)':'var(--text)'},n[4]));
+    g.appendChild(el('text',{x:n[0]+14,y:n[1]+53,'font-size':12.5,fill:'var(--text-dim)'},n[5]));
+    s.appendChild(g);groups.push({g:g,r:r});
+  });
+  function edge(d,label,lx,ly,grey){
+    var p=el('path',{d:d,fill:'none',stroke:grey?'var(--border-bright)':'var(--text-dim)','stroke-width':1.75,'marker-end':grey?'url(#arr)':'url(#arr)'});
+    if(grey)p.setAttribute('stroke-dasharray','4 3');
+    s.appendChild(p);
+    if(label)s.appendChild(el('text',{x:lx,y:ly,'text-anchor':'middle','font-size':12.5,fill:'var(--text-dim)'},label));
+    return p;
+  }
+  var edges=[];
+  edges[1]=edge('M200 107 L276 107','feedback',238,98);
+  edges[3]=edge('M450 107 L526 107','edits',488,98);
+  edge('M710 107 L786 107','freeze',748,98);
+  edges[0]=edge('M620 144 L620 196 L115 196 L115 148','runs the policy, collects results',370,216);
+  edges[2]=edges[1];
+  // step 5 keep/revert: small loop on agent
+  edges[4]=edge('M330 70 C330 40 400 40 400 68','keep or revert',365,36);
+  // RL lane
+  edge('M530 365 L454 365','reward',492,356,1);
+  edge('M365 330 L365 250 L600 250 L600 326','updates weights',480,244,1);
+
+  var notes=[
+    ['1 · Run','The current code policy runs in the task: a game, a simulator, a dataset. It produces trajectories, scores, logs or videos.'],
+    ['2 · Feedback','Results go back as feedback. Unlike RL, it is not limited to a scalar reward: test failures, logs, replays and human notes all count.'],
+    ['3 · Read','The coding agent, the “external intelligence”, reads the feedback and decides what in the code caused the failure.'],
+    ['4 · Edit code','It edits the policy directly: a rule, a table, a controller, a detector. No gradients are computed.'],
+    ['5 · Keep or revert','The new version is scored again. Better versions are kept; worse ones are reverted. Old behaviors can be pinned as regression tests.']
+  ];
+  var stepNodes=[[0,2],[0],[1],[1,2],[1]];
+  var stepEdges=[[0],[1],[2],[3],[4]];
+  var cur=0,timer=null;
+  function show(k){
+    cur=k;
+    groups.forEach(function(o,i){var on=stepNodes[k].indexOf(i)>=0;o.r.setAttribute('stroke',on?'var(--accent)':(i>=4?'var(--border)':'var(--border-bright)'));o.r.setAttribute('stroke-width',on?2.5:1.5);});
+    edges.forEach(function(p,i){ if(!p) return; var on=stepEdges[k].indexOf(i)>=0; p.setAttribute('stroke',on?'var(--accent)':'var(--text-dim)'); p.setAttribute('stroke-width',on?2.75:1.75); p.setAttribute('marker-end',on?'url(#arrA)':'url(#arr)');});
+    document.getElementById('stepnote').innerHTML='<div class="h">'+notes[k][0]+'</div><div>'+notes[k][1]+'</div>';
+    document.querySelectorAll('.loop-controls button[data-step]').forEach(function(b){b.setAttribute('aria-pressed',String(+b.dataset.step===k))});
+  }
+  document.querySelectorAll('.loop-controls button[data-step]').forEach(function(b){b.addEventListener('click',function(){stop();show(+b.dataset.step)})});
+  var play=document.getElementById('play');
+  function stop(){if(timer){clearInterval(timer);timer=null;play.textContent='▶ Play';play.setAttribute('aria-pressed','false')}}
+  play.addEventListener('click',function(){
+    if(timer){stop();return}
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){show((cur+1)%5);return}
+    play.textContent='❚❚ Pause';play.setAttribute('aria-pressed','true');
+    timer=setInterval(function(){show((cur+1)%5)},2200);
+  });
+  show(0);
+
+  // Fig 5 CIFAR size vs accuracy
+  (function(){
+    var pts=[[758,11.90],[1696,21.85],[4079,31.99],[16380,43.47],[21192,50.09],[69240,56.96],[1624148,72.07],[79925292,79.66]];
+    var W=900,H=420,x0=80,x1=860,y0=40,y1=350;
+    var lmin=Math.log10(500),lmax=Math.log10(2e8);
+    function X(v){return x0+(Math.log10(v)-lmin)/(lmax-lmin)*(x1-x0)}
+    function Y(v){return y1-v/100*(y1-y0)}
+    var g=el('svg',{viewBox:'0 0 '+W+' '+H,width:'100%',role:'img','aria-label':'CIFAR-100 accuracy versus program size'});
+    [0,20,40,60,80,100].forEach(function(v){g.appendChild(el('line',{x1:x0,y1:Y(v),x2:x1,y2:Y(v),stroke:'var(--border)'}));g.appendChild(el('text',{x:x0-10,y:Y(v)+4,'text-anchor':'end',class:'lbl'},v+'%'))});
+    [[1e3,'1 KB'],[1e4,'10 KB'],[1e5,'100 KB'],[1e6,'1 MB'],[1e7,'10 MB'],[1e8,'100 MB']].forEach(function(t){g.appendChild(el('text',{x:X(t[0]),y:y1+22,'text-anchor':'middle',class:'lbl'},t[1]))});
+    g.appendChild(el('line',{x1:x0,y1:Y(69.06),x2:x1,y2:Y(69.06),stroke:'var(--text-dim)','stroke-dasharray':'5 4'}));
+    g.appendChild(el('text',{x:x0+6,y:Y(69.06)-8,'text-anchor':'start','font-size':12.5,fill:'var(--text-dim)'},'ResNet-20 · 69.06%'));
+    var d=pts.map(function(p,i){return (i?'L':'M')+X(p[0])+' '+Y(p[1])}).join(' ');
+    g.appendChild(el('path',{d:d,fill:'none',stroke:'var(--accent)','stroke-width':2}));
+    pts.forEach(function(p){
+      g.appendChild(el('circle',{cx:X(p[0]),cy:Y(p[1]),r:5,fill:'var(--accent)'}));
+      var last=(p[0]===79925292); var mid=(p[0]===1624148); g.appendChild(el('text',{x:last?X(p[0])-12:(mid?X(p[0])-10:X(p[0])),y:last?Y(p[1])+5:(mid?Y(p[1])-12:Y(p[1])-12),'text-anchor':last?'end':(mid?'end':'middle'),'text-anchor':last?'end':'middle','font-size':12,class:'num'},p[1].toFixed(1)+'%'));
+    });
+    g.appendChild(el('text',{x:X(1624148),y:Y(72.07)+26,'text-anchor':'middle','font-size':12,fill:'var(--text-dim)'},'1.62 MB'));
+    g.appendChild(el('text',{x:X(79925292),y:Y(79.66)+26,'text-anchor':'end','font-size':12,fill:'var(--text-dim)'},'79.9 MB, keeps training photos'));
+    g.appendChild(el('text',{x:(x0+x1)/2,y:H-12,'text-anchor':'middle',class:'lbl'},'Program size, bytes (log scale)'));
+    document.getElementById('size-fig').appendChild(g);
+  })();
+})();
+</script>
+</body>
+</html>
