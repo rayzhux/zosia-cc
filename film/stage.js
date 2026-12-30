@@ -17,10 +17,13 @@ const LUT_W = 512, LUT_H = 48;
  *
  * Reads that happen inside a branch use textureLod throughout. A plain texture() asks for a
  * gradient, and Direct3D then has to work out both sides of the branch for every pixel.
+ *
+ * Never more than 1: at a glancing angle the sum lands a little above it, and pow(1.-F, gain) of a
+ * negative number is undefined. Many graphics cards answer NaN, which shows as black.
  */
 export const FILM = `
 uniform sampler2D lut;
-vec3 film(float um,float ci){return textureLod(lut,vec2(clamp(um*${(1000 / MAX_NM).toFixed(6)},0.,1.)*${((LUT_W - 1) / LUT_W).toFixed(6)}+${(0.5 / LUT_W).toFixed(6)},ci),0.).rgb;}
+vec3 film(float um,float ci){return min(textureLod(lut,vec2(clamp(um*${(1000 / MAX_NM).toFixed(6)},0.,1.)*${((LUT_W - 1) / LUT_W).toFixed(6)}+${(0.5 / LUT_W).toFixed(6)},ci),0.).rgb,1.);}
 `;
 
 /** The big bubble's shape, and where a ray through the screen goes in and comes out. Needs Stage.body(). */
@@ -181,11 +184,11 @@ void main(){
           float keep=smoothstep(-.003,.006,dd);
           // the rim gathers what it eats, so it is thick and round
           float band=exp(-max(dd,0.)*mix(30.,12.,holeRim))*step(0.,dd);
-          float tube=exp(-pow((dd-.012)*95.,2.));
+          float tb=(dd-.012)*95.,tube=exp(-tb*tb);              // not pow(): tb is negative inside the hole, and that draws black on real graphics cards
           // and it leaves threads behind that neck off into drops
           float N=mix(26.,40.,float(s)),f=ph/6.2831853*N+holeSeed*3.,id=floor(f),x=fract(f)-.5;
           float r1=fract(sin(id*127.1+holeSeed)*43758.5),r2=fract(sin(id*311.7+holeSeed)*24634.6);
-          float len=(.05+.26*r1*r1)*smoothstep(.12,.7,hole.w),al=-dd/len;
+          float len=(.05+.26*r1*r1)*max(smoothstep(.12,.7,hole.w),1e-4),al=-dd/len;
           float side=abs(x-(r2-.5)*.55)*6.2831853/N*max(sin(a),.05);
           float hw=.0085*mix(1.,.30,al)*(1.+.35*sin(al*9.+r1*20.));
           float thread=smoothstep(hw,hw*.35,side)*step(0.,al)*step(al,1.);
